@@ -27811,6 +27811,33 @@ window.oreSave = function(){
              + Math.round(Number(oreEl('ore-in-uno').value)  || 0)
              + oreMezzo(oreEl('ore-in-seg').value);
   if(dovOra <= 0 && dentro <= 0 && fuTot <= 0){
+    /* TUTTO A ZERO SU UNA GIORNATA GIÀ SALVATA = LA GIORNATA SI ANNULLA.
+       Chi ha segnato le ore nel giorno sbagliato deve poterle togliere da solo: mette tutto a zero e salva.
+       La giornata viene cancellata (non resta una riga a zero ore) e nel registro resta scritto chi l'ha annullata e cosa c'era.
+       La regola qui sotto continua a valere per le giornate nuove: una giornata mai salvata e tutta vuota non si salva. */
+    var gia = null;
+    for(var z=0; z<_oreRows.length; z++){ if(_oreRows[z].pt === _orePT && _oreRows[z].data === d){ gia = _oreRows[z]; break; } }
+    if(gia){
+      var cEra = (Number(gia.flex)||0) + (Number(gia.uno_a_uno)||0) + (Number(gia.segreteria)||0) + oreFuoriDi(gia);
+      var ptA = _orePT, daAdmin = _oreAdmin && _oreSblocco !== ptA;
+      oreInvia(SB_URL + '/rest/v1/giornata?pt=eq.' + encodeURIComponent(ptA) + '&data=eq.' + encodeURIComponent(d), { method:'DELETE' })
+      .then(function(){
+        _oreRows = _oreRows.filter(function(r){ return !(r.pt === ptA && r.data === d); });
+        _oreAnteprima = null;
+        orePersistiOre();
+        if(!daAdmin){ _oreSblocco = null; }
+        oreLockRender();
+        oreLogScrivi((daAdmin ? 'ADMIN ha annullato la giornata del ' + oreGG(d).slice(0,5) + ' su ' + ptA : ptA + ' ha annullato la giornata del ' + oreGG(d).slice(0,5))
+          + ': dovevo esserci ' + oreNum(Number(gia.dovevi)||0) + ', ore fatte ' + oreNum(cEra));
+        var dvA = oreEl('ore-in-dovevi'); if(dvA) dvA.value = '';
+        orePerseCalc();
+        oreMsg('Giornata del ' + oreGG(d) + ' annullata.');
+        oreRender();
+      }).catch(function(e){
+        oreMsg('NON annullata: ' + ((e && e.message) ? e.message : e), true);
+      });
+      return;
+    }
     var dv = oreEl('ore-in-dovevi');
     if(dv && dv.focus){ try{ dv.focus(); }catch(e){} }
     return oreMsg('Scrivi quante ore dovevi esserci.', true);

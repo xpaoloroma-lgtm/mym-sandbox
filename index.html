@@ -9770,8 +9770,20 @@ tr.ore-scala td{border-top:1px solid var(--border);}
   border-color:rgba(230,196,116,1);border-style:solid;
   box-shadow:0 0 26px rgba(212,168,74,0.24);
 }
-.riu-slot .riu-punti{bottom:4px;}
-.riu-slot .riu-punti i{width:5px;height:5px;}
+.riu-slot .riu-punti{bottom:5px;gap:4px;}
+/* i pallini: più grandi e con il bordo scuro, così si vedono sia sull'oro delle ore aperte sia sul verde delle mie */
+.riu-slot .riu-punti i{width:9px;height:9px;border:1.5px solid #14120e;box-shadow:none;box-sizing:border-box;}
+/* i nomi, passando sopra la casella */
+.riu-slot .riu-nomi{
+  display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:30;
+  padding:7px 10px;border-radius:3px;background:#14120e;border:1px solid rgba(212,168,74,0.55);
+  box-shadow:0 6px 18px rgba(0,0,0,0.55);white-space:nowrap;pointer-events:none;
+  font-size:12px;font-weight:500;letter-spacing:.5px;text-transform:none;color:rgba(240,235,222,0.98);
+}
+.riu-slot .riu-nomi > span{display:inline-flex;align-items:center;gap:6px;margin-right:12px;}
+.riu-slot .riu-nomi > span:last-child{margin-right:0;}
+.riu-slot .riu-nomi i{width:9px;height:9px;border-radius:50%;display:block;flex:none;}
+@media (hover:hover){ .riu-slot:hover{z-index:31;} .riu-slot:hover .riu-nomi{display:block;} }
 
 .riu-durata-nota{
   font-family:var(--font);font-size:10px;font-style:italic;letter-spacing:1px;
@@ -34409,8 +34421,12 @@ function riuPuntini(iso, ora){
     return riuPuoQui(p, iso, ora);
   });
   if(!q.length) return '';
+  /* I pallini da soli non dicono di chi sono: passando sopra la casella escono i nomi, ognuno col suo colore. */
   return '<span class="riu-punti">' + q.map(function(p){
     return '<i style="background:' + riuColore(p) + '"></i>';
+  }).join('') + '</span>'
+  + '<span class="riu-nomi">' + q.map(function(p){
+    return '<span><i style="background:' + riuColore(p) + '"></i>' + p + '</span>';
   }).join('') + '</span>';
 }
 

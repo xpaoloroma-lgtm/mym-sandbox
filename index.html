@@ -9775,8 +9775,20 @@ tr.ore-scala td{border-top:1px solid var(--border);}
   border-color:rgba(230,196,116,1);border-style:solid;
   box-shadow:0 0 26px rgba(212,168,74,0.24);
 }
-.riu-slot .riu-punti{bottom:4px;}
-.riu-slot .riu-punti i{width:5px;height:5px;}
+.riu-slot .riu-punti{bottom:5px;gap:4px;}
+/* i pallini: più grandi e con il bordo scuro, così si vedono sia sull'oro delle ore aperte sia sul verde delle mie */
+.riu-slot .riu-punti i{width:9px;height:9px;border:1.5px solid #14120e;box-shadow:none;box-sizing:border-box;}
+/* i nomi, passando sopra la casella */
+.riu-slot .riu-nomi{
+  display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:30;
+  padding:7px 10px;border-radius:3px;background:#14120e;border:1px solid rgba(212,168,74,0.55);
+  box-shadow:0 6px 18px rgba(0,0,0,0.55);white-space:nowrap;pointer-events:none;
+  font-size:12px;font-weight:500;letter-spacing:.5px;text-transform:none;color:rgba(240,235,222,0.98);
+}
+.riu-slot .riu-nomi > span{display:inline-flex;align-items:center;gap:6px;margin-right:12px;}
+.riu-slot .riu-nomi > span:last-child{margin-right:0;}
+.riu-slot .riu-nomi i{width:9px;height:9px;border-radius:50%;display:block;flex:none;}
+@media (hover:hover){ .riu-slot:hover{z-index:31;} .riu-slot:hover .riu-nomi{display:block;} }
 
 .riu-durata-nota{
   font-family:var(--font);font-size:10px;font-style:italic;letter-spacing:1px;
@@ -9896,6 +9908,10 @@ tr.ore-scala td{border-top:1px solid var(--border);}
 }
 /* Il puntino davanti ai nomi: quello si muove un po' di più, perché è
    piccolo e non dà fastidio a nessuno. */
+/* riunione confermata: acceso fisso, niente lampeggio, niente rosso */
+#riu-screen-btn.acceso.fissa, .ing-carta.acceso.fissa{animation:none;border-color:rgba(212,168,74,0.85);box-shadow:0 0 18px rgba(212,168,74,0.16);}
+#riu-screen-btn.acceso.fissa .riu-badge, .ing-carta.fissa .ing-badge{animation:none;background:rgba(212,168,74,0.14);border-color:rgba(212,168,74,0.6);color:#E4B85A;}
+#riu-screen-btn.acceso.fissa .riu-badge::before, .ing-carta.fissa .ing-badge::before{display:none;}
 #riu-screen-btn.acceso .riu-badge::before{
   content:'';display:inline-block;vertical-align:middle;
   width:6px;height:6px;border-radius:50%;margin-right:8px;
@@ -31317,8 +31333,12 @@ function riuPuntini(iso, ora){
     return riuPuoQui(p, iso, ora);
   });
   if(!q.length) return '';
+  /* I pallini da soli non dicono di chi sono: passando sopra la casella escono i nomi, ognuno col suo colore. */
   return '<span class="riu-punti">' + q.map(function(p){
     return '<i style="background:' + riuColore(p) + '"></i>';
+  }).join('') + '</span>'
+  + '<span class="riu-nomi">' + q.map(function(p){
+    return '<span><i style="background:' + riuColore(p) + '"></i>' + p + '</span>';
   }).join('') + '</span>';
 }
 
@@ -31377,7 +31397,9 @@ function riuRender(){
     for(var ora=RIU_APRE; ora<RIU_ULTIMA; ora++){
       var aperto = ora < chiude;
       var passato = (iso < oggiISO) || (iso === oggiISO && ora < oraOra);
-      var apertaQui = aperto && riuApertaQui(iso, ora);
+      /* RIUNIONE DECISA: le altre ore si spengono tutte (aperte, verdi, pallini). Resta accesa solo la riunione, come promemoria.
+         I dati restano: se l'admin la rimette in discussione, torna tutto com'era. */
+      var apertaQui = aperto && !decisa && riuApertaQui(iso, ora);
       /* Il verde "qui posso" è roba del trainer. Da admin si guarda il
          conto di tutti, e il proprio verde sopra i pallini confonderebbe
          due letture diverse nella stessa casella. */
@@ -31427,7 +31449,7 @@ function riuRender(){
     }
 
     /* ── LA SERA, in fondo alla riga ── */
-    var sAperta  = riuApertaQui(iso, RIU_SERA);
+    var sAperta  = !decisa && riuApertaQui(iso, RIU_SERA);
     var sPassata = (iso < oggiISO) || (iso === oggiISO && RIU_SERA < oraOra);
     var sMia     = (sAperta && _riuIo && !_riuAdmin) ? riuPuoQui(_riuIo, iso, RIU_SERA) : false;
     var sScelta  = decisa && decisa.scelta_data === iso
@@ -31725,7 +31747,7 @@ function riuChiRender(){
            Non è un vicolo cieco: chi ha sbagliato davvero se lo fa
            riaprire dall'admin, che è un clic, e quello che aveva segnato
            resta scritto. */
-        risp.innerHTML = '<div class="riu-vuoto"><b>Confermato.</b> Da qui in avanti '
+        risp.innerHTML = '<div class="riu-vuoto"><b>' + (mie.length ? 'Confermato.' : 'Confermato: non dai disponibilit\u00e0.') + '</b> Da qui in avanti '
             + 'guardi come sta andando ma non cambi più niente: è il senso del '
             + 'confermo. Se hai sbagliato davvero, l\'admin te la riapre.</div>';
       } else {
@@ -31740,9 +31762,10 @@ function riuChiRender(){
             + '<b>' + D + (D === 1 ? ' ora' : ' ore') + '</b>. Clicca una qualsiasi ora in cui '
             + 'puoi e si accende tutto il blocco intorno a quella. Ricliccalo per toglierlo. '
             + 'Quello che segni resta salvato anche se chiudi, ma vale solo dopo il Confermo.</div>'
-          + '<button type="button" class="riu-azione' + (mie.length ? ' chiama' : '') + '" '
-          + 'onclick="riuFinito()"'
-          + (mie.length ? '' : ' disabled title="Scegli prima un blocco"') + '>Confermo</button>';
+          + (mie.length
+              ? '<button type="button" class="riu-azione chiama" onclick="riuFinito()">Confermo</button>'
+              /* NON PUÒ IN NESSUNA ORA: è una risposta anche questa. Senza, chi non può resta per sempre fra quelli che mancano. */
+              : '<button type="button" class="riu-azione spento" onclick="riuNonPosso()">Non do disponibilit\u00e0</button>');
       }
     }
     /* Una riga per FASCIA, non per ora: il trainer ha scelto un blocco,
@@ -31818,7 +31841,7 @@ function riuChiRender(){
           var ok = riuHaChiuso(p);
           return '<span class="riu-conf' + (ok ? ' ok' : '') + '">'
                + '<span class="riu-tinta" style="background:' + riuColore(p) + '"></span>'
-               + p + (ok
+               + p + (ok && !_riuPuo.some(function(x){ return x.pt === p; }) ? ' <i>non pu\u00f2</i>' : '') + (ok
                    ? ' <button type="button" class="riu-riapri" '
                      + 'onclick="riuRiapriPT(\'' + p + '\')" '
                      + 'title="Riapri le risposte di ' + p + '">riapri</button>'
@@ -31875,7 +31898,23 @@ function riuRigaBlocco(b, vince, conTasto){
 function riuPallino(){
   var b = document.getElementById('riu-screen-btn'); if(!b) return;
   var v = b.querySelector('.riu-badge'); if(v) v.remove();
-  b.classList.remove('acceso');
+  b.classList.remove('acceso'); b.classList.remove('fissa');
+  /* RIUNIONE CONFERMATA: il tasto non chiama più nessuno. Resta acceso fisso e dice solo quando è, finché la riunione non è passata. */
+  var dec = riuDecisa();
+  if(dec){
+    var dD = riuDurata(), dOra = Number(dec.scelta_ora), dFine = dOra === RIU_SERA ? RIU_SERA + RIU_SERA_ORE : dOra + dD;
+    var dOggi = riuISO(new Date());
+    if(dec.scelta_data < dOggi || (dec.scelta_data === dOggi && new Date().getHours() >= dFine)) return;
+    var dg = riuData(dec.scelta_data);
+    b.classList.add('acceso'); b.classList.add('fissa');
+    var sd = document.createElement('span');
+    sd.className = 'riu-badge';
+    sd.textContent = RIU_GIORNI[(dg.getDay() + 6) % 7] + ' ' + dg.getDate() + ' ' + RIU_MESI[dg.getMonth()].slice(0, 3)
+                   + ' \u00b7 ' + (dOra === RIU_SERA ? 'sera' : riuOrario(dOra, dD));
+    sd.title = 'Riunione confermata: ' + riuQuandoB({data:dec.scelta_data, ora:dOra, durata:dD});
+    b.appendChild(sd);
+    return;
+  }
   var mancano = riuMancano();
   if(!mancano.length) return;
   b.classList.add('acceso');
@@ -32113,6 +32152,11 @@ window.riuFinito = function(){
     riuRender();
     riuMsg('NON chiuso: ' + ((e && e.message) || e), true);
   });
+};
+
+window.riuNonPosso = function(){
+  if(!_riuIo) return;
+  riuDomanda('Non dai disponibilit\u00e0?', 'Confermi che non puoi in nessuna delle ore aperte.', function(){ window.riuFinito(); });
 };
 
 /* Riaprire le risposte di una persona: l'unica via d'uscita se uno ha

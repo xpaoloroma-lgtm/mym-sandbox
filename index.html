@@ -12714,8 +12714,9 @@ header > #breadcrumb, header > .bc{margin-right:auto!important;}
   #open-su{display:flex;flex-direction:column;margin:8px 10px 3px 12px;}
   /* warm-up: due righe */
   #open-su > #open-warm{margin:0;height:auto;min-height:66px;align-items:flex-start;padding-top:9px;padding-bottom:8px;}
-  #open-su > #open-warm > span{line-height:22px;}
-  #open-warm textarea{flex:1;min-width:0;height:44px;resize:none;background:none;border:0;outline:none;padding:0;margin:0;overflow-y:auto;scrollbar-width:thin;
+  #open-su > #open-warm{gap:10px;padding-left:12px;padding-right:10px;}
+  #open-su > #open-warm > span{line-height:22px;font-size:10px;letter-spacing:2px;}
+  #open-warm textarea{flex:1;min-width:0;height:44px;resize:none;background:none;border:0;outline:none;padding:0;margin:0;overflow:hidden;
     font-family:inherit;font-size:15px;font-weight:300;line-height:22px;color:rgba(240,235,220,1);}
   header .header-right > #view-only-banner{order:0 !important;margin:0 !important;}
   #scheda-panel .scheda-scroll{display:flex;flex-direction:column;overflow-x:hidden;}
@@ -12803,11 +12804,34 @@ window.addEventListener('DOMContentLoaded', function(){
 </script>
 <script>
 /* warm-up di Open: si salva dove stava prima (state.notes._warmup) */
-(function(){
+/* parte a pagina caricata: questo pezzo sta PRIMA del campo nel file, e partendo subito non lo trovava (quindi il warm-up non veniva salvato) */
+document.addEventListener('DOMContentLoaded', function(){
   var w = document.getElementById('open-warm-txt'); if(!w) return;
-  w.addEventListener('input', function(){ if(typeof state === 'undefined' || !state) return; if(!state.notes) state.notes = {}; state.notes['_warmup'] = this.value; if(typeof save === 'function') save(); });
+  /* IL WARM-UP SONO DUE RIGHE E BASTA, MAI SCROLLING.
+     Il limite non è un numero di caratteri fisso (la colonna cambia larghezza: un cliente, due clienti, finestra stretta):
+     si può scrivere finché il testo sta nelle due righe, a carattere normale. Quando non ci sta più, quello che si digita in più non entra.
+     Se un testo già scritto si ritrova in una colonna più stretta (scritto con due clienti, riletto con uno), il carattere si rimpicciolisce
+     un po' per farcelo stare; se non basta, il resto non si vede e il testo intero si legge passando sopra col mouse. */
+  var buono = '';
+  function ciSta(){ return w.scrollHeight <= w.clientHeight + 1; }
+  function adatta(){
+    if(!w.clientHeight) return true;
+    var f = 15; w.style.fontSize = '';
+    while(!ciSta() && f > 12){ f -= 1; w.style.fontSize = f + 'px'; }
+    w.title = ciSta() ? '' : w.value;
+    return ciSta();
+  }
+  window.warmAdatta = function(){ adatta(); buono = w.value; };
+  w.addEventListener('input', function(){
+    w.style.fontSize = '';   /* scrivendo vale il carattere normale: non si rimpicciolisce per farci stare di più */
+    if((!ciSta() || / {2}$/.test(w.value)) && w.value.length > buono.length){ var p = Math.max(0, (w.selectionStart || 0) - (w.value.length - buono.length)); w.value = buono; adatta(); try{ w.setSelectionRange(p, p); }catch(e){} return; }
+    adatta();
+    buono = w.value;
+    if(typeof state === 'undefined' || !state) return; if(!state.notes) state.notes = {}; state.notes['_warmup'] = this.value; if(typeof save === 'function') save();
+  });
+  window.addEventListener('resize', function(){ adatta(); });
   ['keydown','keyup','keypress'].forEach(function(t){ w.addEventListener(t, function(e){ e.stopPropagation(); }); });
-})();
+});
 </script>
 <script id="sbx-storico-js">
 /* Lo storico a scomparsa segue il mouse con una regola sola, senza scatti:
@@ -16948,7 +16972,7 @@ function renderScheda(flashFam){
   (function(){
     if(!state.notes) state.notes={};
     var w = document.getElementById('open-warm-txt');
-    if(w && document.activeElement !== w) w.value = String(state.notes['_warmup']||'');
+    if(w && document.activeElement !== w){ w.value = String(state.notes['_warmup']||''); if(window.warmAdatta) setTimeout(window.warmAdatta, 0); }
   })();
   slots.forEach(function(slot){
     var ch = state.scheda[slot.key];

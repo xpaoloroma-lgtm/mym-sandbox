@@ -10327,6 +10327,27 @@ tr.ore-scala td{border-top:1px solid var(--border);}
   #mappa.foco .mp-k.dentro .mp-p:not(.io){opacity:0.28;}
   #mappa.foco .mp-k.dentro .mp-s i:not(.io){opacity:0.18;}
   #mappa.foco .mp-k.dentro .mp-p.io{color:var(--fc);}
+  /* ══ LE CASELLE A FASCE (variante 2, 2/12) ══
+     Ogni casella è divisa in fasce verticali, una per protocollo che vale lì: filo colorato in alto, colore che sfuma verso il basso, nome al centro.
+     Prima (variante 1) la casella era un riquadro con dentro i nomi impilati e una strisciolina sopra. Il codice che accende le zone è lo stesso. */
+  #mappa .mp-k{flex-direction:row;align-items:stretch;justify-content:stretch;gap:2px;padding:0 !important;background:none !important;border:1px solid transparent;border-radius:4px;overflow:hidden;}
+  #mappa .mp-s{display:none;}
+  #mappa .mp-k .mp-p{flex:1 1 0;min-width:0;height:auto;padding:0;border:0;border-top:2px solid var(--c);border-radius:0;display:flex;align-items:center;justify-content:center;cursor:default;
+    background:linear-gradient(to bottom, color-mix(in srgb, var(--c) 22%, transparent), color-mix(in srgb, var(--c) 2%, transparent));
+    font-size:calc(var(--fs,11px) * 1.15);letter-spacing:0.3em;text-indent:0.3em;color:#f0ebdc;line-height:1;}
+  #mappa .mp-n2 .mp-p{font-size:var(--fs,11px);letter-spacing:0.2em;text-indent:0.2em;}
+  #mappa .mp-n3 .mp-p{font-size:calc(var(--fs,11px) * 0.86);letter-spacing:0.08em;text-indent:0.08em;}
+  /* finestra molto stretta: nelle caselle con più fasce il nome non ci sta in orizzontale, si legge in verticale */
+  @media (max-width:900px){ #mappa .mp-n2 .mp-p, #mappa .mp-n3 .mp-p{writing-mode:vertical-rl;transform:rotate(180deg);border-top:0;border-bottom:2px solid var(--c);letter-spacing:0.12em;text-indent:0;
+    background:linear-gradient(to top, color-mix(in srgb, var(--c) 22%, transparent), color-mix(in srgb, var(--c) 2%, transparent));} }
+  #mappa .mp-k .mp-p:hover:not(:disabled){background:linear-gradient(to bottom, color-mix(in srgb, var(--c) 22%, transparent), color-mix(in srgb, var(--c) 2%, transparent));}
+  #mappa .mp-k .mp-p:disabled{color:rgba(240,235,220,0.5);border-top-color:color-mix(in srgb, var(--c) 55%, transparent);
+    background:linear-gradient(to bottom, color-mix(in srgb, var(--c) 11%, transparent), color-mix(in srgb, var(--c) 1%, transparent));}
+  /* la zona accesa: la fascia di quel protocollo si riempie, le altre della stessa casella si abbassano */
+  #mappa.foco .mp-k.dentro{background:none !important;border-color:transparent;}
+  #mappa.foco .mp-k.dentro .mp-p.io{color:#fff;background:linear-gradient(to bottom, color-mix(in srgb, var(--c) 46%, transparent), color-mix(in srgb, var(--c) 10%, transparent));}
+  #mappa.foco.lieve .mp-k.dentro{border-color:transparent;}
+  #mappa.foco.lieve .mp-k.dentro .mp-p.io{background:linear-gradient(to bottom, color-mix(in srgb, var(--c) 32%, transparent), color-mix(in srgb, var(--c) 5%, transparent));}
   /* i cinque protocolli si leggono sulla griglia: nell'elenco restano Grid e Skip gruppo */
   #mp-leg .mp-r:not(.mp-x){display:none;}
   #mp-leg.foco .mp-r.mp-x{opacity:1;}
@@ -10575,20 +10596,20 @@ tr.ore-scala td{border-top:1px solid var(--border);}
       <div class="mp-l mp-lh" style="left:0;top:40%;width:100%"></div>
       <div class="mp-l mp-lh" style="left:0;top:60%;width:100%"></div>
       <div class="mp-l mp-lh" style="left:0;top:80%;width:100%"></div>
-      <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(0% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i></div><button type="button" class="mp-p" disabled title="Non esiste ancora">Lift</button></div>
-      <div class="mp-k mp-n1" style="left:calc(25% + 4px);top:calc(0% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i></div><button type="button" class="mp-p" disabled title="Non esiste ancora">Lift</button></div>
-      <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(20% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i></div><button type="button" class="mp-p" disabled title="Non esiste ancora">Lift</button></div>
-      <div class="mp-k mp-n2" style="left:calc(25% + 4px);top:calc(20% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i><i style="background:#78a5e1"></i></div><button type="button" class="mp-p" disabled title="Non esiste ancora">Lift</button><button type="button" class="mp-p" data-fp="load">Load</button></div>
-      <div class="mp-k mp-n1" style="left:calc(50% + 4px);top:calc(20% + 4px)"><div class="mp-s"><i style="background:#78a5e1"></i></div><button type="button" class="mp-p" data-fp="load">Load</button></div>
-      <div class="mp-k mp-n2" style="left:calc(25% + 4px);top:calc(40% + 4px)"><div class="mp-s"><i style="background:#78a5e1"></i><i style="background:#d4a84a"></i></div><button type="button" class="mp-p" data-fp="load">Load</button><button type="button" class="mp-p" data-fp="open">Open</button></div>
-      <div class="mp-k mp-n3" style="left:calc(50% + 4px);top:calc(40% + 4px)"><div class="mp-s"><i style="background:#78a5e1"></i><i style="background:#d4a84a"></i><i style="background:#e08a6a"></i></div><button type="button" class="mp-p" data-fp="load">Load</button><button type="button" class="mp-p" data-fp="open">Open</button><button type="button" class="mp-p" data-fp="self">Self</button></div>
-      <div class="mp-k mp-n1" style="left:calc(75% + 4px);top:calc(40% + 4px)"><div class="mp-s"><i style="background:#e08a6a"></i></div><button type="button" class="mp-p" data-fp="self">Self</button></div>
-      <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(60% + 4px)"><div class="mp-s"><i style="background:#78cd9b"></i></div><button type="button" class="mp-p" data-fp="move">Move</button></div>
-      <div class="mp-k mp-n2" style="left:calc(25% + 4px);top:calc(60% + 4px)"><div class="mp-s"><i style="background:#78cd9b"></i><i style="background:#d4a84a"></i></div><button type="button" class="mp-p" data-fp="move">Move</button><button type="button" class="mp-p" data-fp="open">Open</button></div>
-      <div class="mp-k mp-n2" style="left:calc(50% + 4px);top:calc(60% + 4px)"><div class="mp-s"><i style="background:#d4a84a"></i><i style="background:#e08a6a"></i></div><button type="button" class="mp-p" data-fp="open">Open</button><button type="button" class="mp-p" data-fp="self">Self</button></div>
-      <div class="mp-k mp-n1" style="left:calc(75% + 4px);top:calc(60% + 4px)"><div class="mp-s"><i style="background:#e08a6a"></i></div><button type="button" class="mp-p" data-fp="self">Self</button></div>
-      <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(80% + 4px)"><div class="mp-s"><i style="background:#78cd9b"></i></div><button type="button" class="mp-p" data-fp="move">Move</button></div>
-      <div class="mp-k mp-n1" style="left:calc(25% + 4px);top:calc(80% + 4px)"><div class="mp-s"><i style="background:#78cd9b"></i></div><button type="button" class="mp-p" data-fp="move">Move</button></div>
+      <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(0% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i></div><button type="button" class="mp-p" style="--c:#c88ad8" disabled title="Non esiste ancora">Lift</button></div>
+      <div class="mp-k mp-n1" style="left:calc(25% + 4px);top:calc(0% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i></div><button type="button" class="mp-p" style="--c:#c88ad8" disabled title="Non esiste ancora">Lift</button></div>
+      <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(20% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i></div><button type="button" class="mp-p" style="--c:#c88ad8" disabled title="Non esiste ancora">Lift</button></div>
+      <div class="mp-k mp-n2" style="left:calc(25% + 4px);top:calc(20% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i><i style="background:#78a5e1"></i></div><button type="button" class="mp-p" style="--c:#c88ad8" disabled title="Non esiste ancora">Lift</button><button type="button" class="mp-p" style="--c:#78a5e1" data-fp="load">Load</button></div>
+      <div class="mp-k mp-n1" style="left:calc(50% + 4px);top:calc(20% + 4px)"><div class="mp-s"><i style="background:#78a5e1"></i></div><button type="button" class="mp-p" style="--c:#78a5e1" data-fp="load">Load</button></div>
+      <div class="mp-k mp-n2" style="left:calc(25% + 4px);top:calc(40% + 4px)"><div class="mp-s"><i style="background:#78a5e1"></i><i style="background:#d4a84a"></i></div><button type="button" class="mp-p" style="--c:#78a5e1" data-fp="load">Load</button><button type="button" class="mp-p" style="--c:#d4a84a" data-fp="open">Open</button></div>
+      <div class="mp-k mp-n3" style="left:calc(50% + 4px);top:calc(40% + 4px)"><div class="mp-s"><i style="background:#78a5e1"></i><i style="background:#d4a84a"></i><i style="background:#e08a6a"></i></div><button type="button" class="mp-p" style="--c:#78a5e1" data-fp="load">Load</button><button type="button" class="mp-p" style="--c:#d4a84a" data-fp="open">Open</button><button type="button" class="mp-p" style="--c:#e08a6a" data-fp="self">Self</button></div>
+      <div class="mp-k mp-n1" style="left:calc(75% + 4px);top:calc(40% + 4px)"><div class="mp-s"><i style="background:#e08a6a"></i></div><button type="button" class="mp-p" style="--c:#e08a6a" data-fp="self">Self</button></div>
+      <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(60% + 4px)"><div class="mp-s"><i style="background:#78cd9b"></i></div><button type="button" class="mp-p" style="--c:#78cd9b" data-fp="move">Move</button></div>
+      <div class="mp-k mp-n2" style="left:calc(25% + 4px);top:calc(60% + 4px)"><div class="mp-s"><i style="background:#78cd9b"></i><i style="background:#d4a84a"></i></div><button type="button" class="mp-p" style="--c:#78cd9b" data-fp="move">Move</button><button type="button" class="mp-p" style="--c:#d4a84a" data-fp="open">Open</button></div>
+      <div class="mp-k mp-n2" style="left:calc(50% + 4px);top:calc(60% + 4px)"><div class="mp-s"><i style="background:#d4a84a"></i><i style="background:#e08a6a"></i></div><button type="button" class="mp-p" style="--c:#d4a84a" data-fp="open">Open</button><button type="button" class="mp-p" style="--c:#e08a6a" data-fp="self">Self</button></div>
+      <div class="mp-k mp-n1" style="left:calc(75% + 4px);top:calc(60% + 4px)"><div class="mp-s"><i style="background:#e08a6a"></i></div><button type="button" class="mp-p" style="--c:#e08a6a" data-fp="self">Self</button></div>
+      <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(80% + 4px)"><div class="mp-s"><i style="background:#78cd9b"></i></div><button type="button" class="mp-p" style="--c:#78cd9b" data-fp="move">Move</button></div>
+      <div class="mp-k mp-n1" style="left:calc(25% + 4px);top:calc(80% + 4px)"><div class="mp-s"><i style="background:#78cd9b"></i></div><button type="button" class="mp-p" style="--c:#78cd9b" data-fp="move">Move</button></div>
     </div>
     <div class="mp-ay"></div>
     <div class="mp-ax"></div>

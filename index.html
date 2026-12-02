@@ -12713,28 +12713,32 @@ header > #breadcrumb, header > .bc{margin-right:auto!important;}
   #scheda-panel > #obj-advance .advance-btn{font-size:8px;letter-spacing:3.5px;}
   #open-su{display:flex;flex-direction:column;margin:8px 10px 3px 12px;}
   /* warm-up: due righe */
-  #open-su > #open-warm{margin:0;height:auto;min-height:66px;align-items:flex-start;padding-top:9px;padding-bottom:8px;}
-  #open-su > #open-warm{gap:10px;padding-left:12px;padding-right:10px;}
-  #open-su > #open-warm > span{line-height:22px;font-size:10px;letter-spacing:2px;}
-  #open-warm textarea{flex:1;min-width:0;height:44px;resize:none;background:none;border:0;outline:none;padding:0;margin:0;overflow:hidden;
-    font-family:inherit;font-size:15px;font-weight:300;line-height:22px;color:rgba(240,235,220,1);}
+  /* WARM-UP E COOL-DOWN SONO LA STESSA COSA, sopra e sotto gli esercizi: stessa riga, stessa scritta, stesso carattere, due righe di testo, niente scritta grigia di suggerimento */
+  #open-su > #open-warm, #scheda-panel .scheda-extra-slot{
+    flex:none;display:flex !important;align-items:flex-start;gap:10px;height:auto;min-height:66px !important;box-sizing:border-box;padding:9px 10px 8px 12px;
+    background:rgba(180,195,210,.024);border:1px solid rgba(180,195,210,.14) !important;border-left:3px solid rgba(180,195,210,.45) !important;border-radius:2px;}
+  #open-su > #open-warm{margin:0;}
+  #scheda-panel .scheda-extra-slot{margin:3px 10px 0 12px;}
+  #open-su > #open-warm:focus-within, #scheda-panel .scheda-extra-slot:focus-within{background:rgba(180,195,210,.05);}
+  #open-su > #open-warm > span, #scheda-panel .scheda-extra-name{flex:none;width:76px;font-size:10px !important;font-weight:700;letter-spacing:2px;line-height:22px;text-transform:uppercase;color:rgba(225,232,240,.92);white-space:nowrap;}
+  #scheda-panel .scheda-extra-label{padding:0 !important;flex:none;display:block;border:0;}
+  #scheda-panel .scheda-extra-tag{display:none;}
+  #scheda-panel .scheda-extra-right{flex:1;min-width:0;border-left:0;display:block;padding:0;}
+  #open-warm textarea, #scheda-panel .scheda-extra-slot .scheda-note-inp{display:block;flex:1;width:100%;min-width:0;height:44px !important;min-height:0 !important;max-height:none;resize:none;background:none;border:0;outline:none;padding:0 !important;margin:0;overflow:hidden;
+    font-family:inherit;font-size:15px;font-weight:300;line-height:22px;letter-spacing:0;text-transform:none;text-shadow:none !important;color:rgba(240,235,220,1);field-sizing:fixed;}
+  #scheda-panel .scheda-extra-slot .scheda-note-inp::placeholder{color:transparent !important;}
   header .header-right > #view-only-banner{order:0 !important;margin:0 !important;}
   #scheda-panel .scheda-scroll{display:flex;flex-direction:column;overflow-x:hidden;}
   #scheda-panel #scheda-slots{flex:1 1 0 !important;min-height:0;padding:0 !important;}
   #scheda-panel #scheda-slots .scheda-slot{min-height:84px !important;}
-  /* cool-down: una riga, come il warm-up */
-  #scheda-panel .scheda-extra-slot{flex:none;display:flex !important;align-items:center;gap:14px;min-height:40px !important;margin:3px 10px 3px 12px;padding:5px 16px;box-sizing:border-box;
-    background:rgba(180,195,210,.024);border:1px solid rgba(180,195,210,.14) !important;border-left:3px solid rgba(180,195,210,.45) !important;border-radius:2px;}
-  #scheda-panel .scheda-extra-label{padding:0 !important;flex:none;}
-  #scheda-panel .scheda-extra-tag{display:none;}
-  #scheda-panel .scheda-extra-name{font-size:12px !important;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(225,232,240,.92);white-space:nowrap;}
-  #scheda-panel .scheda-extra-right{flex:1;min-width:0;border-left:0;align-items:center;}
-  #scheda-panel .scheda-extra-slot .scheda-note-inp{field-sizing:content;min-height:1.35em !important;max-height:2.7em;height:auto;padding:0 !important;font-size:15px !important;font-weight:300;line-height:1.35;color:rgba(240,235,220,1);}
   /* gate: sempre visibile, ma basso */
   #scheda-panel #scheda-gate{flex:none;padding:5px 10px 0 12px;}
   #scheda-panel #scheda-gate .gate-block{padding:9px 14px 10px !important;}
-  #scheda-panel #scheda-gate .gate-content{gap:5px;}
-  #scheda-panel #scheda-gate .gate-text{font-size:13px;line-height:1.4;}
+  #scheda-panel #scheda-gate .gate-content{gap:8px;}
+  /* IL GATE HA SEMPRE LA STESSA ALTEZZA (tre righe), qualunque sia il testo: così un gate lungo non rimpicciolisce le carte
+     e due clienti affiancati hanno le carte alte uguali. Se il testo non ci sta in tre righe, è il carattere a stringersi (gateAdatta). */
+  #scheda-panel #scheda-gate .gate-text{font-size:13px;line-height:1.4;height:calc(13px * 1.4 * 3);overflow:hidden;margin:0;}
+  #scheda-panel #scheda-gate .gate-text li{line-height:inherit;}
   #scheda-panel #scheda-gate .gate-text li{margin-bottom:4px;justify-content:flex-start;}
   #scheda-panel #scheda-gate .gate-text li:last-child{margin-bottom:0;}
   #scheda-piede{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;padding:8px 10px 8px 12px !important;}
@@ -12803,33 +12807,49 @@ window.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 <script>
+/* WARM-UP E COOL-DOWN SONO DUE RIGHE E BASTA, MAI SCROLLING (sul monitor).
+   Il limite non è un numero di caratteri fisso (la colonna cambia larghezza: un cliente, due clienti, finestra stretta):
+   si può scrivere finché il testo sta nelle due righe, a carattere normale. Quando non ci sta più, quello che si digita in più non entra.
+   Se un testo già scritto si ritrova in una colonna più stretta (scritto con due clienti, riletto con uno), il carattere si rimpicciolisce
+   un po' per farcelo stare; se non basta, il resto non si vede e il testo intero si legge passando sopra col mouse. */
+var DUE_RIGHE = '#open-warm-txt, #scheda-panel .scheda-extra-slot .scheda-note-inp';
+function dueRigheMonitor(){ return !!(window.matchMedia && window.matchMedia('(min-width:900px), (pointer:fine)').matches); }
+function dueRigheCiSta(w){ return w.scrollHeight <= w.clientHeight + 1; }
+function dueRigheAdatta(w){
+  if(!w || !dueRigheMonitor()) return true;
+  if(!w.clientHeight){ w._buono = w.value; return true; }
+  var f = 15; w.style.fontSize = '';
+  while(!dueRigheCiSta(w) && f > 12){ f -= 1; w.style.fontSize = f + 'px'; }
+  w.title = dueRigheCiSta(w) ? '' : w.value;
+  w._buono = w.value;
+  return dueRigheCiSta(w);
+}
+document.addEventListener('input', function(e){
+  var w = e.target; if(!w || !w.matches || !w.matches(DUE_RIGHE) || !dueRigheMonitor()) return;
+  var buono = w._buono || '';
+  w.style.fontSize = '';   /* scrivendo vale il carattere normale: non si rimpicciolisce per farci stare di più */
+  if((!dueRigheCiSta(w) || / {2}$/.test(w.value)) && w.value.length > buono.length){
+    var p = Math.max(0, (w.selectionStart || 0) - (w.value.length - buono.length));
+    w.value = buono; dueRigheAdatta(w); try{ w.setSelectionRange(p, p); }catch(err){}
+    e.stopImmediatePropagation();   /* quello che non ci sta non entra e non viene salvato */
+    return;
+  }
+  dueRigheAdatta(w);
+}, true);
+window.addEventListener('resize', function(){ [].forEach.call(document.querySelectorAll(DUE_RIGHE), dueRigheAdatta); if(typeof gateAdatta === 'function') gateAdatta(); });
+/* il gate: tre righe fisse; se il testo è più lungo si stringe il carattere finché ci sta */
+function gateAdatta(){
+  var u = document.querySelector('#scheda-gate .gate-text'); if(!u || !dueRigheMonitor()) return;
+  var f = 13; u.style.fontSize = ''; u.style.height = '';
+  var alto = u.clientHeight;
+  while(u.scrollHeight > alto + 1 && f > 10.5){ f -= 0.5; u.style.fontSize = f + 'px'; u.style.height = alto + 'px'; }
+}
 /* warm-up di Open: si salva dove stava prima (state.notes._warmup) */
 /* parte a pagina caricata: questo pezzo sta PRIMA del campo nel file, e partendo subito non lo trovava (quindi il warm-up non veniva salvato) */
 document.addEventListener('DOMContentLoaded', function(){
   var w = document.getElementById('open-warm-txt'); if(!w) return;
-  /* IL WARM-UP SONO DUE RIGHE E BASTA, MAI SCROLLING.
-     Il limite non è un numero di caratteri fisso (la colonna cambia larghezza: un cliente, due clienti, finestra stretta):
-     si può scrivere finché il testo sta nelle due righe, a carattere normale. Quando non ci sta più, quello che si digita in più non entra.
-     Se un testo già scritto si ritrova in una colonna più stretta (scritto con due clienti, riletto con uno), il carattere si rimpicciolisce
-     un po' per farcelo stare; se non basta, il resto non si vede e il testo intero si legge passando sopra col mouse. */
-  var buono = '';
-  function ciSta(){ return w.scrollHeight <= w.clientHeight + 1; }
-  function adatta(){
-    if(!w.clientHeight) return true;
-    var f = 15; w.style.fontSize = '';
-    while(!ciSta() && f > 12){ f -= 1; w.style.fontSize = f + 'px'; }
-    w.title = ciSta() ? '' : w.value;
-    return ciSta();
-  }
-  window.warmAdatta = function(){ adatta(); buono = w.value; };
-  w.addEventListener('input', function(){
-    w.style.fontSize = '';   /* scrivendo vale il carattere normale: non si rimpicciolisce per farci stare di più */
-    if((!ciSta() || / {2}$/.test(w.value)) && w.value.length > buono.length){ var p = Math.max(0, (w.selectionStart || 0) - (w.value.length - buono.length)); w.value = buono; adatta(); try{ w.setSelectionRange(p, p); }catch(e){} return; }
-    adatta();
-    buono = w.value;
-    if(typeof state === 'undefined' || !state) return; if(!state.notes) state.notes = {}; state.notes['_warmup'] = this.value; if(typeof save === 'function') save();
-  });
-  window.addEventListener('resize', function(){ adatta(); });
+  w.addEventListener('input', function(){ if(typeof state === 'undefined' || !state) return; if(!state.notes) state.notes = {}; state.notes['_warmup'] = this.value; if(typeof save === 'function') save(); });
+  window.warmAdatta = function(){ dueRigheAdatta(w); };
   ['keydown','keyup','keypress'].forEach(function(t){ w.addEventListener(t, function(e){ e.stopPropagation(); }); });
 });
 </script>
@@ -13250,28 +13270,27 @@ html.pannello.duo #tl-panel{display:none !important;}
 html.pannello.duo #main-layout .top-area{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important;overflow:hidden !important;padding-right:0 !important;}
 html.pannello.duo #scheda-panel{border-right:0 !important;overflow:hidden !important;}
 html.pannello.duo #scheda-panel .scheda-scroll{flex:1 1 0 !important;min-height:0;overflow-y:auto !important;overflow-x:hidden !important;}
-/* LA TESTATA DELLA COLONNA, due righe sempre uguali: sopra il nome con "cambia" e la X; sotto, a sinistra le red flag di QUEL cliente
-   e a destra dove si trova (che è anche il tasto per leggere il testo). Le due righe ci sono sempre, così le due colonne restano allineate
-   anche quando uno ha red flag e l'altro no. */
-#pan-testa{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:30px 30px;column-gap:6px;row-gap:4px;align-items:center;padding:8px 10px 8px 12px;}
-#pan-testa > b{grid-column:1;grid-row:1;min-width:0;font-size:18px;font-weight:600;color:var(--text-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#pan-testa .pan-t{grid-row:1;height:26px;padding:0 8px;background:transparent;border:1px solid rgba(180,195,210,.22);border-radius:2px;color:rgba(200,214,228,.8);font-family:var(--font);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;}
-#pan-testa .pan-t:hover{border-color:rgba(212,168,74,.7);color:#f0ebdc;}
-#pan-testa .pan-t.x{width:26px;padding:0;font-size:12px;}
-#pan-testa .pan-sotto{grid-column:1 / -1;grid-row:2;display:flex;align-items:center;gap:10px;min-width:0;height:30px;}
-#pan-testa .pan-rf{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;box-sizing:border-box;background:rgba(220,100,100,.10);border:1px solid rgba(220,100,100,.45);border-radius:2px;cursor:pointer;font-family:var(--font);overflow:hidden;}
+/* LA TESTATA DELLA COLONNA, una riga sola: nome · red flag di QUEL cliente · cambia · X.
+   Dove si trova il cliente ("Core L1 → L2") e il tasto per leggere il testo stanno nel riquadro del gate, che di quel testo è il riassunto.
+   Le red flag stanno nella riga, non sotto: così non spingono giù niente e le due colonne restano allineate. Se non c'è posto si accorciano con i puntini. */
+#pan-testa{display:flex;align-items:center;gap:6px;min-width:0;height:34px;box-sizing:content-box;padding:8px 10px 6px 12px;}
+#pan-testa > b{flex:0 0 auto;max-width:62%;font-size:18px;font-weight:600;color:var(--text-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#pan-testa .pan-rf{flex:0 1 auto;min-width:30px;display:flex;align-items:center;gap:7px;height:26px;padding:0 9px;box-sizing:border-box;background:rgba(220,100,100,.10);border:1px solid rgba(220,100,100,.45);border-radius:2px;cursor:pointer;font-family:var(--font);overflow:hidden;}
 #pan-testa .pan-rf:hover{border-color:rgba(235,130,130,.9);}
 #pan-testa .pan-rf::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:rgba(235,110,110,1);box-shadow:0 0 8px rgba(235,110,110,.8);}
-#pan-testa .pan-rf span{min-width:0;font-size:12px;font-weight:600;letter-spacing:.3px;color:rgba(245,190,190,1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#pan-testa .pan-rf.nessuna{visibility:hidden;}
-#pan-testa .pan-ob{flex:none;margin-left:auto;display:flex;align-items:baseline;gap:8px;height:28px;padding:0 9px;background:none;border:1px solid rgba(180,195,210,.18);border-radius:2px;cursor:pointer;font-family:var(--font);}
-#pan-testa .pan-ob:hover{border-color:rgba(212,168,74,.7);}
-#pan-testa .pan-ob span{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;line-height:26px;}
-#pan-testa .pan-ob i{font-style:normal;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(200,214,228,.6);white-space:nowrap;}
-/* da solo il testo è già a destra: il tasto per leggerlo non serve, e senza red flag la seconda riga sparisce */
-html.pannello:not(.duo) #pan-testa .pan-ob{display:none;}
-html.pannello:not(.duo) #pan-testa.senza-rf{grid-template-rows:30px;}
-html.pannello:not(.duo) #pan-testa.senza-rf .pan-sotto{display:none;}
+#pan-testa .pan-rf span{min-width:0;font-size:11.5px;font-weight:600;letter-spacing:.3px;color:rgba(245,190,190,1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#pan-testa .pan-rf.nessuna{display:none;}
+#pan-testa .pan-vuoto{flex:1 1 0;min-width:0;}
+/* nel riquadro del gate, in alto a destra: dove si trova il cliente + "leggi" */
+#scheda-gate{position:relative;}
+#scheda-gate .pan-ob{position:absolute;top:9px;right:16px;z-index:30;display:none;align-items:baseline;gap:7px;height:20px;padding:0 8px;background:rgba(10,9,7,.6);border:1px solid rgba(180,195,210,.22);border-radius:2px;cursor:pointer;font-family:var(--font);}
+html.pannello.duo #scheda-gate .pan-ob{display:flex;}
+#scheda-gate .pan-ob:hover{border-color:rgba(212,168,74,.8);}
+#scheda-gate .pan-ob span{font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;white-space:nowrap;line-height:18px;}
+#scheda-gate .pan-ob i{font-style:normal;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(200,214,228,.7);white-space:nowrap;}
+#pan-testa .pan-t{flex:none;height:26px;padding:0 8px;background:transparent;border:1px solid rgba(180,195,210,.22);border-radius:2px;color:rgba(200,214,228,.8);font-family:var(--font);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;}
+#pan-testa .pan-t:hover{border-color:rgba(212,168,74,.7);color:#f0ebdc;}
+#pan-testa .pan-t.x{width:26px;padding:0;font-size:12px;}
 /* il testo dell'obiettivo in due: nascosto; "leggi" lo apre sopra la colonna */
 html.pannello.duo #obj-panel{display:none !important;}
 html.pannello.duo.leggi #obj-panel{display:flex !important;position:fixed;inset:0;z-index:600;background:var(--bg-panel);border-left:0;}
@@ -13445,14 +13464,12 @@ function pannelloEntra(id, pt){
   var pan = document.getElementById('scheda-panel');
   if(pan && !document.getElementById('pan-testa')){
     var te = document.createElement('div'); te.id = 'pan-testa';
-    te.innerHTML = '<b></b><button type="button" class="pan-t" data-pan="cambia">cambia</button><button type="button" class="pan-t x" data-pan="chiudi" title="Chiudi questo cliente">✕</button>'
-                 + '<div class="pan-sotto"><button type="button" class="pan-rf nessuna" title="Red flag di questo cliente"><span></span></button>'
-                 + '<button type="button" class="pan-ob" title="Leggi il testo dell\'obiettivo"><span></span><i>leggi</i></button></div>';
+    te.innerHTML = '<b></b><button type="button" class="pan-rf nessuna" title="Red flag di questo cliente"><span></span></button><span class="pan-vuoto"></span>'
+                 + '<button type="button" class="pan-t" data-pan="cambia">cambia</button><button type="button" class="pan-t x" data-pan="chiudi" title="Chiudi questo cliente">✕</button>';
     pan.insertBefore(te, pan.firstChild);
     te.querySelector('b').textContent = id;
     te.addEventListener('click', function(e){
       var b = e.target.closest('button'); if(!b) return;
-      if(b.classList.contains('pan-ob')){ H.classList.add('leggi'); return; }
       if(b.classList.contains('pan-rf')){ if(typeof rfOpenForCurrent === 'function') rfOpenForCurrent(); return; }
       try{
         if(b.dataset.pan === 'cambia') window.parent.duoScegli(n);
@@ -13463,9 +13480,13 @@ function pannelloEntra(id, pt){
     ch.onclick = function(){ H.classList.remove('leggi'); };
     document.body.appendChild(ch);
     var oc = document.getElementById('obj-content'), cs = document.getElementById('complete-screen'), eraFinita = false, detto = false;
+    var ob = document.createElement('button'); ob.type = 'button'; ob.className = 'pan-ob'; ob.title = 'Leggi il testo dell\'obiettivo';
+    ob.innerHTML = '<span></span><i>leggi</i>';
+    ob.onclick = function(){ H.classList.add('leggi'); };
     function dove(){
       var f = oc.querySelector('.obj-fname'), da = oc.querySelector('.obj-lvl-from'), a = oc.querySelector('.obj-lvl-to');
-      var sp = te.querySelector('.pan-ob span');
+      var sp = ob.querySelector('span');
+      var casa = document.getElementById('scheda-gate'); if(casa && ob.parentNode !== casa) casa.appendChild(ob);   /* il gate viene ridisegnato a ogni passo: il tasto ci torna sopra */
       var finita = !!(cs && cs.classList.contains('visible'));
       if(finita){ sp.textContent = 'Progressione completata'; sp.style.color = ''; }
       else if(f && a){ sp.textContent = f.textContent + ' ' + (da ? da.textContent + ' → ' : '') + a.textContent; sp.style.color = a.style.color || ''; }
@@ -13481,7 +13502,6 @@ function pannelloEntra(id, pt){
       var att = (typeof rfActiveFlagsForCurrent === 'function') ? rfActiveFlagsForCurrent() : [];
       var b = te.querySelector('.pan-rf');
       b.classList.toggle('nessuna', !att.length);
-      te.classList.toggle('senza-rf', !att.length);
       b.querySelector('span').textContent = att.map(function(x){ return x.name; }).join(' · ');
       b.title = att.map(function(x){ return x.name; }).join(' · ');
     }
@@ -13489,6 +13509,7 @@ function pannelloEntra(id, pt){
       if(oc) new MutationObserver(dove).observe(oc, {childList:true, subtree:true, characterData:true});
       if(cs) new MutationObserver(dove).observe(cs, {attributes:true, attributeFilter:['class']});
       var sl = document.getElementById('scheda-slots'); if(sl) new MutationObserver(dove).observe(sl, {childList:true});
+      var sg = document.getElementById('scheda-gate'); if(sg) new MutationObserver(function(){ if(ob.parentNode !== sg) dove(); }).observe(sg, {childList:true});
       var st = document.getElementById('rf-alert-strip'); if(st) new MutationObserver(rf).observe(st, {childList:true, attributes:true});
     }
     dove(); rf();
@@ -17027,6 +17048,7 @@ function renderScheda(flashFam){
     container.appendChild(cd);
     var ta=cd.querySelector('.scheda-note-inp');
     ta.addEventListener('input',function(){ state.notes['_cooldown']=this.value; save(); });
+    if(typeof dueRigheAdatta === 'function') setTimeout(function(){ dueRigheAdatta(ta); }, 0);
     ta.addEventListener('keydown',function(e){ e.stopPropagation(); });
     ta.addEventListener('click',function(e){ e.stopPropagation(); });
   })();
@@ -17038,7 +17060,7 @@ var cellaOpenInCoda = false;
 function cellaOpenChiedi(){ if(!cellaOpenInCoda){ cellaOpenInCoda = true; requestAnimationFrame(function(){ cellaOpenInCoda = false; cellaOpen(); }); } }
 function cellaOpen(){
   var OMBRA_LUCE = 95, OMBRA_META = 240, OMBRA_MAX = 9, LUCE_FORZA = 1.5, LUCE_BUIO = 70, LUCE_PUNTO = 6.9, FILO = 45;
-  var largo = window.matchMedia('(min-width:760px)').matches;
+  var largo = window.matchMedia('(min-width:760px), (pointer:fine)').matches;   /* anche nella colonna stretta dei due clienti: lì la finestra è larga meno di 760 e i colori sparivano */
   function ombraDi(x, y, l, rilievo, forza){
     var vx = l.x - x, vy = l.y - y, vl = Math.sqrt(vx * vx + vy * vy) || 1;
     var out = [(vx / vl * 0.8).toFixed(2) + 'px ' + (vy / vl * 0.8).toFixed(2) + 'px 0.5px rgba(255,240,205,' + (0.5 / (1 + vl / OMBRA_META)).toFixed(2) + ')', '0 0.6px 0.6px rgba(0,0,0,0.9)'];
@@ -17369,6 +17391,7 @@ function renderObj(){
     if(!casa) return;
     casa.innerHTML = '';
     if(g && !(window.innerWidth <= 768 && sbxTocco())) casa.appendChild(g);
+    if(typeof gateAdatta === 'function') gateAdatta();
   })();
   updateProgress();
   mobileLayout();

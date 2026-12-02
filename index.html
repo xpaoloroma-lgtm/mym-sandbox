@@ -12676,9 +12676,19 @@ header > #breadcrumb, header > .bc{margin-right:auto!important;}
   /* ══ LA COLONNA DELLA SCHEDA: TUTTO IN ALTEZZA, MAI SCROLLING ══
      dall'alto: Conferma sessione (solo in consultazione) · warm-up · le celle · cool-down · gate · tasti.
      Le parti fisse sono basse; le celle degli esercizi si dividono tutta l'altezza che resta. */
-  #open-su{flex:none;display:flex;flex-direction:column;gap:6px;margin:8px 10px 3px 12px;}
-  #open-su > #open-warm{margin:0;height:40px;}
-  #open-su > #view-only-banner{order:0 !important;margin:0 !important;height:34px !important;padding:0 6px 0 12px !important;justify-content:space-between;}
+  /* la colonna è una griglia: a sinistra warm-up e scheda, a destra, per tutta l'altezza, il tasto "Livello superato" */
+  #scheda-panel{display:grid !important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);}
+  #scheda-panel > #open-su{grid-column:1;grid-row:1;}
+  #scheda-panel > .scheda-scroll{grid-column:1;grid-row:2;}
+  #scheda-panel > #obj-advance{grid-column:2;grid-row:1 / -1;width:28px;}
+  #scheda-panel > #obj-advance .advance-btn{font-size:8px;letter-spacing:3.5px;}
+  #open-su{display:flex;flex-direction:column;margin:8px 10px 3px 12px;}
+  /* warm-up: due righe */
+  #open-su > #open-warm{margin:0;height:auto;min-height:66px;align-items:flex-start;padding-top:9px;padding-bottom:8px;}
+  #open-su > #open-warm > span{line-height:22px;}
+  #open-warm textarea{flex:1;min-width:0;height:44px;resize:none;background:none;border:0;outline:none;padding:0;margin:0;overflow-y:auto;scrollbar-width:thin;
+    font-family:inherit;font-size:15px;font-weight:300;line-height:22px;color:rgba(240,235,220,1);}
+  header .header-right > #view-only-banner{order:0 !important;margin:0 !important;}
   #scheda-panel .scheda-scroll{display:flex;flex-direction:column;overflow-x:hidden;}
   #scheda-panel #scheda-slots{flex:1 1 0 !important;min-height:0;padding:0 !important;}
   #scheda-panel #scheda-slots .scheda-slot{min-height:84px !important;}
@@ -12750,11 +12760,15 @@ window.addEventListener('DOMContentLoaded', function(){
   var warm = $('open-warm'), piede = $('scheda-piede');
   /* 2/12: il warm-up è di QUEL cliente, quindi sta in colonna sopra i suoi esercizi (non più una riga lunga quanto la pagina).
      Sopra di lui, solo quando serve, "Conferma sessione". */
-  var pan = $('scheda-panel');
-  if(b && warm && pan){
+  /* "Conferma sessione" vale per tutti i clienti aperti: sta nella barra, a destra, sulla riga di Red Flags.
+     "Livello superato" si attacca al fianco della colonna degli esercizi (è di quel cliente). */
+  var pan = $('scheda-panel'), hr = document.querySelector('header .header-right'), av = $('obj-advance');
+  if(warm && pan){
     var su = document.createElement('div'); su.id = 'open-su';
-    pan.insertBefore(su, pan.firstChild); su.appendChild(b); su.appendChild(warm);
+    pan.insertBefore(su, pan.firstChild); su.appendChild(warm);
+    if(av) pan.appendChild(av);
   }
+  if(b && hr) hr.insertBefore(b, hr.firstChild);
   var r = $('hdr-reset-btn'); if(piede && r) piede.appendChild(r);
 });
 </script>
@@ -14422,7 +14436,7 @@ document.getElementById('nc-rf').addEventListener('click', function(e){
 <!-- MAIN LAYOUT -->
 <div id="main-layout">
   <!-- sotto la barra c'è subito la scheda: il warm-up è la sua prima riga, lunga quanto la pagina; poi esercizi a sinistra e obiettivo a destra -->
-  <div class="warm-riga" id="open-warm"><span>Warm-up</span><input type="text" id="open-warm-txt" spellcheck="false" autocomplete="off" aria-label="Warm-up"></div>
+  <div class="warm-riga" id="open-warm"><span>Warm-up</span><textarea id="open-warm-txt" rows="2" spellcheck="false" autocomplete="off" aria-label="Warm-up"></textarea></div>
   <div class="top-area">
     <!-- col 1: scheda -->
     <div id="scheda-panel">
@@ -16596,7 +16610,7 @@ function renderScheda(flashFam){
   (function(){
     if(!state.notes) state.notes={};
     var w = document.getElementById('open-warm-txt');
-    if(w && document.activeElement !== w) w.value = String(state.notes['_warmup']||'').replace(/\s*\n\s*/g, ' · ');
+    if(w && document.activeElement !== w) w.value = String(state.notes['_warmup']||'');
   })();
   slots.forEach(function(slot){
     var ch = state.scheda[slot.key];

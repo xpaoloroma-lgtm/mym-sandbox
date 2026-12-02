@@ -10491,7 +10491,7 @@ tr.ore-scala td{border-top:1px solid var(--border);}
 /* ═════════ OPEN · LA CELLA DELL'ESERCIZIO, come in Self ═════════
    Ogni stazione è una cella: famiglia piccola sopra, nome grande, nota SOTTO il nome (non più a fianco).
    Le celle si dividono tutta l'altezza della scheda. Un punto luce a metà del bordo sinistro: luce, filo e ombre li calcola cellaOpen(). */
-@media (min-width:760px){
+@media (min-width:760px), (pointer:fine){
   #scheda-panel .scheda-scroll{display:flex;flex-direction:column;}
   #scheda-slots{flex:1 0 auto;display:flex;flex-direction:column;padding:4px 0 0;}
   #scheda-slots .scheda-slot{flex:1 1 0;min-height:112px;display:flex !important;flex-direction:column;justify-content:center;gap:5px;
@@ -12864,6 +12864,7 @@ window.addEventListener('load', function(){
   };
   function navDove(){
     if(vis('login-splash')) return 'login';
+    if(vis('duo-screen')) return 'duo';
     if(vis('load-screen')) return 'load';
     if(vis('cd-screen')) return 'cd';
     if(vis('ore-screen')) return 'ore';
@@ -12884,6 +12885,7 @@ window.addEventListener('load', function(){
     var l3 = '', sopra = navSopra(), ese = !!sopra;
     if(d === 'cd') l2 = 'Dettagli cliente';
     if(d === 'load'){ l2 = _navProtoNome; l3 = _navProtoCliente; if(!l3 && !ese) l2 += ' · prototipo, non salva'; }
+    if(d === 'duo'){ l2 = 'Open'; l3 = (window._duo ? window._duo.ids.join(' + ') : ''); }   /* due clienti insieme: nel percorso ci sono tutti e due i nomi */
     var conProto = (d === 'elenco' || d === 'dentro');
     $('nv-l1').textContent = l1;
     $('nv-l2').textContent = l2;
@@ -12928,9 +12930,13 @@ window.addEventListener('load', function(){
       if(u && casa && u.parentNode !== casa) casa.appendChild(u);
     }
     var pt = (typeof _currentPT !== 'undefined' && _currentPT) ? _currentPT : '';
-    $('nv-pt').textContent = (d === 'dentro' || d === 'elenco' || (d === 'load' && _navProtoCliente)) ? pt : '';
+    if(d === 'duo' && window._duo) pt = window._duo.pt || '';
+    $('nv-pt').textContent = (d === 'dentro' || d === 'elenco' || d === 'duo' || (d === 'load' && _navProtoCliente)) ? pt : '';
+    /* "+ cliente": solo dentro un cliente di Open, per affiancarne un secondo */
+    var nd = $('nv-duo'); if(nd) nd.classList.toggle('nv-no', !(d === 'dentro' && typeof _currentProto !== 'undefined' && _currentProto === 'open' && !sopra));
   }
   function navChiudiFinestre(){
+    if(vis('duo-screen') && typeof duoEsci === 'function') duoEsci();
     if(vis('load-screen')) prototipoClose();
     if(vis('ese-screen')) eseClose();
     if(vis('rfp-screen')) rfpClose();
@@ -12948,10 +12954,10 @@ window.addEventListener('load', function(){
     var d = navDove();
     if(dove === 'sandbox'){ navChiudiFinestre(); navFuoriDalCliente(); ingressoOpen(); }
     else if(dove === 'l1'){
-      if(d === 'load' || d === 'cd'){ navChiudiFinestre(); }
+      if(d === 'load' || d === 'cd' || d === 'duo'){ navChiudiFinestre(); }
       else if(d === 'elenco' || d === 'dentro'){ navFuoriDalCliente(); }
     }
-    else if(dove === 'l2'){ if(d === 'load' && _navProtoCliente) navChiudiFinestre(); }   /* come un clic su "Open": si torna ai Protocolli */
+    else if(dove === 'l2'){ if((d === 'load' && _navProtoCliente) || d === 'duo') navChiudiFinestre(); }   /* come un clic su "Open": si torna ai Protocolli */
     else if(dove === 'proto'){
       var p = (typeof _currentProto !== 'undefined') ? _currentProto : null;
       /* il cliente si sceglie nella pagina Protocolli: la vecchia pagina di scelta non si apre più da qui */
@@ -13136,6 +13142,247 @@ window.addEventListener('load', function(){
     };
   }
 });
+</script>
+
+
+<!-- ══ OPEN CON DUE CLIENTI ══
+     Due clienti allenati insieme sulla stessa schermata. Ogni cliente è una Open INTERA E SEPARATA dentro la sua cornice:
+     così l'avanzamento, le note e il salvataggio di uno non possono mai finire all'altro.
+     La pagina qui fuori tiene solo la barra, la scelta dei clienti e "Conferma sessione", che vale per tutti e due. -->
+<div id="duo-screen" class="off">
+  <iframe class="duo-f" data-n="0" title="Cliente 1"></iframe>
+  <iframe class="duo-f" data-n="1" title="Cliente 2"></iframe>
+</div>
+<div id="duo-velo" class="off" onclick="if(event.target===this) duoScegliChiudi()">
+  <div id="duo-scelta">
+    <div class="duo-sc-t"><input type="text" id="duo-cerca" placeholder="cerca cliente" spellcheck="false" autocomplete="off" oninput="duoScegliDisegna()"><button type="button" onclick="duoScegliChiudi()">✕</button></div>
+    <div id="duo-lista"></div>
+  </div>
+</div>
+<style>
+#duo-screen{position:fixed;top:57px;left:0;right:0;bottom:0;z-index:9990;background:var(--bg);display:grid;grid-template-columns:1fr 1fr;}
+#duo-screen.off{display:none;}
+#duo-screen .duo-f{width:100%;height:100%;border:0;background:var(--bg);min-width:0;}
+#duo-screen .duo-f + .duo-f{border-left:1px solid rgba(212,168,74,.4);}
+#duo-conf{border-color:rgba(120,200,150,.5) !important;color:rgba(150,220,175,1) !important;}
+#duo-velo{position:fixed;inset:0;z-index:10020;background:rgba(6,6,5,.72);display:flex;align-items:flex-start;justify-content:center;padding-top:90px;}
+#duo-velo.off{display:none;}
+#duo-scelta{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 140px);display:flex;flex-direction:column;background:#14120e;border:1px solid rgba(212,168,74,.55);border-radius:3px;box-shadow:0 14px 40px rgba(0,0,0,.6);}
+.duo-sc-t{display:flex;gap:8px;padding:10px;border-bottom:1px solid rgba(180,195,210,.12);}
+.duo-sc-t input{flex:1;min-width:0;height:36px;padding:0 12px;background:rgba(180,195,210,.05);border:1px solid rgba(180,195,210,.2);border-radius:2px;color:#f0ebdc;font-family:var(--font);font-size:15px;outline:none;}
+.duo-sc-t input:focus{border-color:rgba(212,168,74,.7);}
+.duo-sc-t button{flex:none;width:36px;height:36px;background:none;border:1px solid rgba(180,195,210,.2);border-radius:2px;color:rgba(215,225,235,.85);cursor:pointer;font-size:13px;}
+#duo-lista{overflow-y:auto;scrollbar-width:thin;padding:4px 0;}
+#duo-lista button{display:block;width:100%;text-align:left;padding:9px 16px;background:none;border:0;color:#f0ebdc;font-family:var(--font);font-size:15px;cursor:pointer;}
+#duo-lista button:hover{background:rgba(212,168,74,.12);}
+#duo-lista .duo-vuoto{padding:14px 16px;font-size:13px;color:rgba(200,214,228,.7);}
+
+/* ── dentro la cornice (html.pannello): resta la colonna del cliente e basta ── */
+html.pannello header, html.pannello #ingresso, html.pannello #proto-select, html.pannello #cs, html.pannello #tl-panel, html.pannello #view-only-banner{display:none !important;}
+/* la cornice è stretta (mezza finestra): qui valgono sempre le regole della colonna intera, mai quelle della "finestra strettissima" */
+html.pannello #main-layout .top-area{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important;overflow:hidden !important;padding-right:0 !important;}
+html.pannello #scheda-panel{overflow:hidden !important;}
+html.pannello #scheda-panel .scheda-scroll{flex:1 1 0 !important;min-height:0;overflow-y:auto !important;overflow-x:hidden !important;}
+html.pannello #scheda-panel{border-right:0 !important;grid-template-rows:auto auto minmax(0,1fr) !important;}
+html.pannello #scheda-panel > #pan-testa{grid-column:1;grid-row:1;}
+html.pannello #scheda-panel > #open-su{grid-row:2;margin-top:0;}
+html.pannello #scheda-panel > .scheda-scroll{grid-row:3;}
+#pan-testa{display:flex;align-items:center;gap:6px;min-width:0;padding:8px 10px 7px 12px;}
+#pan-testa b{flex:0 1 auto;min-width:0;font-size:17px;font-weight:600;color:var(--text-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#pan-testa .pan-ob{margin-left:auto;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;padding:3px 8px;background:none;border:1px solid transparent;border-radius:2px;cursor:pointer;font-family:var(--font);}
+#pan-testa .pan-ob:hover{border-color:rgba(212,168,74,.6);}
+#pan-testa .pan-ob span{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;}
+#pan-testa .pan-ob i{font-style:normal;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(200,214,228,.6);white-space:nowrap;}
+#pan-testa .pan-t{flex:none;height:26px;padding:0 8px;background:transparent;border:1px solid rgba(180,195,210,.22);border-radius:2px;color:rgba(200,214,228,.8);font-family:var(--font);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;}
+#pan-testa .pan-t:hover{border-color:rgba(212,168,74,.7);color:#f0ebdc;}
+#pan-testa .pan-t.x{width:26px;padding:0;font-size:12px;}
+/* il testo dell'obiettivo: nascosto; "leggi" lo apre sopra la colonna */
+html.pannello #obj-panel{display:none !important;}
+html.pannello.leggi #obj-panel{display:flex !important;position:fixed;inset:0;z-index:600;background:var(--bg-panel);border-left:0;}
+#pan-chiudi-leggi{display:none;}
+html.pannello.leggi #pan-chiudi-leggi{display:block;position:fixed;top:8px;right:10px;z-index:601;height:28px;padding:0 12px;background:#14120e;border:1px solid rgba(212,168,74,.6);border-radius:2px;color:#f0ebdc;font-family:var(--font);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;}
+html.pannello .rationale-block{padding:40px 18px 20px 18px !important;}
+html.pannello .rationale-text{font-size:16px !important;line-height:1.55 !important;}
+html.pannello .obj-hero{padding:14px 18px 12px !important;}
+</style>
+<script id="duo-js">
+/* ══ DUE CLIENTI: la parte di FUORI (barra, scelta, conferma) ══ */
+window._duo = null;   /* {ids:[idA,idB], pt:'PR'} mentre i due clienti sono aperti */
+function duoCornici(){ return [].slice.call(document.querySelectorAll('#duo-screen .duo-f')); }
+function duoIndirizzo(id, pt){ return 'index.html#pannello=' + encodeURIComponent(id) + '&pt=' + encodeURIComponent(pt || ''); }
+function duoCarica(n){
+  var f = duoCornici()[n]; if(!f || !window._duo) return;
+  /* da capo ogni volta: cambiare solo il pezzo dopo # non ricaricherebbe la pagina */
+  try{ f.contentWindow.location.replace('about:blank'); }catch(e){}
+  var dove = duoIndirizzo(window._duo.ids[n], window._duo.pt);
+  setTimeout(function(){ try{ f.contentWindow.location.replace(dove); }catch(e){ f.src = dove; } }, 350);   /* un attimo: il salvataggio di chi esce parte prima della lettura di chi entra */
+}
+function duoSalvaTutto(){
+  duoCornici().forEach(function(f){ try{ if(f.contentWindow && typeof f.contentWindow.flushPendingSave === 'function') f.contentWindow.flushPendingSave(); }catch(e){} });
+}
+/* dal cliente aperto in Open (uno solo) a due clienti affiancati */
+function duoApri(idB){
+  if(typeof _csId === 'undefined' || !_csId || _currentProto !== 'open' || !idB || idB === _csId) return;
+  var a = _csId, pt = _currentPT;
+  window._duo = {ids:[a, idB], pt:pt};
+  csOpen();                                   /* la pagina di fuori lascia il cliente: da qui lo tiene la sua cornice (csOpen salva prima di uscire) */
+  document.getElementById('duo-screen').classList.remove('off');
+  duoCarica(0); duoCarica(1);
+  duoTieniDOcchio();
+  if(window.navAggiorna) window.navAggiorna();
+}
+/* si chiude la colonna n: l'altro cliente torna a schermo pieno */
+function duoChiudi(n){
+  if(!window._duo) return;
+  var resta = window._duo.ids[1 - n], pt = window._duo.pt;
+  duoSvuota();
+  duoEntraUno(resta, pt);
+}
+function duoEntraUno(id, pt){
+  setTimeout(function(){
+    _clAperto = null; _currentPT = pt; _currentProto = 'open';
+    document.getElementById('proto-select').classList.add('off');
+    csGoTo(id);
+    if(window.navAggiorna) window.navAggiorna();
+  }, 350);
+}
+function duoSvuota(){
+  duoSalvaTutto();
+  duoCornici().forEach(function(f){ try{ f.contentWindow.location.replace('about:blank'); }catch(e){} });
+  document.getElementById('duo-screen').classList.add('off');
+  window._duo = null;
+  if(window._duoOcchio){ clearInterval(window._duoOcchio); window._duoOcchio = null; }
+  var b = document.getElementById('duo-conf'); if(b) b.classList.add('nv-no');
+}
+/* fuori da tutti e due: si torna ai Protocolli (che stanno già sotto) */
+function duoEsci(){ if(!window._duo) return; duoSvuota(); if(typeof clDisegna === 'function') clDisegna(); if(window.navAggiorna) window.navAggiorna(); }
+
+/* ── la scelta del cliente: n = -1 aggiunge il secondo; n = 0/1 cambia quello di quella colonna ── */
+var _duoScelgoPer = null;
+function duoScegli(n){
+  _duoScelgoPer = n;
+  document.getElementById('duo-cerca').value = '';
+  document.getElementById('duo-velo').classList.remove('off');
+  duoScegliDisegna();
+  setTimeout(function(){ try{ document.getElementById('duo-cerca').focus(); }catch(e){} }, 30);
+}
+function duoScegliChiudi(){ document.getElementById('duo-velo').classList.add('off'); _duoScelgoPer = null; }
+function duoScegliDisegna(){
+  var q = (document.getElementById('duo-cerca').value || '').trim().toLowerCase();
+  var gia = window._duo ? window._duo.ids.slice() : [(typeof _csId !== 'undefined') ? _csId : null];
+  var lista = (_csList || []).filter(function(c){
+    return c && c.id && gia.indexOf(c.id) === -1 && c.state && csCurrentProto(c) === 'open' && !(typeof pasInAttesa === 'function' && !csCurrentProto(c)) && (!q || c.id.toLowerCase().indexOf(q) !== -1);
+  }).sort(function(x, y){ return x.id.localeCompare(y.id); });
+  var box = document.getElementById('duo-lista');
+  box.innerHTML = lista.length ? '' : '<div class="duo-vuoto">Nessun cliente in Open.</div>';
+  lista.forEach(function(c){
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = c.id;
+    b.onclick = function(){ duoScelto(c.id); };
+    box.appendChild(b);
+  });
+}
+function duoScelto(id){
+  var n = _duoScelgoPer; duoScegliChiudi();
+  if(n === -1 || !window._duo){ duoApri(id); return; }
+  var f = duoCornici()[n];
+  try{ if(f.contentWindow && typeof f.contentWindow.flushPendingSave === 'function') f.contentWindow.flushPendingSave(); }catch(e){}
+  window._duo.ids[n] = id;
+  duoCarica(n);
+  if(window.navAggiorna) window.navAggiorna();
+}
+/* ── "Conferma sessione": un tasto solo nella barra, vale per tutti e due ── */
+function duoInConsultazione(){
+  return duoCornici().some(function(f){ try{ return !!(f.contentDocument && f.contentDocument.body && f.contentDocument.body.classList.contains('view-only')); }catch(e){ return false; } });
+}
+function duoTieniDOcchio(){
+  if(window._duoOcchio) clearInterval(window._duoOcchio);
+  window._duoOcchio = setInterval(function(){
+    var b = document.getElementById('duo-conf'); if(!b) return;
+    b.classList.toggle('nv-no', !(window._duo && duoInConsultazione()));
+  }, 400);
+}
+function duoConferma(){
+  if(!window._duo) return;
+  var pt = window._duo.pt;
+  duoCornici().forEach(function(f){
+    try{
+      var w = f.contentWindow;
+      if(!w || !w.document.body.classList.contains('view-only')) return;
+      w._splashPT = pt;              /* stesso trainer per tutti e due: quello con cui si è entrati */
+      w.sessionAutoConfirm();
+    }catch(e){}
+  });
+}
+
+/* ══ DUE CLIENTI: la parte di DENTRO (la pagina caricata nella cornice) ══ */
+(function(){
+  var m = null;
+  try{ if(window.parent !== window) m = location.hash.match(/^#pannello=([^&]*)&pt=([^&]*)/); }catch(e){ m = null; }
+  if(!m) return;
+  var ID = decodeURIComponent(m[1]), PT = decodeURIComponent(m[2]);
+  document.documentElement.classList.add('pannello');
+  /* i clienti di esempio sono quelli della pagina di fuori: gli stessi, non altri generati a caso */
+  try{ if(window.MYM_DEMO && window.parent._demoRows) window._demoRows = window.parent._demoRows; }catch(e){}
+  var t = setInterval(function(){
+    /* senza accesso qui dentro resta la schermata della password: non si salta niente */
+    if(typeof sbAuthHasSession !== 'function' || !sbAuthHasSession()) return;
+    if(typeof _csList === 'undefined' || !Array.isArray(_csList) || !_csList.some(function(c){ return c.id === ID; })) return;
+    clearInterval(t);
+    pannelloEntra(ID, PT);
+  }, 150);
+})();
+function pannelloEntra(id, pt){
+  document.documentElement.classList.add('pannello');
+  /* nella cornice la finestra "sei qui per la sessione o per consultare?" non si apre: la colonna resta in consultazione
+     finché fuori, nella barra, non si preme "Conferma sessione" (uno solo per tutti e due i clienti) */
+  var _apri = sessionAutoOpen;
+  sessionAutoOpen = function(){
+    if(state && state.log && state.log.some(function(e){ return e.type === 'session' && e.date === todayISO(); })){ _viewOnly = false; applyViewOnlyUI(); return; }
+    _viewOnly = true; applyViewOnlyUI();
+  };
+  if(typeof ingressoClose === 'function') ingressoClose();
+  document.getElementById('proto-select').classList.add('off');
+  _currentPT = pt || null; _currentProto = 'open';
+  csGoTo(id);
+  /* la testata della colonna: nome, dove si trova (ed è il tasto per leggere il testo), cambia, chiudi */
+  var pan = document.getElementById('scheda-panel');
+  if(pan && !document.getElementById('pan-testa')){
+    var te = document.createElement('div'); te.id = 'pan-testa';
+    te.innerHTML = '<b></b><button type="button" class="pan-ob" title="Leggi il testo dell\'obiettivo"><span></span><i></i></button>'
+                 + '<button type="button" class="pan-t" data-pan="cambia">cambia</button><button type="button" class="pan-t x" data-pan="chiudi" title="Chiudi questo cliente">✕</button>';
+    pan.insertBefore(te, pan.firstChild);
+    te.querySelector('b').textContent = id;
+    var n = 0; try{ n = Number(window.frameElement.getAttribute('data-n')) || 0; }catch(e){}
+    te.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      if(b.classList.contains('pan-ob')){ document.documentElement.classList.add('leggi'); return; }
+      try{
+        if(b.dataset.pan === 'cambia') window.parent.duoScegli(n);
+        if(b.dataset.pan === 'chiudi') window.parent.duoChiudi(n);
+      }catch(err){}
+    });
+    var ch = document.createElement('button'); ch.type = 'button'; ch.id = 'pan-chiudi-leggi'; ch.textContent = '✕ chiudi';
+    ch.onclick = function(){ document.documentElement.classList.remove('leggi'); };
+    document.body.appendChild(ch);
+    var oc = document.getElementById('obj-content'), cs = document.getElementById('complete-screen'), eraFinita = false;
+    function dove(){
+      var f = oc.querySelector('.obj-fname'), da = oc.querySelector('.obj-lvl-from'), a = oc.querySelector('.obj-lvl-to'), co = oc.querySelector('.obj-counter span');
+      var sp = te.querySelector('.pan-ob span'), ii = te.querySelector('.pan-ob i');
+      var finita = !!(cs && cs.classList.contains('visible'));
+      if(finita){ sp.textContent = 'Progressione completata'; sp.style.color = ''; ii.textContent = 'leggi'; }
+      else if(f && a){ sp.textContent = f.textContent + ' ' + (da ? da.textContent + ' → ' : '') + a.textContent; sp.style.color = a.style.color || ''; ii.textContent = (co ? co.textContent.toLowerCase() + ' · ' : '') + 'leggi'; }
+      else { sp.textContent = 'Obiettivo'; sp.style.color = ''; ii.textContent = 'leggi'; }
+      /* progressione finita: lì ci sono "Nuova progressione" e "Cambia protocollo", quindi il riquadro si apre da solo */
+      if(finita && !eraFinita) document.documentElement.classList.add('leggi');
+      eraFinita = finita;
+    }
+    if(oc && window.MutationObserver){
+      new MutationObserver(dove).observe(oc, {childList:true, subtree:true, characterData:true});
+      if(cs) new MutationObserver(dove).observe(cs, {attributes:true, attributeFilter:['class']});
+    }
+    dove();
+  }
+}
 </script>
 
 <!-- ══ PROTOTIPI ══ Load e Self, aperti a tutto schermo: dati di esempio, non salvano -->
@@ -14342,6 +14589,8 @@ document.getElementById('nc-rf').addEventListener('click', function(e){
   <div class="header-right">
     <!-- LE COSE DI SISTEMA: stessi tasti, stesso posto, stesso ordine in ogni pagina. Red Flags ed Esercizi si aprono SOPRA la pagina dove sei
          e richiudendoli torni lì; Admin chiede la password. Quello che serve a un protocollo solo sta nella sua pagina, non qui. -->
+    <button class="hdr-btn nv-sempre nv-sis nv-no" id="nv-duo" type="button" onclick="duoScegli(-1)">+ cliente</button>
+    <button class="hdr-btn nv-sempre nv-no" id="duo-conf" type="button" onclick="duoConferma()">Conferma sessione</button>
     <span class="nv-sempre" id="nv-pt"></span>
     <button class="hdr-btn nv-sempre nv-sis" id="nv-rf" onclick="navSis('rf')">Red Flags</button>
     <button class="hdr-btn nv-sempre nv-sis" id="nv-ese" onclick="navSis('ese')">Esercizi</button>

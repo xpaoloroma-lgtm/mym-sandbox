@@ -10508,7 +10508,13 @@ tr.ore-scala td{border-top:1px solid var(--border);}
   #scheda-slots .scheda-slot-right:focus-within::before{background:rgba(212,168,74,1);opacity:.9;}
   #scheda-slots .scheda-slot .scheda-note-inp{display:block;width:100%;field-sizing:content;min-height:1.35em !important;max-height:5.4em;height:auto;padding:0 !important;
     font-size:15px !important;font-weight:500;line-height:1.35;color:rgb(246,236,210);background:none !important;overflow-y:auto;scrollbar-width:thin;}
-  #scheda-slots .scheda-slot .scheda-note-inp::placeholder{color:rgba(180,195,210,.30);font-size:10px;font-weight:400;letter-spacing:2px;text-transform:uppercase;}
+  /* "carico / note" a campo vuoto: deve solo far capire che lì si scrive. Quindi chiaro appena, e SENZA il rilievo del testo vero
+     (il rilievo viene dato al campo intero e finiva anche sulla scritta, che così si vedeva quasi quanto una nota scritta). */
+  #scheda-slots .scheda-slot .scheda-note-inp::placeholder{color:rgba(180,195,210,.20);font-size:10px;font-weight:400;letter-spacing:2px;text-transform:uppercase;text-shadow:none;}
+  #scheda-slots .scheda-slot .scheda-note-inp:placeholder-shown{text-shadow:none !important;}
+  #scheda-slots .scheda-slot .scheda-note-inp:focus::placeholder{color:rgba(180,195,210,.34);}
+  /* stessa cosa per "indicazioni cool-down" */
+  .scheda-extra-slot .scheda-note-inp::placeholder{color:rgba(180,195,210,.26);}
   /* la famiglia su cui si lavora adesso: resta il segno dorato a sinistra, senza velare il colore della cella */
   #scheda-slots .scheda-slot.active-fam{box-shadow:inset 0 0 0 1px rgba(212,168,74,.9);}
   #scheda-slots .scheda-slot.active-fam::before{display:none;}

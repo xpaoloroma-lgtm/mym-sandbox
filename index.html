@@ -10498,7 +10498,8 @@ tr.ore-scala td{border-top:1px solid var(--border);}
     padding:10px 16px 10px 24px;margin:3px 10px 3px 12px;border:0 !important;border-radius:2px;background-color:rgb(18,17,15);overflow:hidden;}
   #scheda-slots .scheda-slot-left{padding:0 !important;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:baseline;position:static;}
   #scheda-slots .scheda-slot-label{grid-column:1;font-size:9px !important;font-weight:600;letter-spacing:3px;margin:0 0 3px;opacity:.78;}
-  #scheda-slots .scheda-slot-id{grid-column:2;grid-row:1;margin:0;font-size:9px;letter-spacing:1px;color:rgba(180,195,210,.42);white-space:nowrap;}
+  /* la scritta grigia "74 · Upper" in alto a destra non serve: tolta. Al suo posto, passando sul nome, esce la descrizione dell'esercizio (ese-descr.js) */
+  #scheda-slots .scheda-slot-id{display:none;}
   #scheda-slots .scheda-slot-name{grid-column:1 / -1;font-size:24px !important;font-weight:400;letter-spacing:.2px;line-height:1.15;color:rgb(250,246,236);}
   #scheda-slots .scheda-slot-swap{top:8px;right:8px;}
   #scheda-slots .scheda-slot:hover .scheda-slot-id{opacity:0;}
@@ -35960,5 +35961,7 @@ document.addEventListener('visibilitychange', function(){
   }, {passive:true});
 })();
 </script>
+<script src="ese-descr.js"></script>
+<script>if(window.EseDescr) EseDescr.attacca('#scheda-slots .scheda-slot-name');</script>
 </body>
 </html>

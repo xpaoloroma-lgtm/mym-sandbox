@@ -260,6 +260,13 @@ tbody tr:hover .ed-pos:not(.on) b{opacity:1}
 .ed-pos:disabled{opacity:.3!important}
 /* intestazioni delle colonne strette: scritte intere, centrate sulle spunte */
 thead tr:first-child th:nth-child(3),thead tr:first-child th:nth-child(4),thead tr:first-child th:nth-child(5){text-align:center;padding-left:0!important;padding-right:0!important;letter-spacing:.8px!important;overflow:visible}
+/* barre di scorrimento: sottili e dorate, come nel resto della Sandbox (in tutta la pagina: tabella, menu, Attrezzi, Interdipendenze) */
+*{scrollbar-width:thin;scrollbar-color:rgba(212,168,74,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:rgba(212,168,74,.45);border-radius:4px;border:2px solid #0d0c0a}
+*::-webkit-scrollbar-thumb:hover{background:rgba(212,168,74,.8)}
+*::-webkit-scrollbar-corner{background:transparent}
 /* ══════════ PAGINA INTERDIPENDENZE (dal file interdipendenze-esercizi.html) ══════════ */
 #pg-int{--bg-panel:#0d0c0a;--bg-card:#161512;--text-hi:rgba(240,235,220,1);--text-lo:rgba(180,195,210,.85);--text-xlo:rgba(180,195,210,.7);
   --border:rgba(180,195,210,.16);--border-faint:rgba(180,195,210,.08);--row:210,155,80;--lower:205,185,125;--spinta:210,125,125;--gold:212,168,74;

@@ -262,6 +262,12 @@ thead tr.fr th:nth-child(3), thead tr.fr th:nth-child(8),
 .wrap tbody td:nth-child(3), .wrap tbody td:nth-child(9){border-left:1px solid rgba(180,195,210,.16)!important}
 tbody td:nth-child(9), tbody td:nth-child(10){background:rgba(255,255,255,.012)}
 thead tr.lb th:nth-child(9), thead tr.lb th:nth-child(10){letter-spacing:.5px!important}
+/* quanti pezzi: un numero in fondo alla casella dell'attrezzo. ×1 si vede solo sulla riga del mouse, da ×2 in su sempre */
+.ed-pos .qn{flex:none;font-style:normal;margin-left:auto;padding:0 4px;border-radius:2px;font-size:11px;font-weight:700;line-height:16px;color:rgba(200,214,228,.6);opacity:0}
+.ed-pos .qn.piu{opacity:1;color:#17150f;background:var(--gold)}
+tbody tr:hover .ed-pos .qn{opacity:1}
+.ed-pos .qn:hover{color:#fff;background:rgba(212,168,74,.45)}
+.ed-pos:has(.qn) b{display:none}
 /* il secondo attrezzo: finché manca il primo non si può scegliere, e non si vede */
 .ed-pos.due:disabled{opacity:0!important}
 /* i due segni davanti al nome: video e descrizione */
@@ -619,14 +625,22 @@ var OPEN_K={}; Object.keys(OPEN_BASE).forEach(function(n){ OPEN_K[chiaveNome(n)]
    Gli attrezzi possono essere DUE (campo "attr2"), mai tre: il secondo esiste solo se c'è il primo, non può essere uguale al primo
    e non c'è con "Corpo libero". Se si svuota il primo, il secondo prende il suo posto.
    Nel file di partenza l'attrezzo aveva i nomi vecchi (Cable, Bench…): qui diventano quelli dell'elenco. Quelli che non sono nell'elenco si svuotano. */
+/* QUANTI PEZZI usa l'esercizio di quell'attrezzo (campi "attrN" e "attr2N"): il Goblet Squat usa 1 kettlebell, il Rack Squat 2.
+   Si parte da 1. Il massimo è quello della sala: per gli attrezzi a peso i pezzi dello stesso peso (kettlebell da 4: tre),
+   per gli altri quanti ce ne sono. Dove Paolo non ha ancora detto quanti sono, il massimo è 2 (scelta provvisoria). */
+function attMax(nome){ var a=null; (window.ATTREZZI||[]).forEach(function(x){ if(x.nome===nome) a=x; }); if(!a || a.nessuno) return 1;
+  if(a.pezzi){ var m=0, noto=true; a.pezzi.forEach(function(z){ if(z[1]==null) noto=false; else if(z[1]>m) m=z[1]; }); if(noto && m) return m; return 2; }
+  return a.quanti || 2; }
+function attN(r,f){ var v=r[f], n=parseInt(r[f+'N'],10)||1; if(!v) return 1; return Math.max(1, Math.min(n, attMax(v))); }
 var ATT=(window.ATTREZZI||[]), ATT_NOMI=ATT.map(function(a){ return a.nome; }), ATT_DA={}, ATT_TOLTI=(window.ATTREZZI_TOLTI||[]);
 ATT.forEach(function(a){ if(a.foglio) ATT_DA[a.foglio]=a.nome; });
-var R=R0.map(function(r){ r.attr=ATT_DA[r.attr]||''; r.attr2='';   /* solo gli attrezzi dell'elenco: gli altri (P.T., Stick, Tagadà…) non ci sono più, la casella resta vuota */
+var R=R0.map(function(r){ r.attr=ATT_DA[r.attr]||''; r.attr2=''; r.attrN=1; r.attr2N=1;   /* solo gli attrezzi dell'elenco: gli altri (P.T., Stick, Tagadà…) non ci sono più, la casella resta vuota */
   r.open=''; r.ost=''; r.fam=''; r._k=r.nome; r.label=pulisci(r.nome);
   var b=OPEN_K[chiaveNome(r.nome)]; if(b){ r.open='Sì'; r.fam=b; }
-  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','attr','attr2'].forEach(function(f){ if(f in m) r[f]=m[f]; }); }
+  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','attr','attr2','attrN','attr2N'].forEach(function(f){ if(f in m) r[f]=m[f]; }); }
   if(r.attr && ATT_NOMI.indexOf(r.attr)<0) r.attr=''; if(r.attr2 && ATT_NOMI.indexOf(r.attr2)<0) r.attr2='';
-  if(!r.attr || r.attr==='Corpo libero' || r.attr2===r.attr) r.attr2=''; return r; });
+  if(!r.attr || r.attr==='Corpo libero' || r.attr2===r.attr) r.attr2='';
+  r.attrN=attN(r,'attr'); r.attr2N=attN(r,'attr2'); return r; });
 function salva(r,f,v){
   r[f]=v; MOD[r._k]=MOD[r._k]||{}; MOD[r._k][f]=v;
   autoSalva(r._k+'|'+f);
@@ -726,7 +740,8 @@ function spunta(r,nome,campo){ campo=campo||'open'; var si=r[campo]==='Sì';
 function pick(r,f){ var i=R.indexOf(r), v=r[f];
   var st=(f==='fam'&&v&&FAMCOL[v])?' style="--fc:'+FAMCOL[v]+'"':'';
   return '<button class="'+pickCls(f,v,r)+(f==='fam'&&v?' fam':'')+'"'+st+' data-i="'+i+'" data-f="'+f+'"'+(f==='fam'&&!inProto(r)?' disabled title="Serve almeno una spunta"':'')+(f==='attr2'&&(!r.attr||r.attr==='Corpo libero')?' disabled':'')+'>'
-    +'<span class="pv"'+(v?' title="'+esc(v)+'"':'')+'>'+(esc(v)||'—')+'</span>'+(f==='pos'&&SRT[v]?'<em class="srt" title="Richiede SRT">SRT</em>':'')
+    +'<span class="pv"'+(v?' title="'+esc(v)+'"':'')+'>'+(esc(v)||'—')+'</span>'
+    +((f==='attr'||f==='attr2')&&v&&v!=='Corpo libero'&&attMax(v)>1?'<i class="qn'+(r[f+'N']>1?' piu':'')+'" data-q="'+f+'N" title="Quanti pezzi usa \u00b7 clic per cambiare (massimo '+attMax(v)+')">\u00d7'+r[f+'N']+'</i>':'')+(f==='pos'&&SRT[v]?'<em class="srt" title="Richiede SRT">SRT</em>':'')
     +(f==='ste'&&window.INT_PROB&&INT_PROB[r._k]?'<em class="ste-x" title="'+esc(INT_PROB[r._k])+'">!</em>':'')+'<b>▾</b></button>'; }
 /* Move: queste posizioni richiedono l'SRT */
 var SRT={'Prono/Sup.':1,'Quadrupedia':1};
@@ -786,13 +801,15 @@ function pmChiudi(){ pm.classList.remove('open'); pmBtn=null; }
 function fltAgg(){ var sel=document.getElementById('f-pos'); if(sel) sel.dispatchEvent(new Event('input')); }
 function pmScegli(v){
   if(!pmBtn) return; var f=pmBtn.dataset.f, r=R[+pmBtn.dataset.i];
+  if((f==='attr'||f==='attr2') && r[f]===v){ pmChiudi(); return; }
   salva(r,f,v);
   /* Open diverso da Sì: la famiglia non ha senso e si svuota */
   if(f==='open' && v!=='Sì' && r.fam) salva(r,'fam','');
   if(f==='attr'){
-    if(!v && r.attr2){ salva(r,'attr',r.attr2); salva(r,'attr2',''); }              /* tolto il primo: il secondo prende il suo posto */
-    else if((v==='Corpo libero' || v===r.attr2) && r.attr2) salva(r,'attr2','');
+    if(!v && r.attr2){ salva(r,'attr',r.attr2); salva(r,'attrN',r.attr2N); salva(r,'attr2',''); salva(r,'attr2N',1); }   /* tolto il primo: il secondo prende il suo posto, con i suoi pezzi */
+    else { if(r.attrN!==1) salva(r,'attrN',1); if((v==='Corpo libero' || v===r.attr2) && r.attr2){ salva(r,'attr2',''); salva(r,'attr2N',1); } }
   }
+  if(f==='attr2' && r.attr2N!==1) salva(r,'attr2N',1);                                /* attrezzo cambiato: i pezzi ripartono da 1 */
   var tr=pmBtn.closest('tr'); pmChiudi();
   ['fam','ste','pos','attr','attr2'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
   if(f==='pos') opts('f-pos','pos');
@@ -808,6 +825,9 @@ tb.addEventListener('click',function(e){
     var c0=tr0.querySelector('[data-f="fam"]'); if(c0) c0.outerHTML=pick(r0,'fam');
     return; }
   var hd=e.target.closest('.hd'); if(hd){ dpApri(hd); e.stopPropagation(); return; }
+  var qn=e.target.closest('.qn');
+  if(qn){ var bq=qn.closest('.ed-pos'), rq=R[+bq.dataset.i], fq=bq.dataset.f, mx=attMax(rq[fq]); pmChiudi(); dpChiudi();
+    salva(rq, fq+'N', rq[fq+'N']>=mx ? 1 : rq[fq+'N']+1); bq.outerHTML=pick(rq,fq); e.stopPropagation(); return; }
   var b=e.target.closest('.ed-pos'); if(!b) return;
   if(pmBtn===b){ pmChiudi(); return; }
   dpChiudi();
@@ -851,7 +871,7 @@ pm.addEventListener('click',function(e){
 });
 document.getElementById('exp').onclick=function(){
   var q=function(x){ return '"'+String(x||'').replace(/"/g,'""')+'"'; };
-  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Attrezzo;Attrezzo 2;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.attr,r.attr2,r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
+  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Attrezzo;Pezzi;Attrezzo 2;Pezzi 2;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.attr,(r.attr&&r.attr!=='Corpo libero'?r.attrN:''),r.attr2,(r.attr2?r.attr2N:''),r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='esercizi-flow.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
 };
@@ -904,7 +924,7 @@ function aggiungi(){
   if((NUOVO.open || NUOVO.ost) && !NUOVO.fam){ no('Con una spunta serve la famiglia'); return; }
   if(!NUOVO.da){ no('Manca chi lo inserisce'); return; }
   var a={id:++maxId,nome:n,link:link,da:NUOVO.da,quando:new Date().toISOString()}; ADD.push(a);
-  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',ste:'',attr:'',attr2:'',open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
+  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',ste:'',attr:'',attr2:'',attrN:1,attr2N:1,open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
   autoSalva('nuovo|'+n);
   salva(r,'open',NUOVO.open?'Sì':'No'); salva(r,'ost',NUOVO.ost?'Sì':'No'); if(NUOVO.fam) salva(r,'fam',NUOVO.fam);
   if(NUOVO.ste) salva(r,'ste',NUOVO.ste); if(NUOVO.pos) salva(r,'pos',NUOVO.pos); if(desc) salva(r,'desc',desc);

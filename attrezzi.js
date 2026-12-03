@@ -33,8 +33,7 @@ window.ATTREZZI = [
   {nome:'Isoinertial', quanti:null, foglio:'Isoinertial'},
   {nome:'Step', quanti:2, nota:'regolabili: basso, medio, alto', foglio:'Step'},
   {nome:'Med ball', quanti:null, foglio:'MedBall'},
-  {nome:'Box', quanti:null, nota:'tre altezze', foglio:'Box'},
-  {nome:'Stick', quanti:null, nota:'non si usa più', foglio:'Stick'}
+  {nome:'Box', quanti:null, nota:'tre altezze', foglio:'Box'}
 ];
 /* TOLTI da Paolo (3/12/2026): non stanno nell'elenco e non vanno riproposti tra quelli "nel foglio, non in elenco". Nel foglio Esercizi i loro esercizi restano. */
-window.ATTREZZI_TOLTI = ['Tagadà','Harpoon','Perturbative'];
+window.ATTREZZI_TOLTI = ['Tagadà','Harpoon','Perturbative','Stick'];

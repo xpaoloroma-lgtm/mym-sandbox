@@ -211,7 +211,7 @@ header #sv{margin-left:auto}
 .wrap{flex:1 1 auto;min-height:0;height:auto!important}
 table{font-size:13px!important}
 thead th{padding:7px 6px 5px!important;font-size:9.5px!important;letter-spacing:1.3px!important;border-bottom:0!important;overflow:hidden;text-overflow:ellipsis}
-thead tr.fr th{top:25px!important;padding:0 4px 6px!important;cursor:default;border-bottom:1px solid rgba(212,168,74,.35)!important;text-transform:none;letter-spacing:0!important;overflow:visible}
+thead tr.fr th{top:44px!important;padding:0 4px 6px!important;cursor:default;border-bottom:1px solid rgba(212,168,74,.35)!important;text-transform:none;letter-spacing:0!important;overflow:visible}
 thead tr.fr label{display:block}
 thead tr.fr input{width:100%;height:22px;background:rgba(255,255,255,.03);border:1px solid rgba(180,195,210,.22);border-radius:3px;color:var(--hi);font-family:var(--font);font-size:12px;font-weight:400;padding:0 7px;outline:0}
 thead tr.fr input:focus{border-color:rgba(212,168,74,.6)}
@@ -232,25 +232,51 @@ td.nm{font-size:13.5px!important;font-weight:400!important}
 #pm{max-height:min(520px, calc(100vh - 80px))!important}
 #pm button{font-size:12.5px!important;padding:5px 9px!important}
 col.c-id{width:44px!important} col.c-op{width:42px!important} col.c-ost{width:66px!important}
-col.c-pk{width:122px!important} col.c-fil{width:138px!important} col.c-att{width:140px!important}
-col.c-nm{width:350px!important} col.c-ds{width:auto!important}
-/* a metà monitor: il nome prende lo spazio, la descrizione resta ma stretta */
+col.c-pk{width:124px!important} col.c-fil{width:140px!important} col.c-att{width:142px!important}
+col.c-nm{width:auto!important}
+.wrap table{max-width:1500px}
+/* a metà monitor: le colonne si stringono, il nome prende tutto il resto */
 @media (max-width:1250px){
-  col.c-pk{width:108px!important} col.c-fil{width:130px!important} col.c-att{width:118px!important}
-  col.c-nm{width:auto!important} col.c-ds{display:none}
-  td.nm .hd{display:inline!important}
-  thead th:last-child, td.ds{display:none}      /* la descrizione qui non ci sta: si vede e si scrive a finestra larga */
+  col.c-id{width:34px!important} col.c-op{width:36px!important} col.c-ost{width:62px!important}
+  col.c-pk{width:102px!important} col.c-fil{width:122px!important} col.c-att{width:98px!important}
+  thead tr.lb th:nth-child(3),thead tr.lb th:nth-child(4),thead tr.lb th:nth-child(5){font-size:8.5px!important;letter-spacing:.3px!important}
+  td.nm{font-size:13px!important} td.nm .hd,.vid{width:16px!important;height:16px!important} td.nm .hd{margin-right:6px}
   thead th, tbody td{padding-left:4px!important;padding-right:4px!important}
+  .ed-pos{font-size:11.5px!important;padding:0 5px!important}
   .ed-pos b{display:none}                     /* la freccina si toglie: la casella si capisce lo stesso e il testo ci sta intero */
+  td.id{padding-right:6px!important}
 }
 @media (max-width:900px){
-  col.c-id{width:34px!important} col.c-op{width:34px!important} col.c-ost{width:58px!important}
-  col.c-pk{width:100px!important} col.c-fil{width:116px!important} col.c-att{width:102px!important}
-  .ed-pos{font-size:11px!important;padding:0 5px!important} td.nm{font-size:13px!important} td.id{padding-right:5px!important}
-  thead tr:first-child th{font-size:9px!important;letter-spacing:.6px!important}
+  col.c-id{width:32px!important} col.c-op{width:32px!important} col.c-ost{width:54px!important}
+  col.c-pk{width:92px!important} col.c-fil{width:110px!important} col.c-att{width:90px!important}
+  .ed-pos{font-size:11px!important;padding:0 4px!important} td.nm{font-size:13px!important}
+  thead tr.lb th{font-size:9px!important;letter-spacing:.6px!important}
 }
-/* a finestra stretta la descrizione non ha la sua colonna: chi ce l'ha porta un segno di fianco al nome, e si legge passandoci sopra */
-td.nm .hd{display:none;font-style:normal;margin-left:7px;color:var(--lo);cursor:help}
+/* ── I TRE CONTESTI DELLA TABELLA: l'esercizio · i protocolli (dove va) · gli attrezzi (cosa occupa) ──
+   Una riga in cima dà il nome ai due gruppi di colonne, e una riga verticale li separa lungo tutta la tabella. */
+thead tr.gr th{top:0!important;height:19px;padding:5px 6px 0!important;font-size:9px!important;letter-spacing:2.4px!important;color:var(--lo)!important;cursor:default;background:#16140f}
+thead tr.lb th{top:19px!important}
+thead tr.gr th:nth-child(2), thead tr.gr th:nth-child(3),
+thead tr.lb th:nth-child(3), thead tr.lb th:nth-child(9),
+thead tr.fr th:nth-child(3), thead tr.fr th:nth-child(8),
+tbody td:nth-child(3), tbody td:nth-child(9){border-left:1px solid rgba(180,195,210,.16)!important}
+tbody td:nth-child(9), tbody td:nth-child(10){background:rgba(255,255,255,.012)}
+thead tr.lb th:nth-child(9), thead tr.lb th:nth-child(10){letter-spacing:.5px!important}
+/* il secondo attrezzo: finché manca il primo non si può scegliere, e non si vede */
+.ed-pos.due:disabled{opacity:0!important}
+/* i due segni davanti al nome: video e descrizione */
+td.nm .hd{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;margin-right:7px;vertical-align:middle;border-radius:3px;
+  border:1px solid rgba(180,195,210,.14);color:rgba(190,204,218,.25);font-size:12px;line-height:1;cursor:pointer}
+td.nm .hd.on{border-color:rgba(130,170,220,.5);color:#a9c6e8;background:rgba(130,170,220,.1)}
+td.nm .hd:hover{border-color:rgba(212,168,74,.7);color:var(--gold)}
+.vid{margin-right:4px!important}
+#dp{position:fixed;z-index:60;display:none;width:min(460px, calc(100vw - 16px));padding:10px;border-radius:5px;background:#17150f;border:1px solid rgba(212,168,74,.5);box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#dp.open{display:block}
+#dp .dp-t{font-size:9.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--lo);margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dp textarea{display:block;width:100%;resize:vertical;min-height:74px;background:rgba(255,255,255,.03);border:1px solid rgba(180,195,210,.22);border-radius:3px;color:var(--hi);font-family:var(--font);font-size:13.5px;line-height:1.45;padding:7px 9px;outline:0}
+#dp textarea:focus{border-color:rgba(212,168,74,.6)}
+.as-r.as-due{grid-template-columns:86px minmax(0,1fr) minmax(0,1fr)!important}
+#add-scheda select:disabled{opacity:.35;cursor:default}
 /* le caselle vuote non fanno rumore: il bordo compare passandoci sopra, così si vedono subito quelle piene */
 .ed-pos:not(.on){border-color:transparent!important;background:none!important}
 .ed-pos:not(.on) b{opacity:0}
@@ -259,7 +285,7 @@ tbody tr:hover .ed-pos:not(.on) b{opacity:1}
 .ed-pos:not(.on):not(:disabled):hover{border-color:rgba(180,195,210,.5)!important}
 .ed-pos:disabled{opacity:.3!important}
 /* intestazioni delle colonne strette: scritte intere, centrate sulle spunte */
-thead tr:first-child th:nth-child(3),thead tr:first-child th:nth-child(4),thead tr:first-child th:nth-child(5){text-align:center;padding-left:0!important;padding-right:0!important;letter-spacing:.8px!important;overflow:visible}
+thead tr.lb th:nth-child(3),thead tr.lb th:nth-child(4),thead tr.lb th:nth-child(5){text-align:center;padding-left:0!important;padding-right:0!important;letter-spacing:.8px!important;overflow:visible}
 /* ══════════ SCHEDA DEL NUOVO ESERCIZIO (3/12/2026) ══════════
    Un riquadro sotto la riga dei tasti. A sinistra quello che si scrive (nome, video, descrizione, attrezzo),
    a destra dove va l'esercizio (spunte, famiglia, Load, Move). In fondo chi lo inserisce e i due tasti.
@@ -460,7 +486,7 @@ body.p-int #sv{margin-left:auto}
    <div class="as-r"><span class="as-k">Nome</span><input id="add-nome" spellcheck="false" autocomplete="off"></div>
    <div class="as-r"><span class="as-k">Link video</span><input id="add-link" spellcheck="false" autocomplete="off" inputmode="url"></div>
    <div class="as-r"><span class="as-k">Descrizione</span><input id="add-desc" spellcheck="false" autocomplete="off"></div>
-   <div class="as-r"><span class="as-k">Attrezzo</span><select id="add-att"></select></div>
+   <div class="as-r as-due"><span class="as-k">Attrezzi</span><select id="add-att"></select><select id="add-att2" disabled></select></div>
   </div>
   <div class="as-col">
    <div class="as-r"><span class="as-k">Open · Self</span><button type="button" class="spunta" id="add-open" role="checkbox" aria-checked="false" aria-label="Open e Self"></button>
@@ -473,16 +499,16 @@ body.p-int #sv{margin-left:auto}
  </div>
 </div>
 <div class="wrap"><table>
-<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk"><col class="c-fil"><col class="c-att"><col class="c-ds"></colgroup>
-<thead><tr><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Load</th><th data-k="pos">Move</th><th data-k="attr">Attrezzo</th><th data-k="desc">Descrizione</th></tr>
+<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk"><col class="c-fil"><col class="c-att"><col class="c-att"></colgroup>
+<thead><tr class="gr"><th colspan="2"></th><th colspan="6">Protocolli</th><th colspan="2">Attrezzi</th></tr>
+<tr class="lb"><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Load</th><th data-k="pos">Move</th><th data-k="attr">1°</th><th data-k="attr2">2°</th></tr>
 <tr class="fr"><th></th><th><input id="q" placeholder="Cerca…" spellcheck="false" autocomplete="off"></th>
 <th colspan="2"><label><select id="f-open"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
 <th><label><select id="f-ost"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
 <th><label><select id="f-fam"><option value="">tutte</option><option>Upper</option><option>Lower</option><option>Buffer</option><option>Core</option><option>Cardio Tempo</option></select></label></th>
 <th><label><select id="f-ste"><option value="">tutti</option><option>Fondamentale</option><option>Complementare</option><option>Fond./Compl.</option><option value="*">con ruolo</option><option value="!">da sistemare in Interdip.</option></select></label></th>
 <th><label><select id="f-pos"></select></label></th>
-<th><label><select id="f-att"></select></label></th>
-<th></th></tr></thead>
+<th colspan="2"><label><select id="f-att"></select></label></th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div id="pg-att"></div>
 <div id="pg-int">
@@ -532,14 +558,17 @@ var OPEN_K={}; Object.keys(OPEN_BASE).forEach(function(n){ OPEN_K[chiaveNome(n)]
 /* ATTREZZO DELL'ESERCIZIO (campo "attr"): uno dei nomi dell'elenco della sala (attrezzi.js).
    - vuoto          = non segnato
    - "Corpo libero" = segnato: non serve niente
+   Gli attrezzi possono essere DUE (campo "attr2"), mai tre: il secondo esiste solo se c'è il primo, non può essere uguale al primo
+   e non c'è con "Corpo libero". Se si svuota il primo, il secondo prende il suo posto.
    Nel file di partenza l'attrezzo aveva i nomi vecchi (Cable, Bench…): qui diventano quelli dell'elenco. Quelli che non sono nell'elenco si svuotano. */
 var ATT=(window.ATTREZZI||[]), ATT_NOMI=ATT.map(function(a){ return a.nome; }), ATT_DA={}, ATT_TOLTI=(window.ATTREZZI_TOLTI||[]);
 ATT.forEach(function(a){ if(a.foglio) ATT_DA[a.foglio]=a.nome; });
-var R=R0.map(function(r){ r.attr=ATT_DA[r.attr]||'';   /* solo gli attrezzi dell'elenco: gli altri (P.T., Stick, Tagadà…) non ci sono più, la casella resta vuota */
+var R=R0.map(function(r){ r.attr=ATT_DA[r.attr]||''; r.attr2='';   /* solo gli attrezzi dell'elenco: gli altri (P.T., Stick, Tagadà…) non ci sono più, la casella resta vuota */
   r.open=''; r.ost=''; r.fam=''; r._k=r.nome; r.label=pulisci(r.nome);
   var b=OPEN_K[chiaveNome(r.nome)]; if(b){ r.open='Sì'; r.fam=b; }
-  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','attr'].forEach(function(f){ if(f in m) r[f]=m[f]; }); }
-  if(r.attr && ATT_NOMI.indexOf(r.attr)<0) r.attr=''; return r; });
+  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','attr','attr2'].forEach(function(f){ if(f in m) r[f]=m[f]; }); }
+  if(r.attr && ATT_NOMI.indexOf(r.attr)<0) r.attr=''; if(r.attr2 && ATT_NOMI.indexOf(r.attr2)<0) r.attr2='';
+  if(!r.attr || r.attr==='Corpo libero' || r.attr2===r.attr) r.attr2=''; return r; });
 function salva(r,f,v){
   r[f]=v; MOD[r._k]=MOD[r._k]||{}; MOD[r._k][f]=v;
   autoSalva(r._k+'|'+f);
@@ -612,7 +641,7 @@ opts('f-pos','pos');
 /* filtro Attrezzo: tutti · ogni attrezzo dell'elenco con quanti esercizi ha · non segnato · fuori elenco */
 function attFiltro(){
   var sel=document.getElementById('f-att'), cur=sel.value, n={}, vuoti=0, fuori=0;
-  R.forEach(function(r){ if(!r.attr) vuoti++; else if(ATT_NOMI.indexOf(r.attr)<0) fuori++; else n[r.attr]=(n[r.attr]||0)+1; });
+  R.forEach(function(r){ if(!r.attr) vuoti++; else if(ATT_NOMI.indexOf(r.attr)<0) fuori++; else n[r.attr]=(n[r.attr]||0)+1; if(r.attr2) n[r.attr2]=(n[r.attr2]||0)+1; });
   sel.innerHTML='<option value="">tutti</option>'+ATT_NOMI.map(function(x){ return '<option value="'+esc(x)+'">'+esc(x)+' · '+(n[x]||0)+'</option>'; }).join('')
     +'<option value="?">non segnato · '+vuoti+'</option>'+(fuori?'<option value="!">fuori elenco · '+fuori+'</option>':'');
   sel.value=cur; if(sel.value!==cur) sel.value=''; sel.dispatchEvent(new Event('input'));
@@ -625,7 +654,7 @@ var LISTE={ open:['Sì','No'], fam:['Upper','Lower','Buffer','Core','Cardio Temp
 var FAMCOL={Upper:'#408cff',Lower:'#f28030',Buffer:'#9060f0',Core:'#f0e846','Cardio Tempo':'#58d086'};
 function pickCls(f,v,r){
   return 'ed-pos'+(v?' on':'')+(f==='ste'&&v?' '+PILL[v]:'')+(f==='open'&&v?(v==='Sì'?' o-si':' o-no'):'')
-    +(f==='fam'&&(!r||!inProto(r))?' off':'')+(f==='attr'&&v==='Corpo libero'?' libero':'')+(f==='attr'&&v&&ATT_NOMI.indexOf(v)<0?' fuori':'');
+    +(f==='fam'&&(!r||!inProto(r))?' off':'')+(f==='attr'&&v==='Corpo libero'?' libero':'')+(f==='attr2'?' due':'');
 }
 /* IN CHE PROTOCOLLO VA UN ESERCIZIO, E LA SUA FAMIGLIA
    - Open e Self: una spunta sola, la stessa (campo "open"). Per adesso usano gli stessi esercizi.
@@ -638,8 +667,8 @@ function spunta(r,nome,campo){ campo=campo||'open'; var si=r[campo]==='Sì';
   return '<button class="spunta'+(si?' on':'')+'" data-f="'+campo+'" data-i="'+R.indexOf(r)+'" role="checkbox" aria-checked="'+si+'" aria-label="'+nome+'">'+(si?'\u2713':'')+'</button>'; }
 function pick(r,f){ var i=R.indexOf(r), v=r[f];
   var st=(f==='fam'&&v&&FAMCOL[v])?' style="--fc:'+FAMCOL[v]+'"':'';
-  return '<button class="'+pickCls(f,v,r)+(f==='fam'&&v?' fam':'')+'"'+st+' data-i="'+i+'" data-f="'+f+'"'+(f==='fam'&&!inProto(r)?' disabled title="Serve almeno una spunta"':'')+'>'
-    +'<span class="pv"'+(f==='attr'&&v&&ATT_NOMI.indexOf(v)<0?' title="Non è nell\'elenco degli attrezzi"':'')+'>'+(esc(v)||'—')+'</span>'+(f==='pos'&&SRT[v]?'<em class="srt" title="Richiede SRT">SRT</em>':'')
+  return '<button class="'+pickCls(f,v,r)+(f==='fam'&&v?' fam':'')+'"'+st+' data-i="'+i+'" data-f="'+f+'"'+(f==='fam'&&!inProto(r)?' disabled title="Serve almeno una spunta"':'')+(f==='attr2'&&(!r.attr||r.attr==='Corpo libero')?' disabled':'')+'>'
+    +'<span class="pv"'+(v?' title="'+esc(v)+'"':'')+'>'+(esc(v)||'—')+'</span>'+(f==='pos'&&SRT[v]?'<em class="srt" title="Richiede SRT">SRT</em>':'')
     +(f==='ste'&&window.INT_PROB&&INT_PROB[r._k]?'<em class="ste-x" title="'+esc(INT_PROB[r._k])+'">!</em>':'')+'<b>▾</b></button>'; }
 /* Move: queste posizioni richiedono l'SRT */
 var SRT={'Prono/Sup.':1,'Quadrupedia':1};
@@ -650,7 +679,7 @@ function draw(){
  var L=R.filter(function(r){
   if(q&&(r.nome+' '+r.label+' '+r.desc).toLowerCase().indexOf(q)<0)return false;
   if(fs==='!'?!(window.INT_PROB&&INT_PROB[r._k]):fs==='*'?!r.ste:(fs&&r.ste!==fs))return false;
-  if(fp&&r.pos!==fp)return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; if(fa==='?'?!!r.attr:fa==='!'?!(r.attr&&ATT_NOMI.indexOf(r.attr)<0):(fa&&r.attr!==fa))return false; return true;});
+  if(fp&&r.pos!==fp)return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; if(fa==='?'?!!r.attr:(fa&&r.attr!==fa&&r.attr2!==fa))return false; return true;});
  L.sort(function(a,b){var x=a[sortK],y=b[sortK];if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;
   return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*sortD;});
  document.getElementById('n').textContent=L.length;
@@ -659,7 +688,7 @@ function draw(){
   +'<td class="id">'+r.id+'</td>'
   +'<td class="nm" title="'+esc(r.nome)+'">'
     +(r.link?'<a class="vid" href="'+esc(r.link)+'" target="_blank" rel="noopener" title="Apri il video">\u25b6</a>':'<span class="vid no">\u25b6</span>')
-    +esc(r.label)+(r.desc?'<em class="hd" title="'+esc(r.desc)+'">\u2261</em>':'')+(r.fonte==='solo Ste'?'<i>solo Load</i>':'')+(r.fonte==='aggiunto'?'<i class="nuovo"'+(r.da?' title="Inserito da '+esc(r.da)+'"':'')+'>nuovo'+(r.da?' \u00b7 '+esc(r.da):'')+'</i>':'')+'</td>'
+    +descSegno(r)+esc(r.label)+(r.fonte==='solo Ste'?'<i>solo Load</i>':'')+(r.fonte==='aggiunto'?'<i class="nuovo"'+(r.da?' title="Inserito da '+esc(r.da)+'"':'')+'>nuovo'+(r.da?' \u00b7 '+esc(r.da):'')+'</i>':'')+'</td>'
   +'<td class="sp">'+spunta(r,'Open')+'</td>'
   +'<td class="sp">'+spunta(r,'Self')+'</td>'
   +'<td class="sp">'+spunta(r,'Open Load','ost')+'</td>'
@@ -667,8 +696,23 @@ function draw(){
   +'<td>'+pick(r,'ste')+'</td>'
   +'<td>'+pick(r,'pos')+'</td>'
   +'<td>'+pick(r,'attr')+'</td>'
-  +'<td class="ds"><div class="ed" title="'+esc(r.desc)+'" contenteditable="plaintext-only" spellcheck="false" data-i="'+R.indexOf(r)+'" data-f="desc">'+esc(r.desc)+'</div></td></tr>';}).join('');
+  +'<td>'+pick(r,'attr2')+'</td></tr>';}).join('');
 }
+/* DESCRIZIONE: non ha una colonna. Davanti al nome c'è un segno: pieno se la descrizione c'è, spento se manca.
+   Passandoci sopra si legge, col clic si apre un riquadro dove si scrive. */
+function descSegno(r){ return '<button type="button" class="hd'+(r.desc?' on':'')+'" data-i="'+R.indexOf(r)+'" title="'+(r.desc?esc(r.desc):'Descrizione')+'">\u2261</button>'; }
+var dp=document.createElement('div'); dp.id='dp'; dp.innerHTML='<div class="dp-t"></div><textarea rows="4" spellcheck="false"></textarea>'; document.body.appendChild(dp);
+var dpBtn=null;
+function dpChiudi(){ if(!dpBtn) return; var r=R[+dpBtn.dataset.i]; dpBtn.classList.toggle('on',!!r.desc); dpBtn.title=r.desc||'Descrizione'; dp.classList.remove('open'); dpBtn=null; }
+function dpApri(b){ if(dpBtn===b){ dpChiudi(); return; } dpChiudi(); pmChiudi(); dpBtn=b; var r=R[+b.dataset.i], ta=dp.querySelector('textarea');
+  dp.querySelector('.dp-t').textContent=r.label; ta.value=r.desc||''; dp.classList.add('open');
+  var rc=b.closest('td').getBoundingClientRect(), top=rc.bottom+2; if(top+dp.offsetHeight>window.innerHeight-8) top=rc.top-dp.offsetHeight-2;
+  dp.style.left=Math.max(8, Math.min(rc.left, window.innerWidth-dp.offsetWidth-8))+'px'; dp.style.top=Math.max(8,top)+'px'; ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); }
+dp.querySelector('textarea').addEventListener('input',function(){ if(dpBtn) salva(R[+dpBtn.dataset.i],'desc',this.value.trim()); });
+dp.querySelector('textarea').addEventListener('keydown',function(e){ if(e.key==='Escape' || (e.key==='Enter' && !e.shiftKey)){ e.preventDefault(); e.stopPropagation(); dpChiudi(); } });
+dp.addEventListener('click',function(e){ e.stopPropagation(); });
+document.addEventListener('click',function(){ dpChiudi(); });
+window.addEventListener('resize',dpChiudi);
 var tb=document.getElementById('tb');
 tb.addEventListener('input',function(e){ var t=e.target; if(t.dataset.f!=='desc') return;
   var r=R[+t.dataset.i], v=t.innerText.trim(); salva(r,'desc',v); t.title=v;
@@ -685,10 +729,14 @@ function pmScegli(v){
   salva(r,f,v);
   /* Open diverso da Sì: la famiglia non ha senso e si svuota */
   if(f==='open' && v!=='Sì' && r.fam) salva(r,'fam','');
+  if(f==='attr'){
+    if(!v && r.attr2){ salva(r,'attr',r.attr2); salva(r,'attr2',''); }              /* tolto il primo: il secondo prende il suo posto */
+    else if((v==='Corpo libero' || v===r.attr2) && r.attr2) salva(r,'attr2','');
+  }
   var tr=pmBtn.closest('tr'); pmChiudi();
-  ['fam','ste','pos','attr'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
+  ['fam','ste','pos','attr','attr2'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
   if(f==='pos') opts('f-pos','pos');
-  if(f==='attr') attFiltro();
+  if(f==='attr' || f==='attr2') attFiltro();
 }
 tb.addEventListener('click',function(e){
   var sp=e.target.closest('.spunta');
@@ -699,10 +747,13 @@ tb.addEventListener('click',function(e){
     var tr0=sp.closest('tr'); [].forEach.call(tr0.querySelectorAll('.spunta[data-f="'+cf+'"]'),function(x){ x.classList.toggle('on',on); x.textContent=on?'\u2713':''; x.setAttribute('aria-checked',on); });
     var c0=tr0.querySelector('[data-f="fam"]'); if(c0) c0.outerHTML=pick(r0,'fam');
     return; }
+  var hd=e.target.closest('.hd'); if(hd){ dpApri(hd); e.stopPropagation(); return; }
   var b=e.target.closest('.ed-pos'); if(!b) return;
   if(pmBtn===b){ pmChiudi(); return; }
+  dpChiudi();
   pmBtn=b; var f=b.dataset.f, cur=R[+b.dataset.i][f], lista;
-  if(LISTE[f]) lista=LISTE[f];
+  if(f==='attr2'){ var a1=R[+b.dataset.i].attr; lista=ATT_NOMI.filter(function(x){ return x!=='Corpo libero' && x!==a1; }); }
+  else if(LISTE[f]) lista=LISTE[f];
   else lista=filVoci();
   pm.innerHTML='<button data-v="" class="'+(cur?'':'sel')+'">— vuoto</button>'
     +lista.map(function(x){ return '<button data-v="'+esc(x)+'" class="'+(x===cur?'sel ':'')+(f==='ste'?'c-'+PILL[x]:'')+'"'+(f==='fam'?' style="color:'+FAMCOL[x]+'"':'')+'>'+esc(x)+(f==='pos'&&SRT[x]?'<em class="srt">SRT</em>':'')+'</button>'; }).join('')
@@ -740,7 +791,7 @@ pm.addEventListener('click',function(e){
 });
 document.getElementById('exp').onclick=function(){
   var q=function(x){ return '"'+String(x||'').replace(/"/g,'""')+'"'; };
-  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Attrezzo;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.attr,r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
+  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Attrezzo;Attrezzo 2;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.attr,r.attr2,r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='esercizi-flow.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
 };
@@ -765,11 +816,17 @@ function addApri(){ var sc=document.getElementById('add-scheda');
   if(!sc.hidden){ addChiudi(); return; }                       /* il tasto apre e richiude */
   sc.hidden=false; document.getElementById('add-apri').classList.add('aperto'); document.getElementById('add-msg').textContent='';
   document.getElementById('add-att').innerHTML='<option value="">—</option>'+ATT_NOMI.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join('');
+  addAtt2();
   addDisegna(); document.getElementById('add-nome').focus(); }
 document.getElementById('add-x').onclick=function(){ addChiudi(); };
+/* il secondo attrezzo della scheda: si sceglie solo dopo il primo, e non può essere lo stesso */
+function addAtt2(){ var a=document.getElementById('add-att').value, s2=document.getElementById('add-att2'), cur=s2.value, ok=!!a && a!=='Corpo libero';
+  s2.innerHTML='<option value="">—</option>'+(ok?ATT_NOMI.filter(function(x){ return x!=='Corpo libero' && x!==a; }).map(function(x){ return '<option>'+esc(x)+'</option>'; }).join(''):'');
+  s2.disabled=!ok; s2.value=ok?cur:''; if(s2.value!==cur) s2.value=''; }
+document.getElementById('add-att').addEventListener('change',addAtt2);
 document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !document.getElementById('add-scheda').hidden && !pmBtn) addChiudi(); });
 function addChiudi(){ NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',da:''}; ['add-nome','add-link','add-desc'].forEach(function(i){ document.getElementById(i).value=''; });
-  document.getElementById('add-err').textContent=''; document.getElementById('add-att').value=''; document.getElementById('add-scheda').hidden=true; document.getElementById('add-apri').classList.remove('aperto'); }
+  document.getElementById('add-err').textContent=''; document.getElementById('add-att').value=''; addAtt2(); document.getElementById('add-scheda').hidden=true; document.getElementById('add-apri').classList.remove('aperto'); }
 document.getElementById('add-scheda').addEventListener('click',function(e){
   var c=e.target.closest('.as-c');
   if(c || e.target.closest('.spunta')) document.getElementById('add-err').textContent='';
@@ -787,11 +844,11 @@ function aggiungi(){
   if((NUOVO.open || NUOVO.ost) && !NUOVO.fam){ no('Con una spunta serve la famiglia'); return; }
   if(!NUOVO.da){ no('Manca chi lo inserisce'); return; }
   var a={id:++maxId,nome:n,link:link,da:NUOVO.da,quando:new Date().toISOString()}; ADD.push(a);
-  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',ste:'',attr:'',open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
+  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',ste:'',attr:'',attr2:'',open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
   autoSalva('nuovo|'+n);
   salva(r,'open',NUOVO.open?'Sì':'No'); salva(r,'ost',NUOVO.ost?'Sì':'No'); if(NUOVO.fam) salva(r,'fam',NUOVO.fam);
   if(NUOVO.ste) salva(r,'ste',NUOVO.ste); if(NUOVO.pos) salva(r,'pos',NUOVO.pos); if(desc) salva(r,'desc',desc);
-  var att=document.getElementById('add-att').value; if(att){ salva(r,'attr',att); attFiltro(); }
+  var att=document.getElementById('add-att').value, att2=document.getElementById('add-att2').value; if(att){ salva(r,'attr',att); if(att2) salva(r,'attr2',att2); attFiltro(); }
   addChiudi(); msg.textContent='Aggiunto n. '+a.id; msg.className='add-msg ok'; addMostraId(); opts('f-pos','pos');
   /* lo mostro subito in cima, anche se i filtri lo nasconderebbero */
   document.getElementById('q').value=''; sortK='id'; sortD=-1; draw();
@@ -1124,7 +1181,7 @@ function attDisegna(){
   var h = document.querySelector('header'); if(h) document.documentElement.style.setProperty('--att-su', h.getBoundingClientRect().bottom + 'px');
   var A = window.ATTREZZI || [], conta = {}, presi = {};
   (window.ATTREZZI_TOLTI || []).forEach(function(k){ presi[k] = 1; });
-  R.forEach(function(r){ var a = (r.attr||'').trim(); if(a) conta[a] = (conta[a]||0) + 1; });
+  R.forEach(function(r){ [r.attr, r.attr2].forEach(function(a){ if(a) conta[a] = (conta[a]||0) + 1; }); });
   function e(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
   var x = '<table><tr><th>Attrezzo</th><th>Quanti</th><th></th><th>Esercizi</th></tr>';
   A.forEach(function(a){ presi[a.nome] = 1;

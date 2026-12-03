@@ -986,6 +986,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){ t.o
 function attDisegna(){
   var h = document.querySelector('header'); if(h) document.documentElement.style.setProperty('--att-su', h.getBoundingClientRect().bottom + 'px');
   var A = window.ATTREZZI || [], conta = {}, presi = {};
+  (window.ATTREZZI_TOLTI || []).forEach(function(k){ presi[k] = 1; });
   R.forEach(function(r){ var a = (r.attr||'').trim(); if(a) conta[a] = (conta[a]||0) + 1; });
   function e(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
   var x = '<table><tr><th>Attrezzo</th><th>Quanti</th><th></th><th>Esercizi</th></tr>';

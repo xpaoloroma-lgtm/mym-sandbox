@@ -34,8 +34,7 @@ window.ATTREZZI = [
   {nome:'Step', quanti:2, nota:'regolabili: basso, medio, alto', foglio:'Step'},
   {nome:'Med ball', quanti:null, foglio:'MedBall'},
   {nome:'Box', quanti:null, nota:'tre altezze', foglio:'Box'},
-  {nome:'Tagadà', quanti:null, nota:'c\'è, non si usa', foglio:'Tagadà'},
-  {nome:'Harpoon', quanti:null, nota:'non si usa più', foglio:'Harpoon'},
-  {nome:'Stick', quanti:null, nota:'non si usa più', foglio:'Stick'},
-  {nome:'Perturbative', quanti:null, nota:'niente', foglio:'Perturbative'}
+  {nome:'Stick', quanti:null, nota:'non si usa più', foglio:'Stick'}
 ];
+/* TOLTI da Paolo (3/12/2026): non stanno nell'elenco e non vanno riproposti tra quelli "nel foglio, non in elenco". Nel foglio Esercizi i loro esercizi restano. */
+window.ATTREZZI_TOLTI = ['Tagadà','Harpoon','Perturbative'];

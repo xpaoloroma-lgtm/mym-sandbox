@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<!-- LA PAGINA COMPARE TUTTA INSIEME, QUANDO È PRONTA.
+     Mentre si caricava si vedevano passare pezzi che non c'entrano (la vecchia scelta del cliente, riquadri non ancora sistemati),
+     e solo alla fine la pagina giusta. Ora lo schermo resta scuro finché il caricamento non ha finito di mettere ogni cosa al suo posto.
+     Se qualcosa si blocca, dopo 5 secondi si mostra comunque. -->
+<style>html{background:#060605} html:not(.pronta) body{visibility:hidden}</style>
+<script>
+(function(){ var h = document.documentElement, fatto = false;
+  function via(){ if(fatto) return; fatto = true; h.classList.add('pronta'); }
+  window.addEventListener('load', function(){ setTimeout(function(){ requestAnimationFrame(via); }, 0); });
+  setTimeout(via, 5000);
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sandbox — OPEN · SKIP</title>
@@ -10565,6 +10577,13 @@ tr.ore-scala td{border-top:1px solid var(--border);}
     <div class="login-err" id="login-err"></div>
   </div>
 </div>
+<script>
+/* CHI È GIÀ ENTRATO NON DEVE VEDERE LA SCHERMATA DELLA PASSWORD NEANCHE PER UN ATTIMO.
+   Prima la pagina la mostrava sempre e la toglieva solo a caricamento finito: per mezzo secondo si vedeva l'accesso, poi la Sandbox.
+   Qui si guarda subito, prima che venga disegnata, se l'accesso c'è già. È solo una questione di cosa si vede:
+   il controllo vero resta quello di sempre (senza un accesso valido i dati non arrivano e si torna alla password). */
+(function(){ try{ var d = JSON.parse(localStorage.getItem('sb_sandbox_sess') || 'null'); if(d && d.refresh_token) document.getElementById('login-splash').classList.add('off'); }catch(e){} })();
+</script>
 
 <div id="proto-select" class="off">
   <!-- ══ I CLIENTI ══ (solo sul monitor) Si cerca scrivendo; l'elenco è sempre
@@ -13534,6 +13553,7 @@ function moveSedutaApri(clientId){ prototipoOpen('move-seduta-prova.html#c=' + e
 function prototipoOpen(file, nome){
   /* ogni volta da capo: è un prototipo, non ha stato da tenere */
   /* replace: così il prototipo non aggiunge passi al tasto Indietro */
+  sbxNascondi('load-frame');
   document.getElementById('load-frame').contentWindow.location.replace(file);
   document.getElementById('load-titolo').textContent = nome + ' · prototipo con dati di esempio · non salva';
   document.getElementById('load-screen').classList.remove('off');
@@ -13564,8 +13584,25 @@ function sbxSistemaBarra(idFrame, css){
   st.textContent = css;
   d.head.appendChild(st);
 }
-function prototipoSistemaBarra(){ sbxSistemaBarra('load-frame', PROTOTIPO_BARRA_CSS); }
-function eserciziSistemaBarra(){ sbxSistemaBarra('ese-frame', ESERCIZI_BARRA_CSS); }
+/* UNA PAGINA DENTRO UNA CORNICE SI VEDE SOLO QUANDO È PRONTA.
+   Prima si vedeva caricarsi a pezzi: la sua testata doppia, i filtri non ancora disegnati, la tabella vuota, e solo dopo la pagina giusta.
+   Ora la cornice resta scura finché la pagina non ha finito di caricarsi e la sua barra non è stata sistemata; poi compare tutta insieme.
+   Se qualcosa va storto si mostra comunque dopo 4 secondi, per non lasciare lo schermo vuoto. */
+var _sbxAttesa = {};
+function sbxNascondi(idFrame){
+  var f = document.getElementById(idFrame); if(!f) return;
+  f.style.visibility = 'hidden';
+  clearTimeout(_sbxAttesa[idFrame]);
+  _sbxAttesa[idFrame] = setTimeout(function(){ sbxMostra(idFrame); }, 4000);
+}
+function sbxMostra(idFrame){
+  var f = document.getElementById(idFrame); if(!f) return;
+  clearTimeout(_sbxAttesa[idFrame]);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.style.visibility = ''; }); });
+}
+function sbxVuota(f){ try{ return !f.contentWindow || f.contentWindow.location.href === 'about:blank'; }catch(e){ return false; } }
+function prototipoSistemaBarra(){ var f = document.getElementById('load-frame'); if(sbxVuota(f)) return; sbxSistemaBarra('load-frame', PROTOTIPO_BARRA_CSS); sbxMostra('load-frame'); }
+function eserciziSistemaBarra(){ var f = document.getElementById('ese-frame'); if(sbxVuota(f)) return; sbxSistemaBarra('ese-frame', ESERCIZI_BARRA_CSS); sbxMostra('ese-frame'); }
 window.addEventListener('load', function(){
   var f = document.getElementById('load-frame');
   if(f) f.addEventListener('load', prototipoSistemaBarra);
@@ -13591,7 +13628,7 @@ function prototipoClose(){
    lo usa non deve aspettarlo. */
 function eseOpen(){
   var f = document.getElementById('ese-frame');
-  if (!f.getAttribute('data-aperto')){ f.setAttribute('data-aperto','1'); f.contentWindow.location.replace('esercizi.html'); }
+  if (!f.getAttribute('data-aperto')){ f.setAttribute('data-aperto','1'); sbxNascondi('ese-frame'); f.contentWindow.location.replace('esercizi.html'); }
   document.getElementById('ese-screen').classList.remove('off');
 }
 function eseClose(){

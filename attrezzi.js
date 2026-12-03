@@ -1,4 +1,4 @@
-/* ATTREZZI DELLA SALA — primo elenco, dettato da Paolo il 3/12/2026. Da ragionare meglio.
+/* ATTREZZI DELLA SALA — primo elenco, dettato da Paolo il 3/12/2026 (in due riprese). Da ragionare meglio.
    nome     come lo chiama Paolo
    quanti   quanti ce ne sono (null = non detto)
    nota     quello che ha detto Paolo su quell'attrezzo
@@ -24,5 +24,18 @@ window.ATTREZZI = [
   {nome:'Tappeto', quanti:null},
   {nome:'Skillmill', quanti:null, nota:'per la spinta', foglio:'Skillmill'},
   {nome:'Skierg', quanti:null, foglio:'Skierg'},
-  {nome:'Tagadà', quanti:null, nota:'c\'è, non si usa', foglio:'Tagadà'}
+  {nome:'Cavi', quanti:2, nota:'macchina doppia · si usano due insieme', foglio:'Cable'},
+  {nome:'Sandbag', quanti:8, nota:'saranno 8 · pesi da segnare', foglio:'Sandbag'},
+  {nome:'Fitball', quanti:2, foglio:'Fitball'},
+  {nome:'TRX', quanti:2, nota:'uno sempre montato, uno da montare', foglio:'Suspension T.'},
+  {nome:'GHR', quanti:null, foglio:'GHR'},
+  {nome:'Corda per saltare', quanti:null, foglio:'Rope Jump'},
+  {nome:'Isoinertial', quanti:null, foglio:'Isoinertial'},
+  {nome:'Step', quanti:2, nota:'regolabili: basso, medio, alto', foglio:'Step'},
+  {nome:'Med ball', quanti:null, foglio:'MedBall'},
+  {nome:'Box', quanti:null, nota:'tre altezze', foglio:'Box'},
+  {nome:'Tagadà', quanti:null, nota:'c\'è, non si usa', foglio:'Tagadà'},
+  {nome:'Harpoon', quanti:null, nota:'non si usa più', foglio:'Harpoon'},
+  {nome:'Stick', quanti:null, nota:'non si usa più', foglio:'Stick'},
+  {nome:'Perturbative', quanti:null, nota:'niente', foglio:'Perturbative'}
 ];

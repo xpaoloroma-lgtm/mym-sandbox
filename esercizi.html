@@ -193,6 +193,73 @@ header{gap:14px}
  box-shadow:0 0 8px rgba(240,179,90,.8)}
 .btn-n.da{border-color:#f0b35a;background:rgba(240,179,90,.18);color:#ffd79a;box-shadow:0 0 12px rgba(240,179,90,.25)}
 
+/* ══════════ ORGANIZZAZIONE DELLA TABELLA (3/12/2026) ══════════
+   Pagina tecnica: righe basse, tante righe a schermo, tutto visibile anche a metà monitor (960).
+   - testata: percorso, linguette, stato del salvataggio, Salva
+   - una riga sola sotto: nuovo esercizio, quanti esercizi, esporta
+   - ricerca e filtri stanno nella testata della tabella, ognuno sopra la sua colonna
+   - colonne: N. · Esercizio · Open · Self · Open Load · Famiglia · Load · Move · Attrezzo · Descrizione */
+body{display:flex;flex-direction:column}
+header{flex:none;height:46px!important;gap:12px!important;padding:0 14px!important}
+header #sv{margin-left:auto}
+.bc{font-size:12px!important;letter-spacing:2.2px!important}
+.tab{padding:0 11px!important;font-size:10.5px!important;letter-spacing:1.8px!important}
+.btn{height:26px!important;padding:0 11px!important;font-size:9.5px!important;letter-spacing:1.5px!important;white-space:nowrap}
+.bar{flex:none}
+.bar.add{padding:6px 14px!important;gap:10px!important;min-height:39px}
+.bar.add .cnt{margin-left:auto;white-space:nowrap;font-size:12px}
+.wrap{flex:1 1 auto;min-height:0;height:auto!important}
+table{font-size:13px!important}
+thead th{padding:7px 6px 5px!important;font-size:9.5px!important;letter-spacing:1.3px!important;border-bottom:0!important;overflow:hidden;text-overflow:ellipsis}
+thead tr.fr th{top:25px!important;padding:0 4px 6px!important;cursor:default;border-bottom:1px solid rgba(212,168,74,.35)!important;text-transform:none;letter-spacing:0!important;overflow:visible}
+thead tr.fr label{display:block}
+thead tr.fr input{width:100%;height:22px;background:rgba(255,255,255,.03);border:1px solid rgba(180,195,210,.22);border-radius:3px;color:var(--hi);font-family:var(--font);font-size:12px;font-weight:400;padding:0 7px;outline:0}
+thead tr.fr input:focus{border-color:rgba(212,168,74,.6)}
+.flt{width:100%;min-width:0!important;height:22px!important;padding:0 6px!important;gap:4px!important;font-size:11.5px!important;border-radius:3px!important;color:var(--lo)!important;overflow:hidden;white-space:nowrap}
+.flt.on{color:#f0d28c!important;background:rgba(212,168,74,.1)!important}
+.flt b{font-size:8px!important;flex:none}
+tbody td{padding:3px 6px!important;height:29px}
+td.id{font-size:11.5px!important;padding-right:8px!important}
+td.nm{font-size:13.5px!important;font-weight:400!important}
+.vid{width:17px!important;height:17px!important;margin-right:7px!important;font-size:7px!important}
+.spunta{width:18px!important;height:18px!important;font-size:12px!important}
+.ed-pos{height:22px!important;padding:0 6px!important;gap:4px!important;font-size:12px!important;border-radius:3px!important}
+.ed-pos b{font-size:8px!important;flex:none}
+.ed-pos.libero{color:rgba(215,226,236,.75);border-color:rgba(180,195,210,.3);background:none;font-style:italic}
+.ed-pos.fuori{color:#e8b86a;border-color:rgba(232,184,106,.45);background:rgba(232,184,106,.07)}
+.srt{font-size:8.5px!important;padding:1px 4px!important}
+.ed{font-size:12.5px!important;min-height:0!important;padding:2px 5px!important}
+#pm{max-height:min(520px, calc(100vh - 80px))!important}
+#pm button{font-size:12.5px!important;padding:5px 9px!important}
+col.c-id{width:44px!important} col.c-op{width:42px!important} col.c-ost{width:66px!important}
+col.c-pk{width:122px!important} col.c-fil{width:138px!important} col.c-att{width:140px!important}
+col.c-nm{width:350px!important} col.c-ds{width:auto!important}
+/* a metà monitor: il nome prende lo spazio, la descrizione resta ma stretta */
+@media (max-width:1250px){
+  col.c-pk{width:108px!important} col.c-fil{width:130px!important} col.c-att{width:118px!important}
+  col.c-nm{width:auto!important} col.c-ds{display:none}
+  td.nm .hd{display:inline!important}
+  thead th:last-child, td.ds{display:none}      /* la descrizione qui non ci sta: si vede e si scrive a finestra larga */
+  thead th, tbody td{padding-left:4px!important;padding-right:4px!important}
+  .ed-pos b{display:none}                     /* la freccina si toglie: la casella si capisce lo stesso e il testo ci sta intero */
+}
+@media (max-width:900px){
+  col.c-id{width:34px!important} col.c-op{width:34px!important} col.c-ost{width:58px!important}
+  col.c-pk{width:100px!important} col.c-fil{width:116px!important} col.c-att{width:102px!important}
+  .ed-pos{font-size:11px!important;padding:0 5px!important} td.nm{font-size:13px!important} td.id{padding-right:5px!important}
+  thead tr:first-child th{font-size:9px!important;letter-spacing:.6px!important}
+}
+/* a finestra stretta la descrizione non ha la sua colonna: chi ce l'ha porta un segno di fianco al nome, e si legge passandoci sopra */
+td.nm .hd{display:none;font-style:normal;margin-left:7px;color:var(--lo);cursor:help}
+/* le caselle vuote non fanno rumore: il bordo compare passandoci sopra, così si vedono subito quelle piene */
+.ed-pos:not(.on){border-color:transparent!important;background:none!important}
+.ed-pos:not(.on) b{opacity:0}
+tbody tr:hover .ed-pos:not(.on){border-color:rgba(180,195,210,.22)!important}
+tbody tr:hover .ed-pos:not(.on) b{opacity:1}
+.ed-pos:not(.on):not(:disabled):hover{border-color:rgba(180,195,210,.5)!important}
+.ed-pos:disabled{opacity:.3!important}
+/* intestazioni delle colonne strette: scritte intere, centrate sulle spunte */
+thead tr:first-child th:nth-child(3),thead tr:first-child th:nth-child(4),thead tr:first-child th:nth-child(5){text-align:center;padding-left:0!important;padding-right:0!important;letter-spacing:.8px!important;overflow:visible}
 /* ══════════ PAGINA INTERDIPENDENZE (dal file interdipendenze-esercizi.html) ══════════ */
 #pg-int{--bg-panel:#0d0c0a;--bg-card:#161512;--text-hi:rgba(240,235,220,1);--text-lo:rgba(180,195,210,.85);--text-xlo:rgba(180,195,210,.7);
   --border:rgba(180,195,210,.16);--border-faint:rgba(180,195,210,.08);--row:210,155,80;--lower:205,185,125;--spinta:210,125,125;--gold:212,168,74;
@@ -287,7 +354,7 @@ header{gap:14px}
 body.p-int .bar,body.p-int .wrap,body.p-int #exp,body.p-int .cnt{display:none!important}
 body:not(.p-int) #pg-int{display:none}
 /* ══════════ PAGINA ATTREZZI (elenco della sala, da attrezzi.js) ══════════ */
-body.p-att .bar,body.p-att .wrap,body.p-att #exp,body.p-att .cnt,body.p-att #lnk,body.p-att #sv{display:none!important}
+body.p-att .bar,body.p-att .wrap,body.p-att #lnk,body.p-att #sv{display:none!important}
 body:not(.p-att) #pg-att{display:none}
 #pg-att{position:fixed;inset:var(--att-su,52px) 0 0 0;overflow:auto;padding:22px 28px 40px;box-sizing:border-box}
 #pg-att table{border-collapse:collapse;width:100%;max-width:980px}
@@ -338,15 +405,15 @@ body.p-int #sv{margin-left:auto}
 #pg-int .n.bad .nm::before{content:'!';display:inline-block;font-weight:700;font-size:11px;padding:0 5px;margin-right:7px;border-radius:3px;background:#e07070;color:#1a0d0d}
 #pg-int .n.unl .nm{opacity:.55;font-style:italic}
 </style></head><body>
-<header><span class="bc"><a href="index.html" title="Torna a Sandbox">Sandbox</a> › <b>Esercizi FLOW</b></span><nav class="tabs"><button class="tab on" data-p="tab">Esercizi</button><button class="tab" data-p="int">Interdipendenze<span class="tb-n" id="tbn"></span></button><button class="tab" data-p="att">Attrezzi</button></nav><span class="cnt" style="margin-left:auto"><b id="n">0</b> esercizi · <span id="nmod">0</span> modificati</span>
-<span id="sv" class="sv"></span>
-<button id="lnk" class="btn btn-n" title="Salva le modifiche nel file (Ctrl+S)">Salva</button>
-<button id="exp" class="btn">Esporta CSV</button></header>
+<header><span class="bc"><a href="index.html" title="Torna a Sandbox">Sandbox</a> › <b>Esercizi FLOW</b></span><nav class="tabs"><button class="tab on" data-p="tab">Esercizi</button><button class="tab" data-p="int">Interdipendenze<span class="tb-n" id="tbn"></span></button><button class="tab" data-p="att">Attrezzi</button></nav><span id="sv" class="sv"></span>
+<button id="lnk" class="btn btn-n" title="Salva le modifiche nel file (Ctrl+S)">Salva</button></header>
 <div id="pm"></div>
 <div class="bar add">
  <span class="add-n">N. <b id="add-id"></b></span>
  <button id="add-apri" class="btn">+ Nuovo esercizio</button>
  <span id="add-msg" class="add-msg"></span>
+ <span class="cnt"><b id="n">0</b> esercizi · <span id="nmod">0</span> modificati</span>
+ <button id="exp" class="btn btn-n">Esporta CSV</button>
  <div id="add-scheda" hidden>
   <div class="as-r"><span class="as-k">Nome</span><input id="add-nome" spellcheck="false" autocomplete="off"></div>
   <div class="as-r"><span class="as-k">Link video</span><input id="add-link" spellcheck="false" autocomplete="off" inputmode="url"></div>
@@ -360,18 +427,17 @@ body.p-int #sv{margin-left:auto}
   <div class="as-r as-f"><button id="add-btn" class="btn">Aggiungi</button><button id="add-no" class="btn btn-n">Annulla</button><span id="add-err" class="add-msg err"></span></div>
  </div>
 </div>
-<div class="bar">
- <input id="q" placeholder="Cerca esercizio o descrizione…" spellcheck="false" autocomplete="off">
- <label>Open · Self<select id="f-open"><option value="">tutti</option><option value="Sì">con la spunta</option><option value="No">senza</option></select></label>
- <label>Open Load<select id="f-ost"><option value="">tutti</option><option value="Sì">con la spunta</option><option value="No">senza</option></select></label>
- <label>Famiglia<select id="f-fam"><option value="">tutte</option><option>Upper</option><option>Lower</option><option>Buffer</option><option>Core</option><option>Cardio Tempo</option></select></label>
- <label>Load<select id="f-ste"><option value="">tutti</option><option>Fondamentale</option><option>Complementare</option><option>Fond./Compl.</option><option value="*">con ruolo</option><option value="!">da sistemare in Interdip.</option></select></label>
- <label>Move<select id="f-pos"></select></label>
- 
-</div>
 <div class="wrap"><table>
-<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk"><col class="c-fil"><col class="c-ds"></colgroup>
-<thead><tr><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Load</th><th data-k="pos">Move</th><th data-k="desc">Descrizione</th></tr></thead>
+<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk"><col class="c-fil"><col class="c-att"><col class="c-ds"></colgroup>
+<thead><tr><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Load</th><th data-k="pos">Move</th><th data-k="attr">Attrezzo</th><th data-k="desc">Descrizione</th></tr>
+<tr class="fr"><th></th><th><input id="q" placeholder="Cerca…" spellcheck="false" autocomplete="off"></th>
+<th colspan="2"><label><select id="f-open"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
+<th><label><select id="f-ost"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
+<th><label><select id="f-fam"><option value="">tutte</option><option>Upper</option><option>Lower</option><option>Buffer</option><option>Core</option><option>Cardio Tempo</option></select></label></th>
+<th><label><select id="f-ste"><option value="">tutti</option><option>Fondamentale</option><option>Complementare</option><option>Fond./Compl.</option><option value="*">con ruolo</option><option value="!">da sistemare in Interdip.</option></select></label></th>
+<th><label><select id="f-pos"></select></label></th>
+<th><label><select id="f-att"></select></label></th>
+<th></th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div id="pg-att"></div>
 <div id="pg-int">
@@ -418,9 +484,15 @@ ADD.forEach(function(a){ R0.push({id:a.id,nome:a.nome,link:a.link||'',da:a.da||'
 var OPEN_BASE={"Air Squat": "Lower", "Goblet Squat": "Lower", "Reverse Lunge": "Lower", "Walked Lunge": "Lower", "Surrender": "Lower", "Slam": "Buffer", "Sled Push": "Buffer", "Skill Climber": "Buffer", "Run": "Cardio Tempo", "Walk": "Cardio Tempo", "Uphill Walk": "Cardio Tempo", "Step (tempo)": "Cardio Tempo", "Step (slow)": "Lower", "Burpees": "Buffer", "Burpees Step-Out": "Buffer", "Ground to Stand": "Buffer", "Up & Down": "Buffer", "Farmer Carry": "Core", "Suitcase Walk": "Core", "Halo": "Core", "Plank": "Core", "Knee Plank": "Core", "Plank to Touch": "Core", "Knee Plank to Touch": "Core", "Cable Row": "Upper", "Cable Standing Low Row": "Upper", "TRX Row": "Upper", "TRX Jack Knife": "Core", "TRX Lunge": "Lower", "Rack Push Up": "Upper", "Knee Push Up": "Upper", "Push Up": "Upper", "Bench Push Up": "Upper", "Box Step Up": "Lower", "Vertical Traction": "Upper", "Paloff Press": "Core", "Gorilla Row": "Upper", "Renegade": "Core", "Renegade Push Up": "Upper", "Bike": "Cardio Tempo", "Jumping Jack": "Buffer", "Battlerope": "Buffer", "Sandbag Press": "Upper", "Sandbag V-Push": "Upper", "Ball Shot": "Lower", "Heavy Ball Shot": "Buffer", "Bear Walk": "Buffer", "Inchworm": "Buffer", "KB Swing": "Buffer", "Loaded Lunge": "Lower", "Hip Thrust": "Lower", "Wall Sit": "Lower", "Skill Power Walk": "Cardio Tempo", "Rower": "Cardio Tempo", "Skierg": "Cardio Tempo", "Hip Bridge": "Lower", "Deadbug": "Core", "Landmine Twister": "Core", "Fitball Rollout": "Core", "Rollout": "Core", "Hug & Walk": "Core", "Skill Back Walk": "Lower", "Deep Split": "Lower", "Deep Split Row": "Buffer", "Cable Pull Down": "Upper", "Fitball Wall Squat": "Lower", "Box Squat": "Lower", "Crunch": "Core", "Thruster": "Buffer", "Sit Up": "Core", "Climber": "Buffer", "Rack Squat": "Lower", "Australian": "Upper", "Easy Australian": "Upper", "Easy Up & Down": "Buffer", "Prone SRT": "Buffer", "Sandbag Bent Over Row": "Upper", "Russian Twist": "Core", "Wall Rollout": "Core", "Stretchers": "Upper", "Reaper": "Buffer", "Spider Rack Push Up": "Upper", "Half/Half Push Up": "Upper", "Deadstop Push Up": "Upper", "Seated Press": "Upper", "Press": "Upper", "Frogger": "Buffer", "3 Impulse Squat": "Lower", "Standing Bike": "Buffer", "Skierg (Sprint)": "Buffer", "BBJ": "Buffer", "Rower Seat Plank": "Core", "Rower Seat Spider Plank": "Core", "Rower Seat Body Saw": "Core", "Jack Knife Rower Seat": "Core", "Piledriver Squat": "Lower", "Cable Lift": "Core"};
 function chiaveNome(n){ return String(n).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim(); }
 var OPEN_K={}; Object.keys(OPEN_BASE).forEach(function(n){ OPEN_K[chiaveNome(n)]=OPEN_BASE[n]; });
-var R=R0.map(function(r){ r.open=''; r.ost=''; r.fam=''; r._k=r.nome; r.label=pulisci(r.nome);
+/* ATTREZZO DELL'ESERCIZIO (campo "attr"): uno dei nomi dell'elenco della sala (attrezzi.js).
+   - vuoto          = non segnato
+   - "Corpo libero" = segnato: non serve niente
+   Nel file di partenza l'attrezzo aveva i nomi vecchi (Cable, Bench…): qui diventano quelli dell'elenco. Quelli tolti dalla sala restano col nome vecchio. */
+var ATT=(window.ATTREZZI||[]), ATT_NOMI=ATT.map(function(a){ return a.nome; }), ATT_DA={}, ATT_TOLTI=(window.ATTREZZI_TOLTI||[]);
+ATT.forEach(function(a){ if(a.foglio) ATT_DA[a.foglio]=a.nome; });
+var R=R0.map(function(r){ r.attr=ATT_DA[r.attr]||r.attr||''; r.open=''; r.ost=''; r.fam=''; r._k=r.nome; r.label=pulisci(r.nome);
   var b=OPEN_K[chiaveNome(r.nome)]; if(b){ r.open='Sì'; r.fam=b; }
-  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam'].forEach(function(f){ if(f in m) r[f]=m[f]; }); } return r; });
+  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','attr'].forEach(function(f){ if(f in m) r[f]=m[f]; }); } return r; });
 function salva(r,f,v){
   r[f]=v; MOD[r._k]=MOD[r._k]||{}; MOD[r._k][f]=v;
   autoSalva(r._k+'|'+f);
@@ -490,14 +562,23 @@ function opts(id,k){
  sel.value=cur;
 }
 opts('f-pos','pos');
+/* filtro Attrezzo: tutti · ogni attrezzo dell'elenco con quanti esercizi ha · non segnato · fuori elenco */
+function attFiltro(){
+  var sel=document.getElementById('f-att'), cur=sel.value, n={}, vuoti=0, fuori=0;
+  R.forEach(function(r){ if(!r.attr) vuoti++; else if(ATT_NOMI.indexOf(r.attr)<0) fuori++; else n[r.attr]=(n[r.attr]||0)+1; });
+  sel.innerHTML='<option value="">tutti</option>'+ATT_NOMI.map(function(x){ return '<option value="'+esc(x)+'">'+esc(x)+' · '+(n[x]||0)+'</option>'; }).join('')
+    +'<option value="?">non segnato · '+vuoti+'</option>'+(fuori?'<option value="!">fuori elenco · '+fuori+'</option>':'');
+  sel.value=cur; if(sel.value!==cur) sel.value=''; sel.dispatchEvent(new Event('input'));
+}
+attFiltro();
 var PILL={'Fondamentale':'p-fond','Complementare':'p-comp','Fond./Compl.':'p-fc'};
 /* casella a menu: stessa per Move e Load */
 var STE=['Fondamentale','Complementare','Fond./Compl.'];
-var LISTE={ open:['Sì','No'], fam:['Upper','Lower','Buffer','Core','Cardio Tempo'], ste:STE };
+var LISTE={ open:['Sì','No'], fam:['Upper','Lower','Buffer','Core','Cardio Tempo'], ste:STE, attr:ATT_NOMI };
 var FAMCOL={Upper:'#408cff',Lower:'#f28030',Buffer:'#9060f0',Core:'#f0e846','Cardio Tempo':'#58d086'};
 function pickCls(f,v,r){
   return 'ed-pos'+(v?' on':'')+(f==='ste'&&v?' '+PILL[v]:'')+(f==='open'&&v?(v==='Sì'?' o-si':' o-no'):'')
-    +(f==='fam'&&(!r||!inProto(r))?' off':'');
+    +(f==='fam'&&(!r||!inProto(r))?' off':'')+(f==='attr'&&v==='Corpo libero'?' libero':'')+(f==='attr'&&v&&ATT_NOMI.indexOf(v)<0?' fuori':'');
 }
 /* IN CHE PROTOCOLLO VA UN ESERCIZIO, E LA SUA FAMIGLIA
    - Open e Self: una spunta sola, la stessa (campo "open"). Per adesso usano gli stessi esercizi.
@@ -511,18 +592,18 @@ function spunta(r,nome,campo){ campo=campo||'open'; var si=r[campo]==='Sì';
 function pick(r,f){ var i=R.indexOf(r), v=r[f];
   var st=(f==='fam'&&v&&FAMCOL[v])?' style="--fc:'+FAMCOL[v]+'"':'';
   return '<button class="'+pickCls(f,v,r)+(f==='fam'&&v?' fam':'')+'"'+st+' data-i="'+i+'" data-f="'+f+'"'+(f==='fam'&&!inProto(r)?' disabled title="Serve almeno una spunta"':'')+'>'
-    +'<span class="pv">'+(esc(v)||'—')+'</span>'+(f==='pos'&&SRT[v]?'<em class="srt" title="Richiede SRT">SRT</em>':'')
+    +'<span class="pv"'+(f==='attr'&&v&&ATT_NOMI.indexOf(v)<0?' title="Non è nell\'elenco degli attrezzi"':'')+'>'+(esc(v)||'—')+'</span>'+(f==='pos'&&SRT[v]?'<em class="srt" title="Richiede SRT">SRT</em>':'')
     +(f==='ste'&&window.INT_PROB&&INT_PROB[r._k]?'<em class="ste-x" title="'+esc(INT_PROB[r._k])+'">!</em>':'')+'<b>▾</b></button>'; }
 /* Move: queste posizioni richiedono l'SRT */
 var SRT={'Prono/Sup.':1,'Quadrupedia':1};
 var sortK='id',sortD=1;
 function draw(){
  var q=document.getElementById('q').value.trim().toLowerCase(),fs=document.getElementById('f-ste').value,
-  fp=document.getElementById('f-pos').value, fo=document.getElementById('f-open').value, fl=document.getElementById('f-ost').value, ff=document.getElementById('f-fam').value;
+  fp=document.getElementById('f-pos').value, fo=document.getElementById('f-open').value, fl=document.getElementById('f-ost').value, ff=document.getElementById('f-fam').value, fa=document.getElementById('f-att').value;
  var L=R.filter(function(r){
   if(q&&(r.nome+' '+r.label+' '+r.desc).toLowerCase().indexOf(q)<0)return false;
   if(fs==='!'?!(window.INT_PROB&&INT_PROB[r._k]):fs==='*'?!r.ste:(fs&&r.ste!==fs))return false;
-  if(fp&&r.pos!==fp)return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; return true;});
+  if(fp&&r.pos!==fp)return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; if(fa==='?'?!!r.attr:fa==='!'?!(r.attr&&ATT_NOMI.indexOf(r.attr)<0):(fa&&r.attr!==fa))return false; return true;});
  L.sort(function(a,b){var x=a[sortK],y=b[sortK];if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;
   return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*sortD;});
  document.getElementById('n').textContent=L.length;
@@ -531,13 +612,14 @@ function draw(){
   +'<td class="id">'+r.id+'</td>'
   +'<td class="nm" title="'+esc(r.nome)+'">'
     +(r.link?'<a class="vid" href="'+esc(r.link)+'" target="_blank" rel="noopener" title="Apri il video">\u25b6</a>':'<span class="vid no">\u25b6</span>')
-    +esc(r.label)+(r.fonte==='solo Ste'?'<i>solo Load</i>':'')+(r.fonte==='aggiunto'?'<i class="nuovo"'+(r.da?' title="Inserito da '+esc(r.da)+'"':'')+'>nuovo'+(r.da?' \u00b7 '+esc(r.da):'')+'</i>':'')+'</td>'
+    +esc(r.label)+(r.desc?'<em class="hd" title="'+esc(r.desc)+'">\u2261</em>':'')+(r.fonte==='solo Ste'?'<i>solo Load</i>':'')+(r.fonte==='aggiunto'?'<i class="nuovo"'+(r.da?' title="Inserito da '+esc(r.da)+'"':'')+'>nuovo'+(r.da?' \u00b7 '+esc(r.da):'')+'</i>':'')+'</td>'
   +'<td class="sp">'+spunta(r,'Open')+'</td>'
   +'<td class="sp">'+spunta(r,'Self')+'</td>'
   +'<td class="sp">'+spunta(r,'Open Load','ost')+'</td>'
   +'<td>'+pick(r,'fam')+'</td>'
   +'<td>'+pick(r,'ste')+'</td>'
   +'<td>'+pick(r,'pos')+'</td>'
+  +'<td>'+pick(r,'attr')+'</td>'
   +'<td class="ds"><div class="ed" title="'+esc(r.desc)+'" contenteditable="plaintext-only" spellcheck="false" data-i="'+R.indexOf(r)+'" data-f="desc">'+esc(r.desc)+'</div></td></tr>';}).join('');
 }
 var tb=document.getElementById('tb');
@@ -557,8 +639,9 @@ function pmScegli(v){
   /* Open diverso da Sì: la famiglia non ha senso e si svuota */
   if(f==='open' && v!=='Sì' && r.fam) salva(r,'fam','');
   var tr=pmBtn.closest('tr'); pmChiudi();
-  ['fam','ste','pos'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
+  ['fam','ste','pos','attr'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
   if(f==='pos') opts('f-pos','pos');
+  if(f==='attr') attFiltro();
 }
 tb.addEventListener('click',function(e){
   var sp=e.target.closest('.spunta');
@@ -580,7 +663,7 @@ tb.addEventListener('click',function(e){
   var rc=b.getBoundingClientRect();
   pm.classList.add('open');
   var top=rc.bottom+4; if(top+pm.offsetHeight>window.innerHeight-8) top=rc.top-pm.offsetHeight-4;
-  pm.style.left=rc.left+'px'; pm.style.top=top+'px'; pm.style.minWidth=rc.width+'px';
+  pm.style.minWidth=rc.width+'px'; pm.style.left=Math.max(8, Math.min(rc.left, window.innerWidth-pm.offsetWidth-8))+'px'; pm.style.top=Math.max(8,top)+'px';
   e.stopPropagation();
 });
 pm.addEventListener('click',function(e){ var o=e.target.closest('button[data-v]'); if(o) pmScegli(o.dataset.v); e.stopPropagation(); });
@@ -588,7 +671,7 @@ pm.addEventListener('keydown',function(e){ if(e.key==='Enter' && e.target.tagNam
 document.addEventListener('click',function(){ if(pmBtn) pmChiudi(); });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') pmChiudi(); });
 document.querySelector('.wrap').addEventListener('scroll',pmChiudi);
-['f-open','f-ost','f-fam','f-ste','f-pos'].forEach(function(id){
+['f-open','f-ost','f-fam','f-ste','f-pos','f-att'].forEach(function(id){
   var sel=document.getElementById(id), b=document.createElement('button');
   b.className='flt'; b.type='button'; sel.style.display='none'; sel.parentNode.appendChild(b);
   function etichetta(){ var o=sel.options[sel.selectedIndex]; b.innerHTML=esc(o?o.text:'tutti')+'<b>▾</b>'; b.classList.toggle('on',!!sel.value); }
@@ -610,7 +693,7 @@ pm.addEventListener('click',function(e){
 });
 document.getElementById('exp').onclick=function(){
   var q=function(x){ return '"'+String(x||'').replace(/"/g,'""')+'"'; };
-  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
+  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Attrezzo;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.attr,r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='esercizi-flow.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
 };
@@ -651,7 +734,7 @@ function aggiungi(){
   if((NUOVO.open || NUOVO.ost) && !NUOVO.fam){ no('Con una spunta serve la famiglia'); return; }
   if(!NUOVO.da){ no('Manca chi lo inserisce'); return; }
   var a={id:++maxId,nome:n,link:link,da:NUOVO.da,quando:new Date().toISOString()}; ADD.push(a);
-  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',ste:'',open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
+  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',ste:'',attr:'',open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
   autoSalva('nuovo|'+n);
   salva(r,'open',NUOVO.open?'Sì':'No'); salva(r,'ost',NUOVO.ost?'Sì':'No'); if(NUOVO.fam) salva(r,'fam',NUOVO.fam);
   if(NUOVO.ste) salva(r,'ste',NUOVO.ste); if(NUOVO.pos) salva(r,'pos',NUOVO.pos); if(desc) salva(r,'desc',desc);
@@ -665,7 +748,7 @@ document.getElementById('add-btn').onclick=aggiungi;
 ['add-nome','add-link','add-desc'].forEach(function(i){ document.getElementById(i).addEventListener('keydown',function(e){ if(e.key==='Enter') aggiungi(); if(e.key==='Escape') addChiudi(); }); });
 document.getElementById('add-nome').addEventListener('input',function(){ document.getElementById('add-msg').textContent=''; });
 addMostraId();
-['q','f-open','f-ost','f-fam','f-ste','f-pos'].forEach(function(i){document.getElementById(i).addEventListener('input',draw);});
+['q','f-open','f-ost','f-fam','f-ste','f-pos','f-att'].forEach(function(i){document.getElementById(i).addEventListener('input',draw);});
 document.querySelectorAll('th[data-k]').forEach(function(th){th.onclick=function(){var k=th.dataset.k;sortD=(sortK===k?-sortD:1);sortK=k;draw();};});
 draw();
 
@@ -990,8 +1073,8 @@ function attDisegna(){
   R.forEach(function(r){ var a = (r.attr||'').trim(); if(a) conta[a] = (conta[a]||0) + 1; });
   function e(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
   var x = '<table><tr><th>Attrezzo</th><th>Quanti</th><th></th><th>Esercizi</th></tr>';
-  A.forEach(function(a){ if(a.foglio) presi[a.foglio] = 1;
-    x += '<tr'+(a.nessuno?' class="nes"':'')+'><td class="an">'+e(a.nome)+'</td><td class="aq">'+(a.quanti==null?'':a.quanti)+'</td><td>'+e(a.nota||'')+'</td><td class="ae">'+(a.foglio&&conta[a.foglio]?conta[a.foglio]:'')+'</td></tr>'; });
+  A.forEach(function(a){ presi[a.nome] = 1;
+    x += '<tr'+(a.nessuno?' class="nes"':'')+'><td class="an">'+e(a.nome)+'</td><td class="aq">'+(a.quanti==null?'':a.quanti)+'</td><td>'+e(a.nota||'')+'</td><td class="ae">'+(conta[a.nome]?conta[a.nome]:'')+'</td></tr>'; });
   x += '</table>';
   var fuori = Object.keys(conta).filter(function(k){ return !presi[k]; }).sort(function(a,b){ return conta[b]-conta[a]; });
   if(fuori.length){ x += '<h3>Nel foglio Esercizi, non in elenco</h3><div class="manca">' + fuori.map(function(k){ return '<span>'+e(k)+'<b>'+conta[k]+'</b></span>'; }).join('') + '</div>'; }

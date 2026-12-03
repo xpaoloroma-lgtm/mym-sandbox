@@ -2,6 +2,7 @@
    nome     come lo chiama Paolo
    quanti   quanti ce ne sono (null = non detto)
    nota     quello che ha detto Paolo su quell'attrezzo
+   pezzi    per gli attrezzi a pezzi: [peso in kg, quanti] · "quanti" è la somma
    foglio   come si chiama lo stesso attrezzo nella colonna "attr" del foglio Esercizi (per contare gli esercizi che lo usano)
    La prima riga non è un attrezzo: è l'assenza dell'attrezzo (plank, jumping jack). */
 window.ATTREZZI = [
@@ -15,7 +16,7 @@ window.ATTREZZI = [
   {nome:'Bilanciere', quanti:null, nota:'quello del rack', foglio:'Barbell'},
   {nome:'Landmine', quanti:null, nota:'si monta e si smonta · prese laterali · con i dischi (pile driver)', foglio:'Landmine'},
   {nome:'Dischi', quanti:null, nota:'anche direttamente in mano'},
-  {nome:'Kettlebell', quanti:null, nota:'4 kg due coppie · 6 coppia · 8 coppia · 10 uno · 12 coppia · 16 coppia · 20 uno', foglio:'Kettlebell'},
+  {nome:'Kettlebell', quanti:15, pezzi:[[4,3],[6,2],[8,2],[10,3],[12,2],[16,2],[20,1]], nota:'delle tre da 10 una è diversa', foglio:'Kettlebell'},
   {nome:'Slam ball', quanti:null, nota:'da 2 a 10', foglio:'SlamBall'},
   {nome:'Dead ball', quanti:2, nota:'15 e 20'},
   {nome:'Battle rope', quanti:null, foglio:'Battle Rope'},
@@ -25,7 +26,8 @@ window.ATTREZZI = [
   {nome:'Skillmill', quanti:null, nota:'per la spinta', foglio:'Skillmill'},
   {nome:'Skierg', quanti:null, foglio:'Skierg'},
   {nome:'Cavi', quanti:2, nota:'macchina doppia · si usano due insieme', foglio:'Cable'},
-  {nome:'Sandbag', quanti:8, nota:'saranno 8 · pesi da segnare', foglio:'Sandbag'},
+  {nome:'Sandbag', quanti:8, pezzi:[[2.5,1],[5,1],[7.5,1],[10,1],[12.5,2],[15,2]], foglio:'Sandbag'},
+  {nome:'Sandbell', quanti:6, pezzi:[[5,2],[10,2],[16,2]], nota:'sacchettini, si usano come le sandbag'},
   {nome:'Fitball', quanti:2, foglio:'Fitball'},
   {nome:'TRX', quanti:2, nota:'uno sempre montato, uno da montare', foglio:'Suspension T.'},
   {nome:'GHR', quanti:null, foglio:'GHR'},

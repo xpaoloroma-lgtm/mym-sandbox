@@ -401,6 +401,9 @@ body:not(.p-att) #pg-att{display:none}
 #pg-att td.ae{color:var(--lo);width:90px;text-align:right;padding-right:0}
 #pg-att th:last-child{text-align:right;padding-right:0}
 #pg-att tr.nes td.an{font-weight:400;font-style:italic}
+#pg-att .pz{display:inline-flex;flex-wrap:wrap;gap:5px;margin-right:12px;vertical-align:middle}
+#pg-att .pz b{display:inline-block;padding:2px 7px;border:1px solid rgba(180,195,210,.25);border-radius:2px;font-size:13px;font-weight:500;color:var(--hi)}
+#pg-att .pz i{font-style:normal;font-size:12px;color:var(--gold);margin:0 4px 0 -1px;align-self:center}
 #pg-att h3{margin:34px 0 10px;font-size:10px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--lo)}
 #pg-att .manca{display:flex;flex-wrap:wrap;gap:8px;max-width:980px}
 #pg-att .manca span{padding:5px 10px;border:1px solid var(--border);border-radius:2px;font-size:13px;color:var(--mid)}
@@ -1124,7 +1127,7 @@ function attDisegna(){
   function e(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
   var x = '<table><tr><th>Attrezzo</th><th>Quanti</th><th></th><th>Esercizi</th></tr>';
   A.forEach(function(a){ presi[a.nome] = 1;
-    x += '<tr'+(a.nessuno?' class="nes"':'')+'><td class="an">'+e(a.nome)+'</td><td class="aq">'+(a.quanti==null?'':a.quanti)+'</td><td>'+e(a.nota||'')+'</td><td class="ae">'+(conta[a.nome]?conta[a.nome]:'')+'</td></tr>'; });
+    x += '<tr'+(a.nessuno?' class="nes"':'')+'><td class="an">'+e(a.nome)+'</td><td class="aq">'+(a.quanti==null?'':a.quanti)+'</td><td>'+(a.pezzi?'<span class="pz">'+a.pezzi.map(function(z){ return '<b>'+String(z[0]).replace('.',',')+'</b>'+(z[1]>1?'<i>\u00d7'+z[1]+'</i>':''); }).join('')+'</span>':'')+e(a.nota||'')+'</td><td class="ae">'+(conta[a.nome]?conta[a.nome]:'')+'</td></tr>'; });
   x += '</table>';
   var fuori = Object.keys(conta).filter(function(k){ return !presi[k]; }).sort(function(a,b){ return conta[b]-conta[a]; });
   if(fuori.length){ x += '<h3>Nel foglio Esercizi, non in elenco</h3><div class="manca">' + fuori.map(function(k){ return '<span>'+e(k)+'<b>'+conta[k]+'</b></span>'; }).join('') + '</div>'; }

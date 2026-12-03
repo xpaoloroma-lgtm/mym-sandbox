@@ -260,6 +260,35 @@ tbody tr:hover .ed-pos:not(.on) b{opacity:1}
 .ed-pos:disabled{opacity:.3!important}
 /* intestazioni delle colonne strette: scritte intere, centrate sulle spunte */
 thead tr:first-child th:nth-child(3),thead tr:first-child th:nth-child(4),thead tr:first-child th:nth-child(5){text-align:center;padding-left:0!important;padding-right:0!important;letter-spacing:.8px!important;overflow:visible}
+/* ══════════ SCHEDA DEL NUOVO ESERCIZIO (3/12/2026) ══════════
+   Un riquadro sotto la riga dei tasti. A sinistra quello che si scrive (nome, video, descrizione, attrezzo),
+   a destra dove va l'esercizio (spunte, famiglia, Load, Move). In fondo chi lo inserisce e i due tasti.
+   Si chiude dal tasto "+ Nuovo esercizio", dalla X, da Annulla o con Esc. */
+#add-apri.aperto{background:rgba(212,168,74,.28);color:#fff}
+#add-scheda{position:relative;flex:1 1 100%;display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:0 24px;margin:4px 0 6px;padding:16px 44px 0 16px!important;
+  border:1px solid rgba(212,168,74,.35);border-radius:4px;background:#12110d}
+#add-scheda[hidden]{display:none!important}
+#add-x{all:unset;position:absolute;top:8px;right:10px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:3px;font-size:13px;color:var(--lo);cursor:pointer}
+#add-x:hover{color:var(--hi);background:rgba(180,195,210,.12)}
+.as-col{display:grid;gap:9px;align-content:start;min-width:0}
+.as-col + .as-col{padding-left:24px;border-left:1px solid var(--border)}
+.as-r{display:grid!important;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:10px!important;min-height:28px}
+.as-r:has(.as-k2){grid-template-columns:86px auto auto auto 1fr}
+.as-k{width:auto!important;font-size:9.5px!important;letter-spacing:1.4px!important;color:var(--lo)!important;white-space:nowrap}
+.as-k2{margin-left:16px!important}
+#add-scheda input,#add-scheda select{width:100%;min-width:0;height:28px;flex:none!important;font-size:13px;background:rgba(255,255,255,.03);border:1px solid rgba(180,195,210,.22);border-radius:3px;color:var(--hi);font-family:var(--font);padding:0 9px;outline:0}
+#add-scheda #add-nome{height:34px;font-size:15px;font-weight:500;border-color:rgba(212,168,74,.45)}
+#add-scheda input:focus,#add-scheda select:focus{border-color:rgba(212,168,74,.75)}
+#add-scheda select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:26px;
+  background:rgba(255,255,255,.03) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23b4c3d2' stroke-opacity='.6' fill='none' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 9px center}
+#add-scheda select option{background:#14130f;color:var(--hi)}
+.as-g{gap:5px!important}
+.as-c{height:24px!important;padding:0 9px!important;font-size:12px!important;border-color:rgba(180,195,210,.25)!important}
+#add-scheda .spunta{width:20px!important;height:20px!important}
+.as-foot{grid-column:1 / -1;display:flex;align-items:center;gap:10px;margin:14px -44px 0 -16px;padding:10px 16px;border-top:1px solid var(--border);background:rgba(255,255,255,.02);border-radius:0 0 4px 4px}
+.as-foot .add-msg{margin-left:auto;min-width:0;text-align:right;font-size:12.5px}
+.as-foot #add-btn{min-width:110px}
+@media (max-width:760px){ #add-scheda{grid-template-columns:minmax(0,1fr)} .as-col + .as-col{padding-left:0;border-left:0;margin-top:9px} .as-foot{flex-wrap:wrap} }
 /* barre di scorrimento: sottili e dorate, come nel resto della Sandbox (in tutta la pagina: tabella, menu, Attrezzi, Interdipendenze) */
 *{scrollbar-width:thin;scrollbar-color:rgba(212,168,74,.55) transparent}
 *::-webkit-scrollbar{width:8px;height:8px}
@@ -422,16 +451,21 @@ body.p-int #sv{margin-left:auto}
  <span class="cnt"><b id="n">0</b> esercizi · <span id="nmod">0</span> modificati</span>
  <button id="exp" class="btn btn-n">Esporta CSV</button>
  <div id="add-scheda" hidden>
-  <div class="as-r"><span class="as-k">Nome</span><input id="add-nome" spellcheck="false" autocomplete="off"></div>
-  <div class="as-r"><span class="as-k">Link video</span><input id="add-link" spellcheck="false" autocomplete="off" inputmode="url"></div>
-  <div class="as-r"><span class="as-k">Open · Self</span><button type="button" class="spunta" id="add-open" role="checkbox" aria-checked="false" aria-label="Open e Self"></button>
-   <span class="as-k as-k2">Open Load</span><button type="button" class="spunta" id="add-ost" role="checkbox" aria-checked="false" aria-label="Open Load"></button></div>
-  <div class="as-r"><span class="as-k">Famiglia</span><span class="as-g" id="add-fam"></span></div>
-  <div class="as-r"><span class="as-k">Load</span><span class="as-g" id="add-ste"></span></div>
-  <div class="as-r"><span class="as-k">Move</span><span class="as-g" id="add-pos"></span></div>
-  <div class="as-r"><span class="as-k">Descrizione</span><input id="add-desc" spellcheck="false" autocomplete="off"></div>
-  <div class="as-r"><span class="as-k">Inserito da</span><span class="as-g" id="add-da"></span></div>
-  <div class="as-r as-f"><button id="add-btn" class="btn">Aggiungi</button><button id="add-no" class="btn btn-n">Annulla</button><span id="add-err" class="add-msg err"></span></div>
+  <button type="button" id="add-x" title="Chiudi (Esc)" aria-label="Chiudi">✕</button>
+  <div class="as-col">
+   <div class="as-r"><span class="as-k">Nome</span><input id="add-nome" spellcheck="false" autocomplete="off"></div>
+   <div class="as-r"><span class="as-k">Link video</span><input id="add-link" spellcheck="false" autocomplete="off" inputmode="url"></div>
+   <div class="as-r"><span class="as-k">Descrizione</span><input id="add-desc" spellcheck="false" autocomplete="off"></div>
+   <div class="as-r"><span class="as-k">Attrezzo</span><select id="add-att"></select></div>
+  </div>
+  <div class="as-col">
+   <div class="as-r"><span class="as-k">Open · Self</span><button type="button" class="spunta" id="add-open" role="checkbox" aria-checked="false" aria-label="Open e Self"></button>
+    <span class="as-k as-k2">Open Load</span><button type="button" class="spunta" id="add-ost" role="checkbox" aria-checked="false" aria-label="Open Load"></button></div>
+   <div class="as-r"><span class="as-k">Famiglia</span><span class="as-g" id="add-fam"></span></div>
+   <div class="as-r"><span class="as-k">Load</span><span class="as-g" id="add-ste"></span></div>
+   <div class="as-r"><span class="as-k">Move</span><span class="as-g" id="add-pos"></span></div>
+  </div>
+  <div class="as-foot"><span class="as-k">Inserito da</span><span class="as-g" id="add-da"></span><span id="add-err" class="add-msg err"></span><button id="add-no" class="btn btn-n">Annulla</button><button id="add-btn" class="btn">Aggiungi</button></div>
  </div>
 </div>
 <div class="wrap"><table>
@@ -723,9 +757,15 @@ function addDisegna(){
   document.getElementById('add-fam').classList.toggle('off',!(NUOVO.open||NUOVO.ost));
   addGruppo('add-fam',LISTE.fam,'fam'); addGruppo('add-ste',STE,'ste'); addGruppo('add-pos',filVoci(),'pos'); addGruppo('add-da',trainer(),'da');
 }
-function addApri(){ var sc=document.getElementById('add-scheda'); sc.hidden=false; document.getElementById('add-apri').hidden=true; document.getElementById('add-msg').textContent=''; addDisegna(); document.getElementById('add-nome').focus(); }
+function addApri(){ var sc=document.getElementById('add-scheda');
+  if(!sc.hidden){ addChiudi(); return; }                       /* il tasto apre e richiude */
+  sc.hidden=false; document.getElementById('add-apri').classList.add('aperto'); document.getElementById('add-msg').textContent='';
+  document.getElementById('add-att').innerHTML='<option value="">—</option>'+ATT_NOMI.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join('');
+  addDisegna(); document.getElementById('add-nome').focus(); }
+document.getElementById('add-x').onclick=function(){ addChiudi(); };
+document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !document.getElementById('add-scheda').hidden && !pmBtn) addChiudi(); });
 function addChiudi(){ NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',da:''}; ['add-nome','add-link','add-desc'].forEach(function(i){ document.getElementById(i).value=''; });
-  document.getElementById('add-err').textContent=''; document.getElementById('add-scheda').hidden=true; document.getElementById('add-apri').hidden=false; }
+  document.getElementById('add-err').textContent=''; document.getElementById('add-att').value=''; document.getElementById('add-scheda').hidden=true; document.getElementById('add-apri').classList.remove('aperto'); }
 document.getElementById('add-scheda').addEventListener('click',function(e){
   var c=e.target.closest('.as-c');
   if(c || e.target.closest('.spunta')) document.getElementById('add-err').textContent='';
@@ -747,6 +787,7 @@ function aggiungi(){
   autoSalva('nuovo|'+n);
   salva(r,'open',NUOVO.open?'Sì':'No'); salva(r,'ost',NUOVO.ost?'Sì':'No'); if(NUOVO.fam) salva(r,'fam',NUOVO.fam);
   if(NUOVO.ste) salva(r,'ste',NUOVO.ste); if(NUOVO.pos) salva(r,'pos',NUOVO.pos); if(desc) salva(r,'desc',desc);
+  var att=document.getElementById('add-att').value; if(att){ salva(r,'attr',att); attFiltro(); }
   addChiudi(); msg.textContent='Aggiunto n. '+a.id; msg.className='add-msg ok'; addMostraId(); opts('f-pos','pos');
   /* lo mostro subito in cima, anche se i filtri lo nasconderebbero */
   document.getElementById('q').value=''; sortK='id'; sortD=-1; draw();

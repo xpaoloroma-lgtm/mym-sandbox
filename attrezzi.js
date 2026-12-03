@@ -38,4 +38,4 @@ window.ATTREZZI = [
   {nome:'Foam roller', quanti:null}
 ];
 /* TOLTI da Paolo (3/12/2026): non stanno nell'elenco e non vanno riproposti tra quelli "nel foglio, non in elenco". Nel foglio Esercizi i loro esercizi restano. */
-window.ATTREZZI_TOLTI = ['Tagadà','Harpoon','Perturbative','Stick'];
+window.ATTREZZI_TOLTI = ['Tagadà','Harpoon','Perturbative','Stick','P.T.'];

@@ -487,12 +487,14 @@ var OPEN_K={}; Object.keys(OPEN_BASE).forEach(function(n){ OPEN_K[chiaveNome(n)]
 /* ATTREZZO DELL'ESERCIZIO (campo "attr"): uno dei nomi dell'elenco della sala (attrezzi.js).
    - vuoto          = non segnato
    - "Corpo libero" = segnato: non serve niente
-   Nel file di partenza l'attrezzo aveva i nomi vecchi (Cable, Bench…): qui diventano quelli dell'elenco. Quelli tolti dalla sala restano col nome vecchio. */
+   Nel file di partenza l'attrezzo aveva i nomi vecchi (Cable, Bench…): qui diventano quelli dell'elenco. Quelli che non sono nell'elenco si svuotano. */
 var ATT=(window.ATTREZZI||[]), ATT_NOMI=ATT.map(function(a){ return a.nome; }), ATT_DA={}, ATT_TOLTI=(window.ATTREZZI_TOLTI||[]);
 ATT.forEach(function(a){ if(a.foglio) ATT_DA[a.foglio]=a.nome; });
-var R=R0.map(function(r){ r.attr=ATT_DA[r.attr]||r.attr||''; r.open=''; r.ost=''; r.fam=''; r._k=r.nome; r.label=pulisci(r.nome);
+var R=R0.map(function(r){ r.attr=ATT_DA[r.attr]||'';   /* solo gli attrezzi dell'elenco: gli altri (P.T., Stick, Tagadà…) non ci sono più, la casella resta vuota */
+  r.open=''; r.ost=''; r.fam=''; r._k=r.nome; r.label=pulisci(r.nome);
   var b=OPEN_K[chiaveNome(r.nome)]; if(b){ r.open='Sì'; r.fam=b; }
-  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','attr'].forEach(function(f){ if(f in m) r[f]=m[f]; }); } return r; });
+  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','attr'].forEach(function(f){ if(f in m) r[f]=m[f]; }); }
+  if(r.attr && ATT_NOMI.indexOf(r.attr)<0) r.attr=''; return r; });
 function salva(r,f,v){
   r[f]=v; MOD[r._k]=MOD[r._k]||{}; MOD[r._k][f]=v;
   autoSalva(r._k+'|'+f);

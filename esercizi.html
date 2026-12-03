@@ -393,7 +393,8 @@ body:not(.p-int) #pg-int{display:none}
 body.p-att .bar,body.p-att .wrap,body.p-att #lnk,body.p-att #sv{display:none!important}
 body:not(.p-att) #pg-att{display:none}
 #pg-att{position:fixed;inset:var(--att-su,52px) 0 0 0;overflow:auto;padding:22px 28px 40px;box-sizing:border-box}
-#pg-att table{border-collapse:collapse;width:100%;max-width:980px}
+#pg-att table{border-collapse:collapse;width:100%;max-width:980px;table-layout:fixed}
+#pg-att th:nth-child(1){width:190px} #pg-att th:nth-child(2){width:64px} #pg-att th:nth-child(4){width:70px}
 #pg-att th{text-align:left;font-size:10px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--lo);padding:0 14px 10px 0;border-bottom:1px solid var(--border)}
 #pg-att td{padding:11px 14px 11px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--mid);vertical-align:baseline}
 #pg-att td.an{color:var(--hi);font-size:16px;font-weight:600;white-space:nowrap;width:210px}

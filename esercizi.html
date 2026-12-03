@@ -370,6 +370,8 @@ thead tr.gr th{letter-spacing:2.6px!important}
   col.c-pk{width:92px!important} col.c-fil{width:110px!important} col.c-att{width:90px!important}
   .ed-pos{font-size:11px!important;padding:0 4px!important}
 }
+thead tr.fr th#q-n{text-align:right;padding-right:6px!important;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:0!important;line-height:22px;overflow:visible;white-space:nowrap}
+@media (max-width:1400px){ thead tr.fr th#q-n{font-size:11.5px;padding-right:3px!important} }
 /* barre di scorrimento: sottili e dorate, come nel resto della Sandbox (in tutta la pagina: tabella, menu, Attrezzi, Interdipendenze) */
 *{scrollbar-width:thin;scrollbar-color:rgba(212,168,74,.55) transparent}
 *::-webkit-scrollbar{width:8px;height:8px}
@@ -557,7 +559,7 @@ body.p-int #sv{margin-left:auto}
 <colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk"><col class="c-fil"><col class="c-att"><col class="c-att"></colgroup>
 <thead><tr class="gr"><th colspan="2"></th><th colspan="6">Protocolli</th><th colspan="2">Attrezzi</th></tr>
 <tr class="lb"><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Load</th><th data-k="pos">Move</th><th data-k="attr">1°</th><th data-k="attr2">2°</th></tr>
-<tr class="fr"><th></th><th><input id="q" placeholder="Cerca…" spellcheck="false" autocomplete="off"></th>
+<tr class="fr"><th id="q-n" title="Esercizi trovati"></th><th><input id="q" placeholder="Cerca…" spellcheck="false" autocomplete="off"></th>
 <th colspan="2"><label><select id="f-open"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
 <th><label><select id="f-ost"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
 <th><label><select id="f-fam"><option value="">tutte</option><option>Upper</option><option>Lower</option><option>Buffer</option><option>Core</option><option>Cardio Tempo</option></select></label></th>
@@ -738,6 +740,8 @@ function draw(){
  L.sort(function(a,b){var x=a[sortK],y=b[sortK];if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;
   return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*sortD;});
  document.getElementById('n').textContent=L.length;
+ /* di fianco a Cerca: quanti esercizi ha trovato la ricerca (o i filtri). Senza ricerca né filtri resta vuoto. */
+ var qn=document.getElementById('q-n'); if(qn) qn.textContent=(L.length!==R.length)?L.length:'';
  document.getElementById('tb').innerHTML=L.map(function(r){
   return '<tr'+(r.fonte==='solo Ste'?' class="solo"':'')+'>'
   +'<td class="id">'+r.id+'</td>'

@@ -2646,16 +2646,10 @@ document.addEventListener('pointermove', function(e){
   var res = applyMove(drag.src, tgt); drag.res = res;
   g.classList.remove('out'); g.classList.remove('esito'); $('g-why').textContent = '';
   if(res && res.ok){
-    preview = null; var prima = zoneCambio();   /* com'è senza la mossa */
     preview = res;
     if(res.back){ $('disp-' + drag.src.r).classList.add('drop-ok'); g.classList.add('out'); $('g-why').textContent = 'torna su'; }
     else {
       if(tgt && tgt.el) tgt.el.classList.add('hot');
-      /* COSA CAMBIA PER IL CAMBIO CON QUESTA MOSSA (prova del 4/12). Non si spiega chi scala dove: si dice solo il risultato,
-         in un posto solo, sul blocco che si sta trascinando. Se la mossa non sposta niente rispetto al cambio, non si dice niente. */
-      var dopo = zoneCambio(), frasi = [];
-      Object.keys(dopo).forEach(function(k){ if(dopo[k] !== prima[k]) frasi.push(FAM[k].short + (dopo[k] ? ' entra nel cambio' : ' esce dal cambio')); });
-      if(frasi.length){ g.classList.add('esito'); $('g-why').textContent = frasi.join(' · '); }
     }
   } else {
     preview = null;

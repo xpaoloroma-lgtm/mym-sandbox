@@ -52,7 +52,7 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
   position:relative;z-index:5}
 
 /* ── grain (identico a .calib-noise di Open) ── */
-.grain{position:absolute;inset:-160px;pointer-events:none;z-index:6;opacity:.25;   /* grana ridotta del 40% il 4/12 (era .42) */
+.grain{position:absolute;inset:-160px;pointer-events:none;z-index:6;opacity:.175;   /* grana: -40% il 4/12, poi un altro -30% (era .42) */
   background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
   animation:grana 700ms steps(1) infinite}
 @keyframes grana{

@@ -1181,6 +1181,16 @@ header .btn.gold{border-color:rgba(180,195,210,0.25) !important;color:var(--text
 @keyframes cbAcceso{0%{box-shadow:0 0 0 1px var(--fc), 0 0 22px color-mix(in srgb, var(--fc) 70%, transparent);}100%{box-shadow:0 0 0 1px transparent, 0 0 0 transparent;}}
 #cb .cb-fondo{position:absolute;inset:0;}
 @media (prefers-reduced-motion: reduce){ #cb .cb-r.acceso{animation:none;} }
+
+/* dove può ancora finire: una corsia sottile per famiglia a sinistra della linea; si stringe man mano che ci si avvicina al cambio.
+   Scivola con lo stesso ritmo dei pallini (stessa attesa, stessa durata). */
+#cb .cb-g{position:absolute;width:3px;border-radius:2px;background:var(--fc);opacity:.6;z-index:1;pointer-events:auto;
+  transition:top .9s cubic-bezier(.65,0,.35,1) .38s, height .9s cubic-bezier(.65,0,.35,1) .38s;}
+#cb .cb-r .f{display:flex;align-items:baseline;gap:8px;}
+#cb .cb-r .k{margin-left:auto;font-size:8.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;}
+#cb .cb-r .k.resta{color:rgba(190,204,218,0.55);}
+#cb .cb-r .k.cambia{color:var(--oliva-txt);}
+@media (prefers-reduced-motion: reduce){ #cb .cb-g{transition:none;} }
 </style>
 </head>
 <body>
@@ -2078,10 +2088,17 @@ function renderCambio(st){
   /* LA REGOLA: decide il pallino. Posto medio sotto SOGLIA_SU = cambio perché usato di meno; sopra SOGLIA_GIU = cambio perché usato di più.
      Le due righe tratteggiate sono queste due soglie, disegnate sulla linea. Possono andare al cambio in nessuno, in uno o in più. */
   function vaDi(x){ return x.avg < SOGLIA_SU ? 'su' : x.avg > SOGLIA_GIU ? 'giu' : ''; }
+  /* DOVE PUÒ ANCORA FINIRE (4/12). Con i round che mancano alla fine del ciclo, il posto medio finale di una famiglia sta per forza tra due estremi:
+     se da qui in poi fosse sempre prima, e se fosse sempre ultima. All'inizio del ciclo i due estremi coprono quasi tutta la linea;
+     più ci si avvicina al cambio, più si stringono. Se tutto il tratto sta in mezzo, la famiglia NON CAMBIA più; se tutto il tratto sta
+     oltre una riga, CAMBIA sicuramente; altrimenti è ancora aperta. (Ogni famiglia è guardata da sola: due non possono essere
+     tutte e due sempre prime, quindi il tratto dice il massimo possibile, non quello che succederà.) */
+  function tratto(x){ var n = x.n, m = Math.max(0, CICLO - n), sum = x.avg * n; return {min:(sum + m) / (n + m), max:(sum + 5 * m) / (n + m), m:m}; }
+  function statoDi(x){ var t = tratto(x); if(t.max < SOGLIA_SU || t.min > SOGLIA_GIU) return 'cambia'; if(t.min >= SOGLIA_SU && t.max <= SOGLIA_GIU) return 'resta'; return ''; }
   function posti(x){ return x.ps.filter(function(q){ return !q.stima; }).map(function(q){ return '<u' + (q.today ? ' class="o"' : '') + '>' + q.p + '</u>'; }).join(''); }
   function riga(x, stile){ var f = FAM[x.fam], va = vaDi(x);
     return '<div class="cb-r' + (va ? ' va ' + va : '') + '" data-fam="' + x.fam + '" style="' + stile + '--fc:' + f.txt + '">'
-      + '<span class="f">' + esc(f.short) + '</span><span class="n">' + esc(x.id != null ? DB[x.id].nome : '—') + '</span><span class="s">' + posti(x) + '</span></div>'; }
+      + '<span class="f">' + esc(f.short) + (statoDi(x) ? '<b class="k ' + statoDi(x) + '">' + (statoDi(x) === 'cambia' ? 'cambia' : 'resta') + '</b>' : '') + '</span><span class="n">' + esc(x.id != null ? DB[x.id].nome : '—') + '</span><span class="s">' + posti(x) + '</span></div>'; }
   var testa = '<div class="cb-t">' + esc(changeText()) + '</div>';
   if(!fianco){
     /* finestra stretta: la colonna è una striscia sotto i round. Le famiglie in fila, dal posto più basso al più alto, con i due cambi segnati. */
@@ -2129,6 +2146,11 @@ function renderCambio(st){
       cb.appendChild(l); cb.appendChild(p); cb.appendChild(c);
       e = CB_ANIM.el[k] = {p:p, l:l, c:c, vero:r.vero, y:r.y, x0:pari * 9, da:null, a:null, t0:0};
     }
+    if(!e.g){ e.g = document.createElement('i'); e.g.className = 'cb-g'; cb.insertBefore(e.g, e.l); }
+    var tr = tratto(r.x), corsia = FAMS.map(function(q){ return q.k; }).indexOf(k);
+    e.g.style.setProperty('--fc', f.txt); e.g.style.left = (3 + corsia * 3.6).toFixed(1) + 'px';
+    e.g.style.top = yDi(tr.min).toFixed(1) + 'px'; e.g.style.height = Math.max(3, yDi(tr.max) - yDi(tr.min)).toFixed(1) + 'px';
+    e.g.title = FAM[k].short + ': può ancora finire tra ' + fmMedia(tr.min) + ' e ' + fmMedia(tr.max);
     e.p.className = 'cb-p' + (r.va ? ' va' : ''); e.p.style.setProperty('--fc', f.txt); e.l.style.setProperty('--fc', f.txt);
     var nuovoC = riga(r.x, 'height:' + ALTA + 'px;');
     if(e.htm !== nuovoC){ var tmp = document.createElement('div'); tmp.innerHTML = nuovoC; var c2 = tmp.firstChild; c2.style.top = e.c.style.top; if(e.c.classList.contains('acceso')) c2.classList.add('acceso'); cb.replaceChild(c2, e.c); e.c = c2; e.htm = nuovoC; }
@@ -2142,7 +2164,7 @@ function renderCambio(st){
     }
     cbPosa(e);
   });
-  Object.keys(CB_ANIM.el).forEach(function(k){ if(!vivi[k]){ var e = CB_ANIM.el[k]; [e.p, e.l, e.c].forEach(function(n){ n.remove(); }); delete CB_ANIM.el[k]; } });
+  Object.keys(CB_ANIM.el).forEach(function(k){ if(!vivi[k]){ var e = CB_ANIM.el[k]; [e.p, e.l, e.c, e.g].forEach(function(n){ if(n) n.remove(); }); delete CB_ANIM.el[k]; } });
   CB_ANIM.primo = false;
   if(!CB_ANIM.giro) CB_ANIM.giro = requestAnimationFrame(cbGiro);
 }

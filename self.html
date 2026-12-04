@@ -1171,6 +1171,10 @@ body.dragging .rconf{pointer-events:none!important;opacity:.15;}
 #cb .cb-sog{border-color:var(--oliva) !important;}
 .pnum, .slot .erow .pnum{color:rgba(180,195,210,0.26) !important;}
 header .btn.gold{border-color:rgba(180,195,210,0.25) !important;color:var(--text-mid) !important;background:transparent !important;box-shadow:none !important;}
+
+/* posto del Round 2 che ripete il posto 1 o 5 del Round 1 */
+.block.doppio{box-shadow:inset 0 0 0 2px rgba(224,138,138,0.85) !important;}
+.block.doppio::after{content:'ripete il Round 1';position:absolute;right:10px;bottom:6px;z-index:5;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(224,138,138,0.95);pointer-events:none;}
 </style>
 </head>
 <body>
@@ -1577,7 +1581,8 @@ function renderBlocks(r, anim){
       var ex = DB[id], f = FAM[ex.fam], n = S.notes[id] || '';
       var box = '<button type="button" class="notebox' + (n ? '' : ' note-empty') + '" data-note="' + id + '" title="' + (n ? esc(n).replace(/"/g, '&quot;') : 'Aggiungi una nota') + '">' +
                 '<span class="tx">' + (n ? esc(n) : '+ nota') + '</span><span class="pen">' + PEN + '</span></button>';
-      inner += '<div class="block' + (p === 1 ? ' one' : '') + '" data-r="' + r + '" data-i="' + i + '" data-id="' + id + '" data-key="' + r + '-' + id + '" style="--fc:' + f.css + ';--ft:' + f.txt + '">' +
+      var doppio = r === 1 && (i === 0 || i === 4) && forbiddenAt(1, shown(), i).indexOf(ex.fam) !== -1;
+      inner += '<div class="block' + (p === 1 ? ' one' : '') + (doppio ? ' doppio' : '') + '"' + (doppio ? ' title="' + (i === 0 ? 'Ha aperto anche il Round 1: qui non può essere 1' : 'Ha chiuso anche il Round 1: qui non può essere 5') + '"' : '') + ' data-r="' + r + '" data-i="' + i + '" data-id="' + id + '" data-key="' + r + '-' + id + '" style="--fc:' + f.css + ';--ft:' + f.txt + '">' +
                '<div class="spill"></div><div class="neon"></div>' +
                '<button type="button" class="chg cg" data-chg="' + ex.fam + '" data-r="' + r + '" aria-label="Cambia ' + esc(ex.nome) + '" title="Cambia esercizio">' + CHG + '</button>' +
                '<button type="button" class="rm" data-rm="' + r + '-' + i + '" aria-label="Togli ' + esc(ex.nome) + ' dal round" title="Togli">' +
@@ -1931,7 +1936,7 @@ function canWin(F, R, SP, W, prev0, budget){
   var m = W.length, pats = [];
   (function gen(j, prev, acc){
     if(j === m){ pats.push(acc.slice()); return; }
-    if(prev !== F){ acc.push(1); gen(j + 1, F, acc); acc.pop(); }
+    acc.push(1); gen(j + 1, F, acc); acc.pop();   /* 4/12: tolto il vincolo tra un round e il successivo */
     acc.push(2); gen(j + 1, null, acc); acc.pop();
   })(0, prev0, []);
   /* prima i casi con F più in alto */
@@ -2465,10 +2470,12 @@ var drag = null, suppressClick = false;
    Chi ha aperto un round non può aprire il successivo. */
 function lastFirstFam(){ var n = S.rounds.length; return n ? famOf(S.rounds[n - 1].o[0]) : null; }
 /* LA REGOLA DEI DUE ROUND (4/12). Nello stesso allenamento il Round 2 non può aprire con la famiglia che ha aperto il Round 1 (posto 1),
-   e non può chiudere con la famiglia che ha chiuso il Round 1 (posto 5). Vale nei due sensi, così chi prepara prima il Round 2 è trattato uguale.
-   NON c'è più nessun vincolo tra un allenamento e il successivo: il primo round di oggi è libero, qualunque cosa sia successa la volta prima. */
+   e non può chiudere con la famiglia che ha chiuso il Round 1 (posto 5).
+   VALE IN UN SENSO SOLO: è il Round 2 che dipende dal Round 1, mai il contrario. Il Round 1 è sempre libero: niente "non …", niente mosse rifiutate,
+   né per colpa del Round 2 né per colpa dell'allenamento prima (quel vincolo è tolto). Se il Round 2 era già pronto e il Round 1 cambia
+   in modo da creare un doppione, il posto del Round 2 si segna in rosso e il Round 2 non si conferma finché non lo si sistema. */
 var POSTI_REGOLA = [0, 4];
-function forbiddenAt(R, rounds, pos){ return S.skip2 ? [] : [famOf(rounds[1 - R][pos])]; }
+function forbiddenAt(R, rounds, pos){ return (S.skip2 || R !== 1) ? [] : [famOf(rounds[0][pos])]; }
 function forbiddenFams(R, rounds){ return forbiddenAt(R, rounds, 0); }
 function breaksRule(rounds){
   if(S.skip2) return null;
@@ -2481,7 +2488,9 @@ function breaksRule(rounds){
 function checkRule(res){
   if(!res || !res.ok) return res;
   var b = breaksRule(res.rounds);
-  if(b && !breaksRule(S.today)) return {ok:false, why:'first', id:b.id, pos:b.pos};
+  /* si rifiuta solo una mossa fatta nel Round 2; una mossa nel Round 1 passa sempre */
+  var toccaR2 = JSON.stringify(res.rounds[1]) !== JSON.stringify(S.today[1]);
+  if(b && toccaR2 && !breaksRule(S.today)) return {ok:false, why:'first', id:b.id, pos:b.pos};
   return res;
 }
 function applyMove(src, tgt){
@@ -2904,6 +2913,7 @@ function primoFatto(){ return !!(S.conf && S.conf[0]) && S.today[0].every(functi
 function confermaRound(r){
   if(!S.today[r].every(function(x){ return x != null; })) return;
   if(r === 1 && !primoFatto()){ toast('Prima va confermato il Round 1'); return; }
+  if(r === 1 && breaksRule(S.today)){ toast('Nel Round 2 il posto 1 e il posto 5 non possono ripetere il Round 1'); return; }
   if(!S.sess){ ptChiedi(r); return; }
   if(!S.conf) S.conf = [null, null];
   S.conf[r] = S.today[r].join(','); save(); renderAll(); toast('Round ' + (r + 1) + ' confermato');

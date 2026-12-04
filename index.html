@@ -380,7 +380,7 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
 .calib-noise{
   position:absolute;inset:0;
   background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
-  pointer-events:none;opacity:0.55;
+  pointer-events:none;opacity:0.33;   /* grana ridotta del 40% il 4/12 (era 0.55) */
 }
 .calib-header{
   flex-shrink:0;padding:36px 40px 24px;
@@ -7699,8 +7699,9 @@ body.view-only #grid-toolbar{opacity:0.45;pointer-events:none;}
 :root{
   /* Con i contrasti alzati la grana pesa di più: la stessa quantità che
      prima dava carattere adesso sporca. Abbassata di un terzo. */
-  --grana:0.10;
-  --grana-fondo:0.05;
+  /* grana ridotta del 40% il 4/12 (era 0.10 / 0.05) */ 
+  --grana:0.06;
+  --grana-fondo:0.03;
 }
 
 /* ══ LA GRANA, SU DUE PIANI ══

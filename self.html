@@ -26,7 +26,7 @@
   --red:#e08a8a;
   --font:'Exo 2',sans-serif;
   --lane:100px;
-  --grana:0.10; --grana-fondo:0.05;
+  --grana:0.06; --grana-fondo:0.03;   /* grana ridotta del 40% il 4/12 (era 0.10 / 0.05) */
 }
 html,body{height:100%;}
 body{
@@ -1161,7 +1161,7 @@ body.dragging .rconf{pointer-events:none!important;opacity:.15;}
    La zona del cambio usa il VERDE OLIVA: è un segnale suo, che non si confonde né con il dorato del sistema né con i colori delle famiglie.
    Numeri dei posti, tasti di prova e scritte di servizio tornano grigi.
    (Il tono dell'oliva è scelto qui, in --oliva: nel file non ce n'era uno già definito.) */
-:root{ --oliva:#8f9455; --oliva-txt:#b4b97c; }
+:root{ --oliva:#5f8a4a; --oliva-txt:#93ba7c; }   /* verde oliva più verde (4/12): il primo tono tirava al giallo */
 #cb .cb-t{color:var(--text-lo) !important;}
 #cb .cb-asse{background:linear-gradient(to bottom, color-mix(in srgb, var(--oliva) 90%, transparent), rgba(180,195,210,0.26) 17.5%, rgba(180,195,210,0.26) 82.5%, color-mix(in srgb, var(--oliva) 90%, transparent)) !important;}
 #cb .cb-capo{background:var(--oliva) !important;}

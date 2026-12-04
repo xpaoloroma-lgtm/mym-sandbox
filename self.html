@@ -1117,6 +1117,34 @@ body.dragging .rconf{pointer-events:none!important;opacity:.15;}
 /* IL TASTO "CAMBIA ESERCIZIO" SULLA CARTA (frecce circolari): in basso a destra, più grande */
 .rdisp .tile .chg{top:auto!important;bottom:4px!important;right:4px!important;width:24px!important;height:24px!important;}
 .rdisp .tile .chg svg{width:16px!important;height:16px!important;}
+
+/* ═══ ZONA DEL CAMBIO ALLINEATA AI POSTI (4/12): vedi renderCambio ═══ */
+#rk-col{position:relative;}
+#rk-col.cb-on > #rank, #rk-col.cb-on > #corsa, #rk-col.cb-on > .rk-top{display:none !important;}
+#cb{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;font-family:var(--font);}
+#cb.sotto{position:static;display:flex;align-items:stretch;gap:8px;width:100%;min-width:0;}
+#cb.sotto .cb-t{position:static;flex:none;width:86px;align-self:center;line-height:1.5;}
+#cb.sotto .cb-r{position:static;transform:none;flex:1 1 0;min-width:0;height:auto;}
+#cb .cb-t{position:absolute;left:14px;right:12px;top:22px;font-size:9.5px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--gold-txt, #d4a84a);}
+#cb .cb-z{position:absolute;left:0;right:0;box-sizing:border-box;border-top:1px solid rgba(180,195,210,0.09);}
+#cb .cb-z.ult{border-bottom:1px solid rgba(180,195,210,0.09);}
+#cb .cb-z b{position:absolute;right:9px;top:5px;font-size:11px;font-weight:400;color:rgba(190,204,218,0.30);}
+#cb .cb-asse{position:absolute;left:21px;width:1px;background:rgba(180,195,210,0.20);}
+#cb .cb-tacca{position:absolute;left:17px;width:9px;height:1px;background:rgba(180,195,210,0.30);}
+#cb .cb-p{position:absolute;left:17px;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--fc);box-shadow:0 0 0 2px #0d0c0a;}
+#cb .cb-l{position:absolute;left:26px;color:var(--fc);opacity:.45;overflow:visible;}
+#cb .cb-r{position:absolute;left:48px;right:20px;box-sizing:border-box;transform:translateY(-50%);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-auto-rows:min-content;align-content:center;column-gap:8px;row-gap:1px;padding:4px 9px 4px 10px;border-left:2px solid var(--fc);background:rgba(255,255,255,0.02);pointer-events:auto;}
+#cb .cb-r .f{font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--fc);white-space:nowrap;}
+#cb .cb-r .m{grid-row:span 2;align-self:center;font-size:21px;font-weight:300;color:var(--fc);line-height:1;}
+#cb .cb-r .n{font-size:13px;color:rgba(232,238,244,0.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#cb .cb-r .s{grid-column:1 / -1;display:flex;gap:5px;font-size:9.5px;color:rgba(190,204,218,0.45);letter-spacing:0;height:11px;overflow:hidden;}
+#cb .cb-r .s u{text-decoration:none;} #cb .cb-r .s u.o{color:var(--fc);}
+#cb .cb-r.va{background:color-mix(in srgb, var(--fc) 9%, #12110d);border:1px solid color-mix(in srgb, var(--fc) 60%, transparent);border-left-width:3px;}
+#cb .cb-r em{grid-column:1 / -1;font-style:normal;font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold-txt, #d4a84a);margin-bottom:2px;white-space:nowrap;}
+#cb .cb-v{position:absolute;left:44px;color:rgba(190,204,218,0.4);}
+#rk-col.cb-on > .v-act{position:absolute;left:14px;right:12px;top:44px;z-index:2;}
+.rconf.aspetta{opacity:.55;border-style:dashed !important;box-shadow:none !important;cursor:default !important;}
+.rconf.aspetta::after{display:none !important;}
 </style>
 </head>
 <body>
@@ -1972,6 +2000,7 @@ function renderSide(){
   var r2 = document.querySelector('.round[data-r="1"]'); if(r2) r2.classList.toggle('skipped', !!S.skip2);
   /* round: vuoto / in preparazione (tratteggiato) / pieno da confermare / confermato */
   var inPrep = false;
+  if(S.conf && S.conf[1] && !primoFatto()){ S.conf[1] = null; save(); }   /* toccato il Round 1 dopo: il Round 2 torna da confermare */
   [0, 1].forEach(function(r){
     var el = document.querySelector('.round[data-r="' + r + '"]'), bt = el.querySelector('.rconf');
     var qualcosa = S.today[r].some(function(x){ return x != null; }), pieno = S.today[r].every(function(x){ return x != null; });
@@ -1979,15 +2008,83 @@ function renderSide(){
     el.classList.toggle('prep', qualcosa && !ok && !salta); el.classList.toggle('fatto', ok);
     bt.classList.toggle('si', pieno && !salta); bt.classList.toggle('ok', ok);
     var chi = S.sess ? ' · ' + S.sess.pt : '';   /* chi è il PT si vede sempre sul tasto, e toccandolo dopo la conferma si può cambiare */
-    bt.textContent = (ok ? '✓ fatto' : 'Conferma') + chi; bt.disabled = false;
-    bt.title = ok ? 'Round confermato' + (S.sess ? ' da ' + S.sess.pt + '. Clic per cambiare PT' : '') : 'Conferma il round';
+    var aspetta = r === 1 && !ok && !primoFatto();   /* il Round 2 aspetta il Round 1 */
+    bt.classList.toggle('aspetta', aspetta);
+    bt.textContent = (ok ? '✓ fatto' : aspetta ? 'Prima il Round 1' : 'Conferma') + (aspetta ? '' : chi); bt.disabled = false;
+    bt.title = ok ? 'Round confermato' + (S.sess ? ' da ' + S.sess.pt + '. Clic per cambiare PT' : '') : aspetta ? 'Il Round 2 si conferma dopo il Round 1' : 'Conferma il round';
     if(qualcosa && !ok && !salta) inPrep = true;
   });
   $('rk-col').classList.toggle('prep', inPrep);
+  renderCambio(st);
   if($('sim-date')) $('sim-date').textContent = formatDate(S.simDate);
   syncGhostBtns();
   var sk = $('skip2'); if(sk){ sk.classList.toggle('on', !!S.skip2); sk.setAttribute('aria-pressed', S.skip2 ? 'true' : 'false'); }
 }
+/* ═══ LA ZONA DEL CAMBIO, ALLINEATA AI CINQUE POSTI (4/12) ═══
+   A sinistra ogni round ha cinque posti, dall'1 (il più corto) al 5 (il più lungo). A destra la colonna riprende le stesse altezze:
+   cinque fasce, una per posto, sulle stesse righe. Ogni famiglia sta all'altezza del suo POSTO MEDIO: chi viene messo quasi sempre
+   per primo sta in alto, vicino all'1; chi viene messo quasi sempre per ultimo sta in basso, vicino al 5.
+   AL CAMBIO VANNO IN DUE, per motivi opposti: quella più in alto (usata di meno) e quella più in basso (usata di più).
+   Quelle in mezzo restano. Sull'asse a sinistra un punto segna il posto medio esatto; la riga della famiglia gli sta accanto
+   (se due famiglie sono vicine le righe si scostano quel tanto che serve a non coprirsi, i punti no).
+   Per ora è il disegno: alla chiusura del ciclo il cambio vero lo fa ancora solo la famiglia in alto, finché le regole non sono riviste. */
+function renderCambio(st){
+  var col = $('rk-col'); if(!col) return;
+  var cb = $('cb'); if(!cb){ cb = document.createElement('div'); cb.id = 'cb'; col.appendChild(cb); }
+  col.classList.add('cb-on');
+  var cr = col.getBoundingClientRect();
+  var slot = [].slice.call(document.querySelectorAll('.round[data-r="0"] .slot')).map(function(e){ var r = e.getBoundingClientRect(); return {t:r.top - cr.top, h:r.height, l:r.left}; });
+  /* le fasce seguono i posti solo se la colonna sta di fianco ai round; se è finita sotto (finestra stretta) prende le stesse proporzioni da sé */
+  var fianco = slot.length === 5 && cr.height > 300 && slot[0].l < cr.left && slot[0].t >= 0 && slot[4].t + slot[4].h <= cr.height + 4;
+  if(!fianco){ var y0 = 64, tot = 0; slot = HB.map(function(v){ var o = {t:y0 + tot, h:v * 34}; tot += v * 34 + 4; return o; }); }
+  cb.classList.toggle('sotto', !fianco); cb.style.height = fianco ? '' : (slot[4].t + slot[4].h + 16) + 'px';
+  var centro = slot.map(function(z){ return z.t + z.h / 2; });
+  function yDi(p){ p = Math.max(1, Math.min(5, p)); var i = Math.min(3, Math.floor(p) - 1), f = p - (i + 1); return centro[i] + (centro[i + 1] - centro[i]) * f; }
+  var con = st.filter(function(x){ return x.avg != null; });
+  var su = con.filter(function(x){ return primaDi(x, con[0]) === 0; }), ultimo = con[con.length - 1];
+  var giu = con.length > 1 ? con.filter(function(x){ return primaDi(x, ultimo) === 0 && su.indexOf(x) === -1; }) : [];
+  var ALTA = 50, ALTA_C = 64;
+  var righe = con.map(function(x){ var va = su.indexOf(x) !== -1 ? 'su' : giu.indexOf(x) !== -1 ? 'giu' : ''; return {x:x, va:va, vero:yDi(x.avg), y:yDi(x.avg), h:va ? ALTA_C : ALTA}; });
+  /* niente righe una sopra l'altra: si scostano verso il basso, e se sforano il fondo risalgono */
+  for(var i = 1; i < righe.length; i++){ var min = righe[i - 1].y + (righe[i - 1].h + righe[i].h) / 2 + 4; if(righe[i].y < min) righe[i].y = min; }
+  var fondo = slot[4].t + slot[4].h - 2;
+  for(var j = righe.length - 1; j >= 0; j--){ var max = (j === righe.length - 1 ? fondo : righe[j + 1].y - righe[j + 1].h / 2 - 4) - righe[j].h / 2; if(righe[j].y > max) righe[j].y = max; }
+  var cima = slot[0].t + 2;
+  for(var k = 0; k < righe.length; k++){ var mn = (k === 0 ? cima : righe[k - 1].y + righe[k - 1].h / 2 + 4) + righe[k].h / 2; if(righe[k].y < mn) righe[k].y = mn; }
+  var h = '<div class="cb-t">' + esc(changeText()) + '</div>';
+  if(!fianco){
+    /* colonna finita sotto i round (finestra stretta): non c'è niente a cui allinearsi. Le famiglie in fila, dal posto più basso al più alto. */
+    cb.style.height = '';
+    cb.innerHTML = h + righe.map(function(r){ var f = FAM[r.x.fam];
+      return '<div class="cb-r' + (r.va ? ' va ' + r.va : '') + '" data-fam="' + r.x.fam + '" style="--fc:' + f.txt + '">'
+        + (r.va ? '<em>cambio · ' + (r.va === 'su' ? 'usato di meno' : 'usato di più') + '</em>' : '<em>&nbsp;</em>')
+        + '<span class="f">' + esc(f.short) + '</span><span class="m">' + fmMedia(r.x.avg) + '</span><span class="n">' + esc(r.x.id != null ? DB[r.x.id].nome : '—') + '</span></div>'; }).join('');
+    return;
+  }
+  slot.forEach(function(z, i){ h += '<div class="cb-z' + (i === 4 ? ' ult' : '') + '" style="top:' + z.t.toFixed(1) + 'px;height:' + z.h.toFixed(1) + 'px"><b>' + (i + 1) + '</b></div>'; });
+  h += '<div class="cb-asse" style="top:' + centro[0].toFixed(1) + 'px;height:' + (centro[4] - centro[0]).toFixed(1) + 'px"></div>';
+  centro.forEach(function(c){ h += '<i class="cb-tacca" style="top:' + c.toFixed(1) + 'px"></i>'; });
+  righe.forEach(function(r){
+    var f = FAM[r.x.fam], veri = r.x.ps.filter(function(q){ return !q.stima; });
+    var pari = righe.filter(function(o, oi){ return oi < righe.indexOf(r) && Math.abs(o.vero - r.vero) < 6; }).length;   /* due famiglie sullo stesso posto medio: i punti si affiancano */
+    h += '<i class="cb-p" style="top:' + r.vero.toFixed(1) + 'px;margin-left:' + (pari * -7) + 'px;--fc:' + f.txt + '"></i>'
+      + '<svg class="cb-l" style="--fc:' + f.txt + '" width="22" height="2" aria-hidden="true"></svg>'
+      + '<div class="cb-r' + (r.va ? ' va ' + r.va : '') + '" data-fam="' + r.x.fam + '" style="top:' + r.y.toFixed(1) + 'px;height:' + r.h + 'px;--fc:' + f.txt + '">'
+      + (r.va ? '<em>cambio · ' + (r.va === 'su' ? 'usato di meno' : 'usato di più') + '</em>' : '')
+      + '<span class="f">' + esc(f.short) + '</span><span class="m">' + fmMedia(r.x.avg) + '</span>'
+      + '<span class="n">' + esc(r.x.id != null ? DB[r.x.id].nome : '—') + '</span>'
+      + '<span class="s">' + veri.map(function(q){ return '<u' + (q.today ? ' class="o"' : '') + '>' + q.p + '</u>'; }).join('') + '</span></div>';
+  });
+  if(!con.length) h += '<div class="cb-v" style="top:' + centro[2].toFixed(1) + 'px">—</div>';
+  cb.innerHTML = h;
+  /* il trattino che lega il punto (posto medio vero) alla riga, quando la riga si è dovuta scostare */
+  var pp = cb.querySelectorAll('.cb-p'), ll = cb.querySelectorAll('.cb-l');
+  righe.forEach(function(r, i){
+    var dy = r.y - r.vero, L = ll[i]; L.style.top = Math.min(r.vero, r.y) + 'px'; L.setAttribute('height', Math.max(2, Math.abs(dy)));
+    L.innerHTML = '<path d="M0 ' + (dy >= 0 ? 0 : -dy) + ' L22 ' + (dy >= 0 ? dy : 0) + '" stroke="currentColor" stroke-width="1" fill="none"/>';
+  });
+}
+window.addEventListener('resize', function(){ try{ renderCambio(standings()); }catch(e){} });
 function canRegister(){
   var full = function(r){ return S.today[r].every(function(x){ return x != null; }); };
   if(!full(0)) return {ok:false, why:'Round 1 incompleto'};
@@ -2778,8 +2875,11 @@ document.addEventListener('click', function(e){
   }
   if($('pt-pop') && !e.target.closest('#pt-pop') && !e.target.closest('.rconf')) ptChiudi();
 });
+/* IL SECONDO ROUND NON SI PUÒ DIRE FATTO SE NON È FATTO IL PRIMO (4/12): chi arriva in ritardo e ne fa uno solo fa il primo, non il secondo. */
+function primoFatto(){ return !!(S.conf && S.conf[0]) && S.today[0].every(function(x){ return x != null; }); }
 function confermaRound(r){
   if(!S.today[r].every(function(x){ return x != null; })) return;
+  if(r === 1 && !primoFatto()){ toast('Prima va confermato il Round 1'); return; }
   if(!S.sess){ ptChiedi(r); return; }
   if(!S.conf) S.conf = [null, null];
   S.conf[r] = S.today[r].join(','); save(); renderAll(); toast('Round ' + (r + 1) + ' confermato');

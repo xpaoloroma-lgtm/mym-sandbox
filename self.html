@@ -1123,22 +1123,27 @@ body.dragging .rconf{pointer-events:none!important;opacity:.15;}
 #rk-col.cb-on > #rank, #rk-col.cb-on > #corsa, #rk-col.cb-on > .rk-top{display:none !important;}
 #cb{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;font-family:var(--font);}
 #cb .cb-t{position:absolute;left:14px;right:12px;top:22px;font-size:9.5px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--gold-txt, #d4a84a);}
-#cb .cb-asse{position:absolute;left:21px;width:1px;background:rgba(180,195,210,0.22);}
-/* le due zone del cambio: fondo appena acceso, riga tratteggiata sul confine, la scritta attaccata al bordo esterno */
-#cb .cb-zona{position:absolute;left:0;right:0;box-sizing:border-box;background:rgba(212,168,74,0.055);}
-#cb .cb-zona.su{border-bottom:1px dashed rgba(212,168,74,0.75);}
-#cb .cb-zona.giu{border-top:1px dashed rgba(212,168,74,0.75);}
-#cb .cb-zona em{position:absolute;left:36px;right:8px;font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold-txt, #d4a84a);white-space:nowrap;}
+#cb .cb-asse{position:absolute;left:23px;width:2px;margin-left:-1px;border-radius:1px;background:linear-gradient(to bottom, rgba(212,168,74,0.85), rgba(180,195,210,0.28) 17%, rgba(180,195,210,0.28) 83%, rgba(212,168,74,0.85));}
+#cb .cb-capo{position:absolute;left:23px;width:9px;height:2px;margin:-1px 0 0 -4.5px;border-radius:1px;background:rgba(212,168,74,0.9);}
+/* le due zone del cambio: una luce dorata che parte dal bordo e si spegne verso la soglia */
+#cb .cb-zona{position:absolute;left:0;right:0;box-sizing:border-box;}
+#cb .cb-zona.su{background:linear-gradient(to bottom, rgba(212,168,74,0.16), rgba(212,168,74,0.035));border-bottom:1px dashed rgba(212,168,74,0.7);}
+#cb .cb-zona.giu{background:linear-gradient(to top, rgba(212,168,74,0.16), rgba(212,168,74,0.035));border-top:1px dashed rgba(212,168,74,0.7);}
+#cb .cb-zona em{position:absolute;left:40px;right:8px;font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#f0d28c;white-space:nowrap;text-shadow:0 0 10px rgba(212,168,74,0.45);}
 #cb .cb-zona.su em{top:6px;} #cb .cb-zona.giu em{bottom:6px;}
-#cb .cb-p{position:absolute;left:17px;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--fc);box-shadow:0 0 0 2px #0d0c0a;z-index:2;}
-#cb .cb-p.va{box-shadow:0 0 0 2px #0d0c0a, 0 0 0 3px var(--fc);}
-#cb .cb-l{position:absolute;left:26px;color:var(--fc);opacity:.45;overflow:visible;z-index:1;}
-#cb .cb-r{position:absolute;left:46px;right:16px;box-sizing:border-box;transform:translateY(-50%);display:flex;flex-direction:column;justify-content:center;gap:1px;padding:4px 9px 4px 10px;border-left:2px solid var(--fc);background:rgba(255,255,255,0.02);pointer-events:auto;z-index:2;}
+#cb .cb-sog{position:absolute;left:23px;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;transform:rotate(45deg);background:#0d0c0a;border:1px solid rgba(212,168,74,0.9);}
+/* il pallino: pieno, con un alone del suo colore; oltre la soglia prende un anello */
+#cb .cb-p{position:absolute;left:23px;width:11px;height:11px;margin-top:-5.5px;transform:translateX(-5.5px);border-radius:50%;z-index:3;
+  background:radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--fc) 55%, #fff), var(--fc) 62%);box-shadow:0 0 0 2px #0d0c0a, 0 0 9px color-mix(in srgb, var(--fc) 70%, transparent);}
+#cb .cb-p.va{box-shadow:0 0 0 2px #0d0c0a, 0 0 0 3.5px var(--fc), 0 0 14px 2px color-mix(in srgb, var(--fc) 75%, transparent);}
+#cb .cb-l{position:absolute;left:23px;color:var(--fc);opacity:.6;overflow:visible;z-index:1;}
+#cb .cb-r{position:absolute;left:47px;right:14px;box-sizing:border-box;transform:translateY(-50%);display:flex;flex-direction:column;justify-content:center;gap:1px;padding:4px 9px 4px 11px;border-radius:0 3px 3px 0;
+  border-left:2px solid var(--fc);background:linear-gradient(to right, color-mix(in srgb, var(--fc) 9%, transparent), rgba(255,255,255,0.015) 70%);pointer-events:auto;z-index:2;}
 #cb .cb-r .f{font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--fc);white-space:nowrap;}
 #cb .cb-r .n{font-size:13.5px;color:rgba(232,238,244,0.94);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #cb .cb-r .s{display:flex;gap:5px;font-size:10px;color:rgba(190,204,218,0.45);height:12px;overflow:hidden;}
 #cb .cb-r .s u{text-decoration:none;} #cb .cb-r .s u.o{color:var(--fc);font-weight:700;}
-#cb .cb-r.va{background:color-mix(in srgb, var(--fc) 10%, #12110d);border:1px solid color-mix(in srgb, var(--fc) 60%, transparent);border-left-width:3px;}
+#cb .cb-r.va{background:linear-gradient(to right, color-mix(in srgb, var(--fc) 22%, #12110d), color-mix(in srgb, var(--fc) 7%, #12110d));border:1px solid color-mix(in srgb, var(--fc) 65%, transparent);border-left-width:3px;box-shadow:0 0 14px color-mix(in srgb, var(--fc) 22%, transparent);}
 #cb .cb-v{position:absolute;left:46px;color:rgba(190,204,218,0.4);}
 /* finestra stretta: striscia sotto i round */
 #cb.sotto{position:static;display:flex;align-items:stretch;gap:8px;width:100%;min-width:0;}
@@ -1391,12 +1396,12 @@ function seed(){
   var rounds = [
     R('2026-10-13',[18,49,54,25,2]), R('2026-10-13',[54,18,49,2,25]),
     R('2026-10-16',[18,54,49,25,2]), R('2026-10-16',[49,18,54,2,25]),
-    R('2026-10-20',[18,49,25,54,2]), R('2026-10-20',[25,18,49,54,2]),
+    R('2026-10-20',[18,49,25,54,2]), R('2026-10-20',[25,18,49,2,54]),
     R('2026-10-23',[18,54,25,49,2]), R('2026-10-23',[54,18,25,2,49]),
-    R('2026-10-27',[18,25,54,49,2]), R('2026-10-27',[49,18,54,25,2]),
+    R('2026-10-27',[18,25,54,49,2]), R('2026-10-27',[49,18,54,2,25]),
     R('2026-11-03',[49,54,21,25,1]), R('2026-11-03',[21,49,54,1,25]),
-    R('2026-11-07',[49,21,54,25,2]), R('2026-11-07',[25,54,49,21,2]),
-    R('2026-11-12',[49,54,25,21,2]), R('2026-11-12',[21,25,54,49,2])
+    R('2026-11-07',[49,21,54,25,2]), R('2026-11-07',[25,54,49,2,21]),
+    R('2026-11-12',[49,54,25,21,2]), R('2026-11-12',[21,25,54,2,49])
   ];
   var sessions = [];
   rounds.forEach(function(r, i){ var l = sessions[sessions.length - 1]; if(l && l.date === r.date) l.n++; else sessions.push({date:r.date, pt:'Paolo', at:i, n:1}); });
@@ -1546,8 +1551,8 @@ function renderBlocks(r, anim){
     var inner = (i ? '<div class="sep"></div>' : '');
     if(id == null){
       var hint = 'trascina qui';
-      if(i === 0){
-        var no = forbiddenFams(r, shown()).filter(function(x, k, arr){ return x != null && arr.indexOf(x) === k && famIdx(order, x) === -1; });
+      if(i === 0 || i === 4){
+        var no = forbiddenAt(r, shown(), i).filter(function(x, k, arr){ return x != null && arr.indexOf(x) === k && famIdx(order, x) === -1; });
         if(no.length) hint += '<span class="nofirst">non ' + no.map(function(x){ return FAM[x].short; }).join(', ') + '</span>';
       }
       inner += '<div class="estrip"></div><div class="empty"></div><div class="erow"><span class="pnum">' + p + '</span><span class="hint">' + hint + '</span></div>';
@@ -1897,7 +1902,7 @@ function reachability(){
   fatti.forEach(function(o){ keys.forEach(function(k){ var p = famIdx(o, k); if(p !== -1) SP[k] += (p + 1); }); });
   var done = fatti.length, m = CICLO - done, W = [];
   for(var j = 1; j <= m; j++) W.push(1);
-  var prev0 = fatti.length ? famOf(fatti[fatti.length - 1][0]) : lastFirstFam(), budget = {n:400000}, can = {};
+  var prev0 = fatti.length ? famOf(fatti[fatti.length - 1][0]) : null, budget = {n:400000}, can = {};
   keys.forEach(function(F){ can[F] = m === 0 ? null : canWin(F, keys.filter(function(k){ return k !== F; }), SP, W, prev0, budget); });
   if(m === 0){   /* ciclo finito: dentro solo chi è in cima (o pari) */
     var fin = standings();   /* ciclo finito: dentro solo chi è in cima, spareggio compreso */
@@ -2028,11 +2033,13 @@ function renderSide(){
    Una linea verticale che prende tutta l'altezza della colonna. In alto il posto 1, in basso il posto 5: come a sinistra,
    dove l'1 sta sopra (usato di meno) e il 5 sotto (usato di più). Ogni famiglia è un pallino sulla linea, all'altezza del suo posto medio,
    con di fianco la sua riga: famiglia, esercizio, e i posti presi round per round (grigi quelli delle volte passate, colorati quelli di oggi).
-   AGLI ESTREMI DUE ZONE PICCOLE, chiuse da una riga tratteggiata: in cima "cambio · usato di meno", in fondo "cambio · usato di più".
-   Dentro ci sta una famiglia sola: quella più in alto e quella più in basso. Tutto il resto, cioè quasi tutta la colonna, è la zona di mezzo:
-   lì le famiglie stanno in proporzione al loro posto medio, e chi è vicino a una riga tratteggiata è vicino a quel cambio.
-   Se in cima (o in fondo) due famiglie sono pari, su quel lato non è segnato nessuno e la zona non si disegna.
+   AGLI ESTREMI DUE ZONE, chiuse da una riga tratteggiata: in cima "cambio · usato di meno", in fondo "cambio · usato di più".
+   DECIDE IL PALLINO: se il pallino passa la riga tratteggiata, quella famiglia va al cambio. Il riquadro di fianco è solo il suo cartellino,
+   e può anche restare fuori dalla zona se non c'è posto. La linea va dal posto 1 (in cima) al posto 5 (in fondo), in proporzione.
    Per ora è il disegno: alla chiusura del ciclo il cambio vero lo fa ancora solo la famiglia in alto. */
+/* Le due soglie del cambio, in posto medio (da 1 a 5). SONO UNA SCELTA, non una misura: 1,7 e 4,3 lasciano agli estremi
+   circa un sesto della linea per parte. Si cambiano qui, e le righe tratteggiate si spostano da sole. */
+var SOGLIA_SU = 1.7, SOGLIA_GIU = 4.3;
 function renderCambio(st){
   var col = $('rk-col'); if(!col) return;
   var cb = $('cb'); if(!cb){ cb = document.createElement('div'); cb.id = 'cb'; col.appendChild(cb); }
@@ -2040,12 +2047,9 @@ function renderCambio(st){
   var cr = col.getBoundingClientRect(), fianco = cr.height > 380 && cr.width < 420;   /* colonna di fianco ai round, non la striscia sotto */
   cb.classList.toggle('sotto', !fianco);
   var con = st.filter(function(x){ return x.avg != null; });
-  /* IL CAMBIO È UN ESTREMO, NON LA NORMALITÀ: va al cambio una famiglia sola per lato, e solo se è davvero da sola in cima (o in fondo).
-     Se due sono pari non c'è un dato per sceglierne una: su quel lato, finché restano pari, non è segnato nessuno. */
-  var su = con.filter(function(x){ return primaDi(x, con[0]) === 0; }), ultimo = con[con.length - 1];
-  var giu = con.length > 1 ? con.filter(function(x){ return primaDi(x, ultimo) === 0 && su.indexOf(x) === -1; }) : [];
-  if(su.length !== 1 || con.length < 3) su = []; if(giu.length !== 1 || con.length < 3) giu = [];
-  function vaDi(x){ return su.indexOf(x) !== -1 ? 'su' : giu.indexOf(x) !== -1 ? 'giu' : ''; }
+  /* LA REGOLA: decide il pallino. Posto medio sotto SOGLIA_SU = cambio perché usato di meno; sopra SOGLIA_GIU = cambio perché usato di più.
+     Le due righe tratteggiate sono queste due soglie, disegnate sulla linea. Possono andare al cambio in nessuno, in uno o in più. */
+  function vaDi(x){ return x.avg < SOGLIA_SU ? 'su' : x.avg > SOGLIA_GIU ? 'giu' : ''; }
   function posti(x){ return x.ps.filter(function(q){ return !q.stima; }).map(function(q){ return '<u' + (q.today ? ' class="o"' : '') + '>' + q.p + '</u>'; }).join(''); }
   function riga(x, stile){ var f = FAM[x.fam], va = vaDi(x);
     return '<div class="cb-r' + (va ? ' va ' + va : '') + '" data-fam="' + x.fam + '" style="' + stile + '--fc:' + f.txt + '">'
@@ -2056,31 +2060,29 @@ function renderCambio(st){
     cb.innerHTML = testa + con.map(function(x){ var va = vaDi(x); return '<div class="cb-c">' + '<em>' + (va ? 'cambio · ' + (va === 'su' ? 'usato di meno' : 'usato di più') : '&nbsp;') + '</em>' + riga(x, '') + '</div>'; }).join('');
     return;
   }
-  var ALTA = 52, STACCO = 5, ETI = 22;                       /* altezza di una riga, spazio tra due righe, spazio per la scritta della zona */
-  var cima = 64, fondo = cr.height - 18, passo = ALTA + STACCO;
-  /* LE DUE ZONE DEL CAMBIO SONO PICCOLE E FISSE, AGLI ESTREMI: giusto il posto per una famiglia. Tutto il resto della colonna è la zona di mezzo,
-     dove le famiglie stanno in proporzione al loro posto medio: chi è vicino alla riga tratteggiata è vicino al cambio. */
-  var ZONA = ETI + ALTA + 2 * STACCO + 6;
-  var L1 = su.length ? cima + ZONA : null, L2 = giu.length ? fondo - ZONA : null;
-  var mDa = (L1 != null ? L1 : cima) + ALTA / 2 + STACCO + 4, mA = (L2 != null ? L2 : fondo) - ALTA / 2 - STACCO - 4;
-  var lo = con.length ? con[0].avg : 1, hi = con.length ? con[con.length - 1].avg : 5;
-  function yDi(p){ return hi - lo < 1e-9 ? (mDa + mA) / 2 : mDa + (p - lo) / (hi - lo) * (mA - mDa); }
-  var R = con.map(function(x){ var va = vaDi(x), y = va === 'su' ? cima + ETI + STACCO + ALTA / 2 : va === 'giu' ? fondo - ETI - STACCO - ALTA / 2 : yDi(x.avg); return {x:x, va:va, vero:y, y:y}; });
-  /* le righe di mezzo stanno accanto al loro pallino, senza coprirsi e senza uscire dalla zona */
+  var ALTA = 52, STACCO = 5, ETI = 20;                       /* altezza di una riga, spazio tra due righe, spazio per la scritta della zona */
+  var cima = 62, fondo = cr.height - 16, passo = ALTA + STACCO;
+  function yDi(p){ return cima + (Math.max(1, Math.min(5, p)) - 1) / 4 * (fondo - cima); }
+  var L1 = yDi(SOGLIA_SU), L2 = yDi(SOGLIA_GIU);
+  var R = con.map(function(x){ return {x:x, va:vaDi(x), vero:yDi(x.avg), y:yDi(x.avg)}; });
+  /* il riquadro è il cartellino del pallino: gli sta accanto, ma può scostarsi per non coprire gli altri (anche fuori dalla sua zona). Il posto vero è il pallino. */
   (function(gr, da, a){
     if(!gr.length) return;
     for(var i = 1; i < gr.length; i++) if(gr[i].y < gr[i - 1].y + passo) gr[i].y = gr[i - 1].y + passo;
-    for(var j = gr.length - 1; j >= 0; j--){ var mx = (j === gr.length - 1 ? a - STACCO : gr[j + 1].y - ALTA / 2 - STACCO) - ALTA / 2; if(gr[j].y > mx) gr[j].y = mx; }
-    for(var k = 0; k < gr.length; k++){ var mn = (k === 0 ? da + STACCO : gr[k - 1].y + ALTA / 2 + STACCO) + ALTA / 2; if(gr[k].y < mn) gr[k].y = mn; }
-  })(R.filter(function(r){ return !r.va; }), L1 != null ? L1 : cima, L2 != null ? L2 : fondo);
-  var h = testa + '<div class="cb-asse" style="top:' + cima + 'px;height:' + (fondo - cima) + 'px"></div>';
-  if(L1 != null) h += '<div class="cb-zona su" style="top:' + cima + 'px;height:' + (L1 - cima).toFixed(1) + 'px"><em>cambio · usato di meno</em></div>';
-  if(L2 != null) h += '<div class="cb-zona giu" style="top:' + L2.toFixed(1) + 'px;height:' + (fondo - L2).toFixed(1) + 'px"><em>cambio · usato di più</em></div>';
+    for(var j = gr.length - 1; j >= 0; j--){ var mx = (j === gr.length - 1 ? a : gr[j + 1].y - ALTA / 2 - STACCO) - ALTA / 2; if(gr[j].y > mx) gr[j].y = mx; }
+    for(var k = 0; k < gr.length; k++){ var mn = (k === 0 ? da : gr[k - 1].y + ALTA / 2 + STACCO) + ALTA / 2; if(gr[k].y < mn) gr[k].y = mn; }
+  })(R, cima + ETI, fondo - ETI);
+  var h = testa
+    + '<div class="cb-zona su" style="top:' + cima + 'px;height:' + (L1 - cima).toFixed(1) + 'px"><em>cambio · usato di meno</em></div>'
+    + '<div class="cb-zona giu" style="top:' + L2.toFixed(1) + 'px;height:' + (fondo - L2).toFixed(1) + 'px"><em>cambio · usato di più</em></div>'
+    + '<div class="cb-asse" style="top:' + cima + 'px;height:' + (fondo - cima) + 'px"></div>'
+    + '<i class="cb-capo" style="top:' + cima + 'px"></i><i class="cb-capo" style="top:' + fondo + 'px"></i>'
+    + '<i class="cb-sog" style="top:' + L1.toFixed(1) + 'px"></i><i class="cb-sog" style="top:' + L2.toFixed(1) + 'px"></i>';
   R.forEach(function(r, i){
-    var f = FAM[r.x.fam], pari = R.filter(function(o, oi){ return oi < i && Math.abs(o.vero - r.vero) < 6; }).length;   /* stesso posto medio: i pallini si affiancano */
-    var dy = r.y - r.vero;
-    h += '<i class="cb-p' + (r.va ? ' va' : '') + '" style="top:' + r.vero.toFixed(1) + 'px;margin-left:' + (pari * -7) + 'px;--fc:' + f.txt + '"></i>'
-      + '<svg class="cb-l" style="top:' + Math.min(r.vero, r.y).toFixed(1) + 'px;--fc:' + f.txt + '" width="20" height="' + Math.max(2, Math.abs(dy)).toFixed(1) + '" aria-hidden="true"><path d="M0 ' + (dy >= 0 ? 0 : -dy).toFixed(1) + ' L20 ' + (dy >= 0 ? dy : 0).toFixed(1) + '" stroke="currentColor" stroke-width="1" fill="none"/></svg>'
+    var f = FAM[r.x.fam], pari = R.filter(function(o, oi){ return oi < i && Math.abs(o.vero - r.vero) < 7; }).length;   /* stesso posto medio: i pallini si affiancano */
+    var dy = r.y - r.vero, a0 = dy >= 0 ? 0 : -dy, b0 = dy >= 0 ? dy : 0, x0 = pari * 9;
+    h += '<i class="cb-p' + (r.va ? ' va' : '') + '" style="top:' + r.vero.toFixed(1) + 'px;margin-left:' + x0 + 'px;--fc:' + f.txt + '"></i>'
+      + '<svg class="cb-l" style="top:' + Math.min(r.vero, r.y).toFixed(1) + 'px;--fc:' + f.txt + '" width="24" height="' + Math.max(2, Math.abs(dy)).toFixed(1) + '" aria-hidden="true"><path d="M' + (4 + x0) + ' ' + a0.toFixed(1) + ' C15 ' + a0.toFixed(1) + ' 13 ' + b0.toFixed(1) + ' 24 ' + b0.toFixed(1) + '" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>'
       + riga(r.x, 'top:' + r.y.toFixed(1) + 'px;height:' + ALTA + 'px;');
   });
   if(!con.length) h += '<div class="cb-v" style="top:' + ((cima + fondo) / 2) + 'px">—</div>';
@@ -2445,21 +2447,24 @@ var drag = null, suppressClick = false;
    La catena dei round è: … ultimo round dell'allenamento precedente → Round 1 di oggi → Round 2 di oggi.
    Chi ha aperto un round non può aprire il successivo. */
 function lastFirstFam(){ var n = S.rounds.length; return n ? famOf(S.rounds[n - 1].o[0]) : null; }
-function forbiddenFams(R, rounds){
-  return R === 0 ? [lastFirstFam(), S.skip2 ? null : famOf(rounds[1][0])] : [famOf(rounds[0][0])];
-}
+/* LA REGOLA DEI DUE ROUND (4/12). Nello stesso allenamento il Round 2 non può aprire con la famiglia che ha aperto il Round 1 (posto 1),
+   e non può chiudere con la famiglia che ha chiuso il Round 1 (posto 5). Vale nei due sensi, così chi prepara prima il Round 2 è trattato uguale.
+   NON c'è più nessun vincolo tra un allenamento e il successivo: il primo round di oggi è libero, qualunque cosa sia successa la volta prima. */
+var POSTI_REGOLA = [0, 4];
+function forbiddenAt(R, rounds, pos){ return S.skip2 ? [] : [famOf(rounds[1 - R][pos])]; }
+function forbiddenFams(R, rounds){ return forbiddenAt(R, rounds, 0); }
 function breaksRule(rounds){
-  for(var R = 0; R < 2; R++){
-    if(R === 1 && S.skip2) continue;
-    var f = famOf(rounds[R][0]);
-    if(f != null && forbiddenFams(R, rounds).indexOf(f) !== -1) return {r:R, id:rounds[R][0]};
+  if(S.skip2) return null;
+  for(var k = 0; k < POSTI_REGOLA.length; k++){
+    var pos = POSTI_REGOLA[k], a = famOf(rounds[0][pos]), b = famOf(rounds[1][pos]);
+    if(a != null && a === b) return {r:1, id:rounds[1][pos], pos:pos};
   }
   return null;
 }
 function checkRule(res){
   if(!res || !res.ok) return res;
   var b = breaksRule(res.rounds);
-  if(b && !breaksRule(S.today)) return {ok:false, why:'first', id:b.id};
+  if(b && !breaksRule(S.today)) return {ok:false, why:'first', id:b.id, pos:b.pos};
   return res;
 }
 function applyMove(src, tgt){
@@ -2561,7 +2566,7 @@ document.addEventListener('pointermove', function(e){
     preview = null;
     if(res && !res.ok){
       if(tgt && tgt.el) tgt.el.classList.add('bad'); g.classList.add('bad');
-      $('g-why').textContent = res.why === 'first' ? DB[res.id].nome + ' ha aperto il round prima: qui non può essere 1' : 'già in questo round';
+      $('g-why').textContent = res.why === 'first' ? (res.pos === 4 ? DB[res.id].nome + ' ha chiuso l\'altro round: qui non può essere 5' : DB[res.id].nome + ' ha aperto l\'altro round: qui non può essere 1') : 'già in questo round';
     }
   }
   renderLive();

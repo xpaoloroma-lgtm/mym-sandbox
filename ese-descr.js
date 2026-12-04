@@ -4,7 +4,11 @@
    Il riquadro resta aperto mentre il mouse ci va sopra: sparisce solo quando il mouse lascia sia il nome sia il riquadro.
    Una cosa sola per tutta la Sandbox (Open, Self, Load, Move): la descrizione è quella scritta nella pagina Esercizi,
    con le sue modifiche salvate. Se per quell'esercizio lì non c'è scritto niente, non esce niente.
-   Ogni pagina dice solo dove stanno i suoi nomi:  EseDescr.attacca('selettore dei nomi'). */
+   DOVE VALE: DAPPERTUTTO, DA SOLO. Non serve dire al sistema dove stanno i nomi: passando col mouse su una scritta,
+   se quella scritta è il nome di un esercizio che ha qualcosa da mostrare (descrizione, filmato o nota di esempio), il riquadro esce.
+   Vale quindi per le card, gli elenchi di scelta, lo storico, e per ogni pagina o riquadro aggiunto in futuro, senza toccare niente:
+   basta che la pagina carichi questo file. Restano fuori solo i campi dove si scrive, i menu a tendina e la testata.
+   (EseDescr.attacca('selettore') esiste ancora, per i posti dove il nome sta dentro un elemento con altro testo attorno.) */
 window.EseDescr = (function(){
   var MAPPA = null, VIDEO = {}, ESE = {}, inCorso = null, SEL = [], tip = null, timer = null, sopra = null, via = null, nomeAperto = '';
   /* NOTE DI ESEMPIO, SOLO CON I CLIENTI FINTI (demo). Inventate per poter vedere il riquadro che esce: non sono le descrizioni vere.
@@ -63,7 +67,47 @@ window.EseDescr = (function(){
     'Run':'corsa a ritmo costante, deve riuscire a dire una frase',
     'Walk':'camminata svelta, braccia che accompagnano',
     'Bike':'pedalata continua, resistenza che permette di parlare',
-    'Rower':'spinge di gambe, poi tira con le braccia; ritorno lento'
+    'Rower':'spinge di gambe, poi tira con le braccia; ritorno lento',
+    'Skill Climber': 'passo regolare, busto alto, senza appoggiarsi ai manici',
+    'Uphill Walk': 'camminata in salita a passo costante, respiro sotto controllo',
+    'Step (tempo)': 'sale e scende a ritmo fisso per tutta la durata',
+    'Step (slow)': 'salita lenta e controllata, tutto il piede sullo step',
+    'Burpees Step-Out': 'burpee senza salto: un piede alla volta indietro e avanti',
+    'Up & Down': 'va a terra e si rialza, a ritmo costante',
+    'Knee Plank to Touch': 'plank sulle ginocchia, tocca la spalla opposta senza ruotare il bacino',
+    'Cable Standing Low Row': 'in piedi, tira il cavo basso al fianco, scapole indietro',
+    'TRX Jack Knife': 'piedi nelle maniglie, porta le ginocchia al petto e torna in plank',
+    'Vertical Traction': 'tirata dall\'alto, gomiti verso i fianchi, busto fermo',
+    'Renegade Push Up': 'mani sui manubri: un piegamento, poi una tirata per lato',
+    'Sandbag Press': 'spinta della sandbag sopra la testa, addome tenuto',
+    'Sandbag V-Push': 'spinta della sandbag in avanti e in alto, gambe stabili',
+    'Ball Shot': 'lancio della palla contro il muro, riceve e riparte',
+    'Heavy Ball Shot': 'come il ball shot, con la palla pesante e ritmo più lento',
+    'Loaded Lunge': 'affondo con il carico, ginocchio dietro vicino a terra',
+    'Skill Power Walk': 'camminata spinta contro la resistenza, passi lunghi',
+    'Skierg': 'tirata delle maniglie dall\'alto al fianco, ritmo regolare',
+    'Landmine Twister': 'bilanciere a braccia tese, da un fianco all\'altro senza muovere il bacino',
+    'Fitball Rollout': 'avambracci sulla fitball, la allontana e la riporta tenendo l\'addome',
+    'Skill Back Walk': 'camminata all\'indietro, passi corti e controllati',
+    'Fitball Wall Squat': 'fitball tra schiena e muro, scende fino a 90 gradi',
+    'Sit Up': 'da sdraiato a seduto, piedi a terra, senza tirare il collo',
+    'Rack Squat': 'squat con il bilanciere dal rack, scende sotto controllo',
+    'Easy Up & Down': 'va a terra e si rialza con l\'appoggio, senza fretta',
+    'Prone SRT': 'da prono si rialza in piedi, sequenza sempre uguale',
+    'Sandbag Bent Over Row': 'busto inclinato, tira la sandbag all\'ombelico',
+    'Reaper': 'movimento continuo, ritmo costante per tutta la stazione',
+    'Spider Rack Push Up': 'piegamento al rack portando un ginocchio verso il gomito',
+    'Half/Half Push Up': 'mezza discesa, pausa, poi discesa completa e spinta',
+    '3 Impulse Squat': 'in basso fa tre piccoli rimbalzi, poi risale',
+    'Standing Bike': 'pedalata in piedi sui pedali, ritmo sostenuto',
+    'Skierg (Sprint)': 'tirate veloci e complete, tutto il tempo della stazione',
+    'BBJ': 'ritmo costante, atterraggio morbido',
+    'Rower Seat Plank': 'plank con i piedi sul sedile del vogatore, bacino fermo',
+    'Rower Seat Spider Plank': 'piedi sul sedile, porta un ginocchio alla volta verso il gomito',
+    'Rower Seat Body Saw': 'piedi sul sedile, scivola avanti e indietro tenendo il plank',
+    'Jack Knife Rower Seat': 'piedi sul sedile, porta le ginocchia al petto e torna in plank',
+    'Piledriver Squat': 'squat con il landmine tra le gambe, busto alto',
+    'Cable Lift': 'tira il cavo dal basso verso l\'alto in diagonale, bacino fermo'
   };
   function inDemo(){
     try{ if(window.MYM_DEMO) return true; }catch(e){}
@@ -112,7 +156,7 @@ window.EseDescr = (function(){
       st.textContent = '#ese-tip{position:fixed;z-index:20000;display:none;max-width:340px;min-width:150px;box-sizing:border-box;padding:10px 13px;background:#14120e;'
         + 'border:1px solid rgba(212,168,74,.55);border-radius:3px;box-shadow:0 8px 24px rgba(0,0,0,.6);'
         + 'font-family:inherit;font-size:14px;font-weight:400;line-height:1.45;letter-spacing:0;text-transform:none;text-shadow:none;color:rgba(240,235,222,.98);white-space:normal;text-align:left;cursor:default;}'
-        + '#ese-tip::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px;}#ese-tip.su::before{top:auto;bottom:-10px;}'     /* ponte: tra nome e riquadro il mouse non cade nel vuoto */
+        + '#ese-tip::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px;}#ese-tip.su::before{top:auto;bottom:-10px;}#ese-tip.lato::before{top:0;bottom:0;left:-14px;right:auto;width:14px;height:auto;}'     /* ponte: tra nome e riquadro il mouse non cade nel vuoto */
         + '#ese-tip .et-n{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(200,214,228,.6);}'
         + '#ese-tip i{display:block;margin-top:6px;font-style:normal;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(200,214,228,.5);}'
         + '#ese-tip .et-v{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;margin-top:10px;height:30px;padding:0 12px 0 10px;border:1px solid rgba(212,168,74,.6);border-radius:3px;'
@@ -134,10 +178,15 @@ window.EseDescr = (function(){
     tip.style.display = 'block';
     tip.style.maxWidth = Math.min(340, window.innerWidth - 16) + 'px';
     var r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
-    var x = Math.max(8, Math.min(r.left, window.innerWidth - t.width - 8));
-    var y = r.bottom + 8, su = false;
-    if(y + t.height > window.innerHeight - 8){ y = Math.max(8, r.top - t.height - 8); su = true; }   /* sotto non c'è posto: sopra */
-    tip.classList.toggle('su', su);
+    try{ var rg = document.createRange(); rg.selectNodeContents(el); var rr = rg.getBoundingClientRect(); if(rr.width > 0 && rr.height > 0) r = rr; }catch(e){}   /* misura la scritta, non la casella che la contiene */
+    var x, y, su = false, lato = false;
+    if(r.right + 12 + t.width <= window.innerWidth - 8){                       /* di fianco: non copre quello che sta sotto */
+      lato = true; x = r.right + 12; y = Math.max(8, Math.min(r.top - 4, window.innerHeight - t.height - 8));
+    } else {
+      x = Math.max(8, Math.min(r.left, window.innerWidth - t.width - 8)); y = r.bottom + 8;
+      if(y + t.height > window.innerHeight - 8){ y = Math.max(8, r.top - t.height - 8); su = true; }   /* sotto non c'è posto: sopra */
+    }
+    tip.classList.toggle('su', su); tip.classList.toggle('lato', lato);
     tip.style.left = Math.round(x) + 'px'; tip.style.top = Math.round(y) + 'px';
   }
   /* IL FILMATO, a tutto schermo sopra la pagina più esterna (così copre anche la testata e l'altra colonna di Open). */
@@ -166,10 +215,25 @@ window.EseDescr = (function(){
     W.addEventListener('keydown', tasto, true); if(W !== window) window.addEventListener('keydown', tasto, true);
     D.body.appendChild(o);
   }
+  var FUORI = 'input, textarea, select, option, [contenteditable], header, nav, #nv, #ese-tip, #ese-video';
+  function haQualcosa(k){ return !!(k && MAPPA && (MAPPA[k] || VIDEO[k] || ESE[k])); }
+  /* trova l'elemento che porta il nome di un esercizio: prima i posti dichiarati, poi qualunque scritta corta che sia un nome conosciuto */
+  function trova(t){
+    var el = SEL.length ? t.closest(SEL.join(',')) : null;
+    if(el) return el;
+    if(!MAPPA || t.closest(FUORI)) return null;
+    var n = t, giri = 0;
+    while(n && n.nodeType === 1 && giri < 3 && n !== document.body){
+      if((n.textContent || '').length > 70) break;
+      if(haQualcosa(norm(nomeDi(n)))) return n;
+      n = n.parentElement; giri++;
+    }
+    return null;
+  }
   document.addEventListener('mouseover', function(e){
-    if(!SEL.length || !e.target.closest) return;
+    if(!e.target.closest) return;
     if(tip && tip.contains(e.target)){ trattieni(); return; }
-    var el = e.target.closest(SEL.join(','));
+    var el = trova(e.target);
     if(el === sopra){ trattieni(); return; }
     if(!el){ if(sopra && tip && tip.style.display === 'block'){ if(!via) nascondiTra(); } else nascondi(); return; }
     nascondi();
@@ -190,5 +254,6 @@ window.EseDescr = (function(){
     if(tip && tip.style.display === 'block') nascondiTra(); else nascondi();
   });
   ['scroll', 'mousedown', 'keydown'].forEach(function(t){ window.addEventListener(t, function(e){ if(tip && e.target && e.target.nodeType === 1 && tip.contains(e.target)) return; nascondi(); }, true); });
+  carica();   /* i nomi si imparano subito, così il riconoscimento funziona dal primo passaggio del mouse */
   return { attacca:function(s){ if(SEL.indexOf(s) === -1) SEL.push(s); carica(); }, di:function(n){ return MAPPA ? (MAPPA[norm(n)] || ESE[norm(n)] || '') : ''; }, video:function(n){ return VIDEO[norm(n)] || ''; }, apriVideo:filmato, pronta:carica };
 })();

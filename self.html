@@ -2082,13 +2082,13 @@ function renderCambio(st){
   function yDi(p){ return cima + (Math.max(1, Math.min(5, p)) - 1) / 4 * (fondo - cima); }
   var L1 = yDi(SOGLIA_SU), L2 = yDi(SOGLIA_GIU);
   var R = con.map(function(x){ return {x:x, va:vaDi(x), vero:yDi(x.avg), y:yDi(x.avg)}; });
-  /* il riquadro è il cartellino del pallino: gli sta accanto, ma può scostarsi per non coprire gli altri (anche fuori dalla sua zona). Il posto vero è il pallino. */
+  /* il riquadro è il cartellino del pallino: gli sta accanto, ma si scosta per non coprire gli altri e non passa mai la riga del cambio. Il posto vero è il pallino. */
   (function(gr, da, a){
     if(!gr.length) return;
     for(var i = 1; i < gr.length; i++) if(gr[i].y < gr[i - 1].y + passo) gr[i].y = gr[i - 1].y + passo;
     for(var j = gr.length - 1; j >= 0; j--){ var mx = (j === gr.length - 1 ? a : gr[j + 1].y - ALTA / 2 - STACCO) - ALTA / 2; if(gr[j].y > mx) gr[j].y = mx; }
     for(var k = 0; k < gr.length; k++){ var mn = (k === 0 ? da : gr[k - 1].y + ALTA / 2 + STACCO) + ALTA / 2; if(gr[k].y < mn) gr[k].y = mn; }
-  })(R, cima + ETI, fondo - ETI);
+  })(R, L1 + 4, L2 - 4);   /* i cartellini restano SEMPRE tra le due righe tratteggiate: nella zona del cambio entra solo il pallino, legato al suo cartellino dalla curva */
   var h = testa
     + '<div class="cb-zona su" style="top:' + cima + 'px;height:' + (L1 - cima).toFixed(1) + 'px"><em>cambio · usato di meno</em></div>'
     + '<div class="cb-zona giu" style="top:' + L2.toFixed(1) + 'px;height:' + (fondo - L2).toFixed(1) + 'px"><em>cambio · usato di più</em></div>'

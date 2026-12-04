@@ -2028,10 +2028,10 @@ function renderSide(){
    Una linea verticale che prende tutta l'altezza della colonna. In alto il posto 1, in basso il posto 5: come a sinistra,
    dove l'1 sta sopra (usato di meno) e il 5 sotto (usato di più). Ogni famiglia è un pallino sulla linea, all'altezza del suo posto medio,
    con di fianco la sua riga: famiglia, esercizio, e i posti presi round per round (grigi quelli delle volte passate, colorati quelli di oggi).
-   DUE RIGHE TRATTEGGIATE tagliano la colonna: chi sta SOPRA la prima va al cambio perché è usato di meno, chi sta SOTTO la seconda
-   va al cambio perché è usato di più. In mezzo non cambia niente.
-   Le due righe NON sono a un'altezza fissa: oggi la regola è "cambia la famiglia più in alto e quella più in basso", quindi ogni riga
-   passa a metà strada tra quella famiglia e la sua vicina, e si sposta con loro. Una soglia fissa sarebbe un'altra regola (da decidere).
+   AGLI ESTREMI DUE ZONE PICCOLE, chiuse da una riga tratteggiata: in cima "cambio · usato di meno", in fondo "cambio · usato di più".
+   Dentro ci sta una famiglia sola: quella più in alto e quella più in basso. Tutto il resto, cioè quasi tutta la colonna, è la zona di mezzo:
+   lì le famiglie stanno in proporzione al loro posto medio, e chi è vicino a una riga tratteggiata è vicino a quel cambio.
+   Se in cima (o in fondo) due famiglie sono pari, su quel lato non è segnato nessuno e la zona non si disegna.
    Per ora è il disegno: alla chiusura del ciclo il cambio vero lo fa ancora solo la famiglia in alto. */
 function renderCambio(st){
   var col = $('rk-col'); if(!col) return;
@@ -2040,8 +2040,11 @@ function renderCambio(st){
   var cr = col.getBoundingClientRect(), fianco = cr.height > 380 && cr.width < 420;   /* colonna di fianco ai round, non la striscia sotto */
   cb.classList.toggle('sotto', !fianco);
   var con = st.filter(function(x){ return x.avg != null; });
+  /* IL CAMBIO È UN ESTREMO, NON LA NORMALITÀ: va al cambio una famiglia sola per lato, e solo se è davvero da sola in cima (o in fondo).
+     Se due sono pari non c'è un dato per sceglierne una: su quel lato, finché restano pari, non è segnato nessuno. */
   var su = con.filter(function(x){ return primaDi(x, con[0]) === 0; }), ultimo = con[con.length - 1];
   var giu = con.length > 1 ? con.filter(function(x){ return primaDi(x, ultimo) === 0 && su.indexOf(x) === -1; }) : [];
+  if(su.length !== 1 || con.length < 3) su = []; if(giu.length !== 1 || con.length < 3) giu = [];
   function vaDi(x){ return su.indexOf(x) !== -1 ? 'su' : giu.indexOf(x) !== -1 ? 'giu' : ''; }
   function posti(x){ return x.ps.filter(function(q){ return !q.stima; }).map(function(q){ return '<u' + (q.today ? ' class="o"' : '') + '>' + q.p + '</u>'; }).join(''); }
   function riga(x, stile){ var f = FAM[x.fam], va = vaDi(x);
@@ -2054,30 +2057,22 @@ function renderCambio(st){
     return;
   }
   var ALTA = 52, STACCO = 5, ETI = 22;                       /* altezza di una riga, spazio tra due righe, spazio per la scritta della zona */
-  var cima = 64, fondo = cr.height - 18;
-  function yDi(p){ return cima + ETI + (Math.max(1, Math.min(5, p)) - 1) / 4 * (fondo - ETI - cima - ETI); }
-  var R = con.map(function(x){ return {x:x, va:vaDi(x), vero:yDi(x.avg), y:yDi(x.avg)}; });
-  var nSu = R.filter(function(r){ return r.va === 'su'; }).length, nGiu = R.filter(function(r){ return r.va === 'giu'; }).length, nMez = R.length - nSu - nGiu;
-  /* le due righe tratteggiate: a metà tra l'ultima famiglia in cambio e la sua vicina */
-  var L1 = null, L2 = null;
-  if(nSu && nSu < R.length) L1 = (R[nSu - 1].vero + R[nSu].vero) / 2;
-  if(nGiu) L2 = (R[R.length - nGiu - 1].vero + R[R.length - nGiu].vero) / 2;
-  /* ogni zona deve avere il posto per le sue righe: se le famiglie sono tutte vicine, le righe tratteggiate si allargano quel tanto che serve */
-  var passo = ALTA + STACCO;
-  if(L1 != null) L1 = Math.max(L1, cima + ETI + nSu * passo);
-  if(L2 != null) L2 = Math.min(L2, fondo - ETI - nGiu * passo);
-  if(L1 != null && L2 != null && L2 - L1 < nMez * passo + STACCO){ var manca = (nMez * passo + STACCO - (L2 - L1)) / 2; L1 -= manca; L2 += manca; }
-  /* le righe stanno accanto al loro pallino, senza coprirsi e senza uscire dalla loro zona */
-  function sistema(gr, da, a){
+  var cima = 64, fondo = cr.height - 18, passo = ALTA + STACCO;
+  /* LE DUE ZONE DEL CAMBIO SONO PICCOLE E FISSE, AGLI ESTREMI: giusto il posto per una famiglia. Tutto il resto della colonna è la zona di mezzo,
+     dove le famiglie stanno in proporzione al loro posto medio: chi è vicino alla riga tratteggiata è vicino al cambio. */
+  var ZONA = ETI + ALTA + 2 * STACCO + 6;
+  var L1 = su.length ? cima + ZONA : null, L2 = giu.length ? fondo - ZONA : null;
+  var mDa = (L1 != null ? L1 : cima) + ALTA / 2 + STACCO + 4, mA = (L2 != null ? L2 : fondo) - ALTA / 2 - STACCO - 4;
+  var lo = con.length ? con[0].avg : 1, hi = con.length ? con[con.length - 1].avg : 5;
+  function yDi(p){ return hi - lo < 1e-9 ? (mDa + mA) / 2 : mDa + (p - lo) / (hi - lo) * (mA - mDa); }
+  var R = con.map(function(x){ var va = vaDi(x), y = va === 'su' ? cima + ETI + STACCO + ALTA / 2 : va === 'giu' ? fondo - ETI - STACCO - ALTA / 2 : yDi(x.avg); return {x:x, va:va, vero:y, y:y}; });
+  /* le righe di mezzo stanno accanto al loro pallino, senza coprirsi e senza uscire dalla zona */
+  (function(gr, da, a){
     if(!gr.length) return;
-    gr.forEach(function(r){ r.vero = Math.max(da + 5, Math.min(a - 5, r.vero)); r.y = r.vero; });
     for(var i = 1; i < gr.length; i++) if(gr[i].y < gr[i - 1].y + passo) gr[i].y = gr[i - 1].y + passo;
     for(var j = gr.length - 1; j >= 0; j--){ var mx = (j === gr.length - 1 ? a - STACCO : gr[j + 1].y - ALTA / 2 - STACCO) - ALTA / 2; if(gr[j].y > mx) gr[j].y = mx; }
     for(var k = 0; k < gr.length; k++){ var mn = (k === 0 ? da + STACCO : gr[k - 1].y + ALTA / 2 + STACCO) + ALTA / 2; if(gr[k].y < mn) gr[k].y = mn; }
-  }
-  sistema(R.filter(function(r){ return r.va === 'su'; }), cima + ETI, L1 != null ? L1 : fondo);
-  sistema(R.filter(function(r){ return !r.va; }), L1 != null ? L1 : cima, L2 != null ? L2 : fondo);
-  sistema(R.filter(function(r){ return r.va === 'giu'; }), L2 != null ? L2 : cima, fondo - ETI);
+  })(R.filter(function(r){ return !r.va; }), L1 != null ? L1 : cima, L2 != null ? L2 : fondo);
   var h = testa + '<div class="cb-asse" style="top:' + cima + 'px;height:' + (fondo - cima) + 'px"></div>';
   if(L1 != null) h += '<div class="cb-zona su" style="top:' + cima + 'px;height:' + (L1 - cima).toFixed(1) + 'px"><em>cambio · usato di meno</em></div>';
   if(L2 != null) h += '<div class="cb-zona giu" style="top:' + L2.toFixed(1) + 'px;height:' + (fondo - L2).toFixed(1) + 'px"><em>cambio · usato di più</em></div>';

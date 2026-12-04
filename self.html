@@ -1175,6 +1175,12 @@ header .btn.gold{border-color:rgba(180,195,210,0.25) !important;color:var(--text
 /* posto del Round 2 che ripete il posto 1 o 5 del Round 1 */
 .block.doppio{box-shadow:inset 0 0 0 2px rgba(224,138,138,0.85) !important;}
 .block.doppio::after{content:'ripete il Round 1';position:absolute;right:10px;bottom:6px;z-index:5;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(224,138,138,0.95);pointer-events:none;}
+
+/* il cartellino che si è spostato si accende per un momento, così l'occhio lo trova */
+#cb .cb-r.acceso{animation:cbAcceso 1.6s ease-out;}
+@keyframes cbAcceso{0%{box-shadow:0 0 0 1px var(--fc), 0 0 22px color-mix(in srgb, var(--fc) 70%, transparent);}100%{box-shadow:0 0 0 1px transparent, 0 0 0 transparent;}}
+#cb .cb-fondo{position:absolute;inset:0;}
+@media (prefers-reduced-motion: reduce){ #cb .cb-r.acceso{animation:none;} }
 </style>
 </head>
 <body>
@@ -2079,6 +2085,7 @@ function renderCambio(st){
   var testa = '<div class="cb-t">' + esc(changeText()) + '</div>';
   if(!fianco){
     /* finestra stretta: la colonna è una striscia sotto i round. Le famiglie in fila, dal posto più basso al più alto, con i due cambi segnati. */
+    CB_ANIM.el = {}; cb.classList.add('sotto-prima');
     cb.innerHTML = testa + con.map(function(x){ var va = vaDi(x); return '<div class="cb-c">' + '<em>' + (va ? 'cambio · ' + (va === 'su' ? 'usato di meno' : 'usato di più') : '&nbsp;') + '</em>' + riga(x, '') + '</div>'; }).join('');
     return;
   }
@@ -2094,21 +2101,74 @@ function renderCambio(st){
     for(var j = gr.length - 1; j >= 0; j--){ var mx = (j === gr.length - 1 ? a : gr[j + 1].y - ALTA / 2 - STACCO) - ALTA / 2; if(gr[j].y > mx) gr[j].y = mx; }
     for(var k = 0; k < gr.length; k++){ var mn = (k === 0 ? da : gr[k - 1].y + ALTA / 2 + STACCO) + ALTA / 2; if(gr[k].y < mn) gr[k].y = mn; }
   })(R, L1 + 4, L2 - 4);   /* i cartellini restano SEMPRE tra le due righe tratteggiate: nella zona del cambio entra solo il pallino, legato al suo cartellino dalla curva */
-  var h = testa
+  /* IL MOVIMENTO SI DEVE VEDERE (4/12). Mentre si sposta un blocco l'occhio è sul blocco: uno scatto netto a destra non lo vede nessuno.
+     Per questo la colonna non si ridisegna di colpo: ogni famiglia tiene i suoi elementi, e quando il suo posto medio cambia
+       - aspetta un attimo (ATTESA), così lo sguardo fa in tempo a staccarsi dal blocco appena posato,
+       - scivola lenta verso il posto nuovo (DURATA), pallino, curva e cartellino insieme,
+       - e il cartellino si accende per un momento, così l'occhio lo trova.
+     Se mentre scivola il posto cambia di nuovo, riparte da dov'è, senza salti. */
+  var fondoHtml = testa
     + '<div class="cb-zona su" style="top:' + cima + 'px;height:' + (L1 - cima).toFixed(1) + 'px"><em>cambio · usato di meno</em></div>'
     + '<div class="cb-zona giu" style="top:' + L2.toFixed(1) + 'px;height:' + (fondo - L2).toFixed(1) + 'px"><em>cambio · usato di più</em></div>'
     + '<div class="cb-asse" style="top:' + cima + 'px;height:' + (fondo - cima) + 'px"></div>'
     + '<i class="cb-capo" style="top:' + cima + 'px"></i><i class="cb-capo" style="top:' + fondo + 'px"></i>'
-    + '<i class="cb-sog" style="top:' + L1.toFixed(1) + 'px"></i><i class="cb-sog" style="top:' + L2.toFixed(1) + 'px"></i>';
+    + '<i class="cb-sog" style="top:' + L1.toFixed(1) + 'px"></i><i class="cb-sog" style="top:' + L2.toFixed(1) + 'px"></i>'
+    + (con.length ? '' : '<div class="cb-v" style="top:' + ((cima + fondo) / 2) + 'px">—</div>');
+  var fd = cb.querySelector(':scope > .cb-fondo');
+  if(!fd || cb.classList.contains('sotto-prima')){ cb.innerHTML = '<div class="cb-fondo"></div>'; fd = cb.firstChild; CB_ANIM.el = {}; }
+  cb.classList.remove('sotto-prima');
+  if(fd.getAttribute('data-h') !== fondoHtml){ fd.innerHTML = fondoHtml; fd.setAttribute('data-h', fondoHtml); }
+  var vivi = {};
   R.forEach(function(r, i){
-    var f = FAM[r.x.fam], pari = R.filter(function(o, oi){ return oi < i && Math.abs(o.vero - r.vero) < 7; }).length;   /* stesso posto medio: i pallini si affiancano */
-    var dy = r.y - r.vero, a0 = dy >= 0 ? 0 : -dy, b0 = dy >= 0 ? dy : 0, x0 = pari * 9;
-    h += '<i class="cb-p' + (r.va ? ' va' : '') + '" style="top:' + r.vero.toFixed(1) + 'px;margin-left:' + x0 + 'px;--fc:' + f.txt + '"></i>'
-      + '<svg class="cb-l" style="top:' + Math.min(r.vero, r.y).toFixed(1) + 'px;--fc:' + f.txt + '" width="24" height="' + Math.max(2, Math.abs(dy)).toFixed(1) + '" aria-hidden="true"><path d="M' + (4 + x0) + ' ' + a0.toFixed(1) + ' C15 ' + a0.toFixed(1) + ' 13 ' + b0.toFixed(1) + ' 24 ' + b0.toFixed(1) + '" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>'
-      + riga(r.x, 'top:' + r.y.toFixed(1) + 'px;height:' + ALTA + 'px;');
+    var k = r.x.fam, f = FAM[k], pari = R.filter(function(o, oi){ return oi < i && Math.abs(o.vero - r.vero) < 7; }).length;   /* stesso posto medio: i pallini si affiancano */
+    vivi[k] = 1;
+    var e = CB_ANIM.el[k];
+    if(!e){
+      var p = document.createElement('i'), l = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), c = document.createElement('div');
+      p.className = 'cb-p'; l.setAttribute('class', 'cb-l'); l.setAttribute('width', '24'); l.setAttribute('aria-hidden', 'true'); l.innerHTML = '<path stroke="currentColor" stroke-width="1.2" fill="none"/>';
+      cb.appendChild(l); cb.appendChild(p); cb.appendChild(c);
+      e = CB_ANIM.el[k] = {p:p, l:l, c:c, vero:r.vero, y:r.y, x0:pari * 9, da:null, a:null, t0:0};
+    }
+    e.p.className = 'cb-p' + (r.va ? ' va' : ''); e.p.style.setProperty('--fc', f.txt); e.l.style.setProperty('--fc', f.txt);
+    var nuovoC = riga(r.x, 'height:' + ALTA + 'px;');
+    if(e.htm !== nuovoC){ var tmp = document.createElement('div'); tmp.innerHTML = nuovoC; var c2 = tmp.firstChild; c2.style.top = e.c.style.top; if(e.c.classList.contains('acceso')) c2.classList.add('acceso'); cb.replaceChild(c2, e.c); e.c = c2; e.htm = nuovoC; }
+    var meta = {vero:r.vero, y:r.y, x0:pari * 9};
+    var fermo = e.a ? e.a : {vero:e.vero, y:e.y, x0:e.x0};
+    if(Math.abs(fermo.vero - meta.vero) > 0.5 || Math.abs(fermo.y - meta.y) > 0.5 || fermo.x0 !== meta.x0){
+      var ora = performance.now(), inCorso = e.a && ora >= e.t0;
+      e.da = {vero:e.vero, y:e.y, x0:e.x0}; e.a = meta;
+      e.t0 = ora + (inCorso ? 0 : (CB_ANIM.primo ? 0 : CB_ANIM.ATTESA));
+      if(Math.abs(e.da.vero - meta.vero) > 12 && !CB_ANIM.primo) e.accendi = true;   /* si accende solo chi si è mosso davvero, non chi si scosta per fare posto */
+    }
+    cbPosa(e);
   });
-  if(!con.length) h += '<div class="cb-v" style="top:' + ((cima + fondo) / 2) + 'px">—</div>';
-  cb.innerHTML = h;
+  Object.keys(CB_ANIM.el).forEach(function(k){ if(!vivi[k]){ var e = CB_ANIM.el[k]; [e.p, e.l, e.c].forEach(function(n){ n.remove(); }); delete CB_ANIM.el[k]; } });
+  CB_ANIM.primo = false;
+  if(!CB_ANIM.giro) CB_ANIM.giro = requestAnimationFrame(cbGiro);
+}
+var CB_ANIM = {el:{}, ATTESA:380, DURATA:900, primo:true, giro:0};
+function cbFacile(t){ return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+/* mette al loro posto pallino, curva e cartellino di una famiglia, nella posizione di adesso */
+function cbPosa(e){
+  var dy = e.y - e.vero, a0 = dy >= 0 ? 0 : -dy, b0 = dy >= 0 ? dy : 0;
+  e.p.style.top = e.vero.toFixed(1) + 'px'; e.p.style.marginLeft = e.x0.toFixed(1) + 'px';
+  e.c.style.top = e.y.toFixed(1) + 'px';
+  e.l.style.top = Math.min(e.vero, e.y).toFixed(1) + 'px'; e.l.setAttribute('height', Math.max(2, Math.abs(dy)).toFixed(1));
+  e.l.firstChild.setAttribute('d', 'M' + (4 + e.x0).toFixed(1) + ' ' + a0.toFixed(1) + ' C15 ' + a0.toFixed(1) + ' 13 ' + b0.toFixed(1) + ' 24 ' + b0.toFixed(1));
+}
+function cbGiro(ora){
+  var ancora = false;
+  Object.keys(CB_ANIM.el).forEach(function(k){
+    var e = CB_ANIM.el[k]; if(!e.a) return;
+    ancora = true;
+    if(ora < e.t0) return;
+    if(e.accendi){ e.accendi = false; e.c.classList.remove('acceso'); void e.c.offsetWidth; e.c.classList.add('acceso'); }
+    var t = Math.min(1, (ora - e.t0) / CB_ANIM.DURATA), q = cbFacile(t);
+    e.vero = e.da.vero + (e.a.vero - e.da.vero) * q; e.y = e.da.y + (e.a.y - e.da.y) * q; e.x0 = e.da.x0 + (e.a.x0 - e.da.x0) * q;
+    cbPosa(e);
+    if(t >= 1){ e.vero = e.a.vero; e.y = e.a.y; e.x0 = e.a.x0; e.a = null; cbPosa(e); }
+  });
+  CB_ANIM.giro = ancora ? requestAnimationFrame(cbGiro) : 0;
 }
 window.addEventListener('resize', function(){ try{ renderCambio(standings()); }catch(e){} });
 function canRegister(){

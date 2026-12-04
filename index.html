@@ -12883,17 +12883,33 @@ document.addEventListener('DOMContentLoaded', function(){
     function apri(){ clearTimeout(t); t = null; if(!aperto){ aperto = true; panel.classList.add('sto-aperto'); } }
     function chiudi(){ if(t || !aperto) return; t = setTimeout(function(){ t = null; aperto = false; panel.classList.remove('sto-aperto'); }, 280); }
     function resta(){ clearTimeout(t); t = null; }
+    /* CON DUE CLIENTI (Open in due colonne) lo storico non decide da solo: dice alla pagina che contiene le colonne dove sta il mouse,
+       ed è lei ad aprire o chiudere tutti e due gli storici insieme. Qui sotto: il numero della colonna (0 sinistra, 1 destra), o -1 se non è il caso. */
+    function colonna(){
+      try{ if(panel.id !== 'tl-panel' || !document.documentElement.classList.contains('duo') || window.parent === window || typeof window.parent.duoSto !== 'function') return -1;
+           return +(window.frameElement.getAttribute('data-n') || 0); }catch(e){ return -1; }
+    }
+    if(panel.id === 'tl-panel') window.stoImponi = function(v){ clearTimeout(t); t = null; aperto = !!v; panel.classList.toggle('sto-aperto', aperto); };
     document.addEventListener('mousemove', function(e){
       /* il riquadro dentro cui scorre: non sempre è il genitore diretto */
       var casa = (panel.offsetParent || panel.parentNode).getBoundingClientRect();
       if(!casa.width || !casa.height) return;                 /* protocollo non a schermo */
       var dentroInAltezza = e.clientY >= casa.top && e.clientY <= casa.bottom;
+      var col = colonna();
+      if(col >= 0){
+        var z = 'via';
+        if(dentroInAltezza && e.clientX >= casa.right - 18) z = 'bordo';
+        else if(aperto && dentroInAltezza && e.clientX >= casa.right - panel.offsetWidth - 30) z = 'pannello';
+        window.parent.duoSto(col, z); return;
+      }
       if(!aperto){ if(dentroInAltezza && e.clientX >= casa.right - 18) apri(); return; }
       var bordoPannello = casa.right - panel.offsetWidth;
       if(dentroInAltezza && e.clientX >= bordoPannello - 30) resta(); else chiudi();
     }, true);   /* in cattura: lo sente anche se la pagina ferma l'evento */
     document.documentElement.addEventListener('mouseleave', function(e){
       /* uscire dalla finestra verso destra non lo chiude */
+      var col = colonna();
+      if(col >= 0){ if(e.clientX < window.innerWidth - 4) window.parent.duoSto(col, 'via'); return; }
       if(aperto && e.clientX < window.innerWidth - 4) chiudi();
     });
   }
@@ -13285,8 +13301,13 @@ html.pannello #scheda-panel > #pan-testa{grid-column:1;grid-row:1;}
 html.pannello #scheda-panel > #open-su{grid-row:2;margin-top:0;}
 html.pannello #scheda-panel > .scheda-scroll{grid-row:3;}
 /* in due la cornice è stretta (mezza finestra): valgono sempre le regole della colonna intera, mai quelle della "finestra strettissima" */
-html.pannello.duo #tl-panel{display:none !important;}
-html.pannello.duo #main-layout .top-area{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important;overflow:hidden !important;padding-right:0 !important;}
+/* LO STORICO CON DUE CLIENTI: ognuno ha il suo, nella sua colonna.
+   Quello del cliente di destra esce dal bordo destro della finestra, come sempre. Quello del cliente di sinistra esce dalla riga che divide
+   i due clienti, come se quella riga fosse il suo bordo di pagina. Si aprono insieme, portando il mouse tutto a destra (lo comanda la pagina
+   che contiene le due colonne: vedi duoSto). La linguetta "Storico" resta visibile in fondo a ogni colonna. */
+html.pannello #main-layout #tl-panel{position:absolute !important;top:0 !important;}
+html.pannello.duo #main-layout #tl-panel{width:min(300px, calc(100% - 70px)) !important;}
+html.pannello.duo #main-layout .top-area{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) !important;overflow:hidden !important;padding-right:14px !important;position:relative;box-sizing:border-box;}
 html.pannello.duo #scheda-panel{border-right:0 !important;overflow:hidden !important;}
 html.pannello.duo #scheda-panel .scheda-scroll{flex:1 1 0 !important;min-height:0;overflow-y:auto !important;overflow-x:hidden !important;}
 /* LA TESTATA DELLA COLONNA, una riga sola: nome · red flag di QUEL cliente · cambia · X.
@@ -13324,6 +13345,24 @@ html.pannello.duo .obj-hero{padding:14px 18px 12px !important;}
    _duo = {ids:[idA|null, idB|null], pt:'PR'} mentre Open è aperto. I due posti sono fissi: chiudere un cliente non sposta né ricarica l'altro. */
 window._duo = null;
 function duoCornici(){ return [].slice.call(document.querySelectorAll('#duo-screen .duo-f')); }
+/* I DUE STORICI INSIEME. Ogni colonna dice dove sta il mouse: 'bordo' (contro il suo bordo destro), 'pannello' (sopra il suo storico aperto), 'via'.
+   - si aprono tutti e due quando il mouse arriva contro il bordo destro della FINESTRA, cioè il bordo della colonna di destra;
+     il bordo della colonna di sinistra è la riga tra i due clienti: lì non si apre niente, se no scatterebbe ogni volta che si passa da un cliente all'altro;
+   - restano aperti finché il mouse è sopra uno dei due storici;
+   - si chiudono insieme quando il mouse li lascia, con un po' di margine per poter passare da uno storico all'altro. */
+var _duoStoAperto = false, _duoStoT = null;
+function duoStoMetti(v){
+  _duoStoAperto = v;
+  duoCornici().forEach(function(f){ try{ if(f.contentWindow && typeof f.contentWindow.stoImponi === 'function') f.contentWindow.stoImponi(v); }catch(e){} });
+}
+function duoSto(n, zona){
+  if(zona === 'pannello' || (zona === 'bordo' && (n === 1 || _duoStoAperto))){
+    clearTimeout(_duoStoT); _duoStoT = null;
+    if(!_duoStoAperto && n === 1) duoStoMetti(true);
+    return;
+  }
+  if(_duoStoAperto && !_duoStoT) _duoStoT = setTimeout(function(){ _duoStoT = null; duoStoMetti(false); }, 520);
+}
 function duoQuanti(){ return window._duo ? window._duo.ids.filter(Boolean).length : 0; }
 function duoIndirizzo(id, pt){ return 'index.html#pannello=' + encodeURIComponent(id) + '&pt=' + encodeURIComponent(pt || ''); }
 function duoCarica(n){
@@ -13346,6 +13385,7 @@ function duoSvuotaPosto(n){
 }
 /* quanti clienti ci sono decide la forma: nessuno, uno a tutta larghezza, due affiancati. E lo dice a chi sta dentro. */
 function duoAggiorna(){
+  clearTimeout(_duoStoT); _duoStoT = null; _duoStoAperto = false;   /* cambiano le colonne: gli storici ripartono chiusi */
   var sc = document.getElementById('duo-screen'); if(!sc || !window._duo) return;
   var a = !!window._duo.ids[0], b = !!window._duo.ids[1];
   sc.classList.toggle('due', a && b); sc.classList.toggle('s0', a && !b); sc.classList.toggle('s1', !a && b); sc.classList.toggle('n0', !a && !b);

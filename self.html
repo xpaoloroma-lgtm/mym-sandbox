@@ -1154,6 +1154,23 @@ body.dragging .rconf{pointer-events:none!important;opacity:.15;}
 #rk-col.cb-on > .v-act{position:absolute;left:14px;right:12px;top:44px;z-index:2;}
 .rconf.aspetta{opacity:.55;border-style:dashed !important;box-shadow:none !important;cursor:default !important;}
 .rconf.aspetta::after{display:none !important;}
+
+/* ═══ IL DORATO, PESATO (4/12) ═══
+   In Self di dorato ce n'era troppo: percorso, tasti, numeri dei posti, scritte, e in più tutta la zona del cambio.
+   Regola: il dorato resta solo a ciò che è del sistema (il percorso in alto, lo Storico) e all'azione che conta (Conferma).
+   La zona del cambio usa il VERDE OLIVA: è un segnale suo, che non si confonde né con il dorato del sistema né con i colori delle famiglie.
+   Numeri dei posti, tasti di prova e scritte di servizio tornano grigi.
+   (Il tono dell'oliva è scelto qui, in --oliva: nel file non ce n'era uno già definito.) */
+:root{ --oliva:#8f9455; --oliva-txt:#b4b97c; }
+#cb .cb-t{color:var(--text-lo) !important;}
+#cb .cb-asse{background:linear-gradient(to bottom, color-mix(in srgb, var(--oliva) 90%, transparent), rgba(180,195,210,0.26) 17.5%, rgba(180,195,210,0.26) 82.5%, color-mix(in srgb, var(--oliva) 90%, transparent)) !important;}
+#cb .cb-capo{background:var(--oliva) !important;}
+#cb .cb-zona.su{background:linear-gradient(to bottom, color-mix(in srgb, var(--oliva) 20%, transparent), color-mix(in srgb, var(--oliva) 4%, transparent)) !important;border-bottom-color:color-mix(in srgb, var(--oliva) 85%, transparent) !important;}
+#cb .cb-zona.giu{background:linear-gradient(to top, color-mix(in srgb, var(--oliva) 20%, transparent), color-mix(in srgb, var(--oliva) 4%, transparent)) !important;border-top-color:color-mix(in srgb, var(--oliva) 85%, transparent) !important;}
+#cb .cb-zona em{color:var(--oliva-txt) !important;text-shadow:none !important;}
+#cb .cb-sog{border-color:var(--oliva) !important;}
+.pnum, .slot .erow .pnum{color:rgba(180,195,210,0.26) !important;}
+header .btn.gold{border-color:rgba(180,195,210,0.25) !important;color:var(--text-mid) !important;background:transparent !important;box-shadow:none !important;}
 </style>
 </head>
 <body>

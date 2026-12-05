@@ -2786,6 +2786,11 @@ document.addEventListener('pointerdown', function(e){
   if(popId != null && !e.target.closest('#pop') && !e.target.closest('.note,.notebox')) closePop();
 }, true);
 $('pop-x').addEventListener('click', function(){ closePop(true); });
+/* Self nella Sandbox sta dentro una cornice: un clic fuori dalla cornice (barra in alto, altre pagine) non arriva qui.
+   Quando la pagina perde l'attenzione, o viene nascosta o chiusa, la nota aperta si salva e la finestrella si chiude. */
+window.addEventListener('blur', function(){ if(popId != null) closePop(); });
+document.addEventListener('visibilitychange', function(){ if(document.hidden && popId != null) closePop(); });
+window.addEventListener('pagehide', function(){ salvaPop(); });
 document.addEventListener('keydown', function(e){
   if(e.key === 'Escape'){ closePop(); closePicker(); }
   if(e.key === 'Enter' && (e.metaKey || e.ctrlKey) && popId != null) closePop();

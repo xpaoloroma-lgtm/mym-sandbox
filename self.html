@@ -965,6 +965,8 @@ header .hdr-r{flex:none;}
 .block .card.omb{z-index:1!important;pointer-events:none!important;}
 .block .card.omb,.block .card.omb *{color:transparent!important;-webkit-text-fill-color:transparent!important;border-color:transparent!important;}
 .block .card.omb svg,.block .card.omb .pen{visibility:hidden!important;}
+/* ombra del nome staccata 6 px (5/12): il nome taglia quello che esce (puntini), quindi sulla copia dell'ombra il riquadro si allarga di 10 px a destra e sotto senza spostare niente */
+.block .card.omb .nm{padding:0 10px 10px 0!important;margin:0 -10px -10px 0!important;}
 .block .card:not(.omb){z-index:2;}
 /* i due tastini (cambia esercizio, togli) stanno SOPRA la scritta: con la stessa altezza la scritta, che viene dopo, li copriva e il clic non arrivava */
 .block .rm,.block .cg{z-index:4!important;}
@@ -1614,6 +1616,7 @@ function renderBlocks(r, anim){
 var OMBRA_LUCE = 95, OMBRA_META = 240, OMBRA_MAX = 9, LUCE_FORZA = 1.5, LUCE_BUIO = 70, LUCE_PUNTO_H = OMBRA_LUCE, LUCE_PUNTO = 6.9;   /* una sola altezza della luce, per il cerchio sul piano e per le ombre */   /* LUCE_BUIO: quanto resta luminosa (in %) una scritta lontana da ogni luce */
 function lettere(t){ return String(t).split(' ').map(function(w){ return '<span class="pa">' + w.split('').map(function(c){ return '<span>' + esc(c) + '</span>'; }).join('') + '</span>'; }).join(' '); }
 function ombraDi(x, y, luci, rilievo, forza, soloSfumata){
+    if(window.ombraFissa) return ombraFissa(rilievo);
   /* il fianco della lettera che guarda le luci prende un filo del colore della famiglia */
   var mx = 0, my = 0; luci.forEach(function(l){ mx += l.x; my += l.y; }); mx /= luci.length; my /= luci.length;
   var vx = mx - x, vy = my - y, vl = Math.sqrt(vx * vx + vy * vy) || 1;
@@ -1629,7 +1632,7 @@ function ombraDi(x, y, luci, rilievo, forza, soloSfumata){
   });
   /* per il trattino della nota: solo la parte sfumata dell'ombra. Con il filo chiaro e l'ombra netta sembrava una riga doppia. */
   if(soloSfumata) out = out.filter(function(v, i){ return i >= 2 && i % 2 === 1; });
-  return window.ombraSchermo ? ombraSchermo(out.join(','), soloSfumata) : out.join(',');
+  return out.join(',');
 }
 /* i punti luce stanno in fila al centro del blocco: uno nel posto 1, … cinque nel 5.
    Più sono, più sono distanti tra loro: così coprono più altezza e illuminano una superficie più grande. */

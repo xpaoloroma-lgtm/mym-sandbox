@@ -1245,7 +1245,7 @@ header .btn.gold{border-color:rgba(180,195,210,0.25) !important;color:var(--text
   <div class="top"><span class="fam-name" id="pop-fam"></span><span class="sub">nota dell’esercizio · vale per ogni round</span></div>
   <span class="title" id="pop-title"></span>
   <textarea id="pop-ta" spellcheck="false" placeholder="carico, varianti, attenzioni…" aria-label="Carico e note"></textarea>
-  <div class="acts"><button class="btn btn-sm" type="button" id="pop-x">Annulla</button><button class="btn btn-sm gold" type="button" id="pop-ok">Salva</button></div>
+  <div class="acts"><button class="btn btn-sm" type="button" id="pop-x" title="Chiude senza tenere le modifiche">Annulla</button></div>
 </div>
 
 <div id="veil">
@@ -1486,7 +1486,7 @@ function undo(){
   if(!UNDO.length) return;
   var j = UNDO.pop(); S = JSON.parse(j); lastJSON = j;
   try{ localStorage.setItem(KEY, j); }catch(e){}
-  closePop(); closePicker(); splashClose(); laneVals = [null, null]; renderAll(); $('undo').disabled = !UNDO.length; toast('Annullato');
+  closePop(true); closePicker(); splashClose(); laneVals = [null, null]; renderAll(); $('undo').disabled = !UNDO.length; toast('Annullato');
   if(!S.sess && !VIEW){ clearTimeout(splashTimer); splashTimer = setTimeout(splashOpen, 500); }
 }
 
@@ -2709,6 +2709,7 @@ document.addEventListener('pointerup', function(){
 var popId = null;
 function openPop(btn){
   var id = +btn.dataset.note, ex = DB[id], f = FAM[ex.fam], pop = $('pop');
+  if(popId != null && popId !== id && salvaPop()){ toast('Nota salvata'); dopoIlClic(renderAll); }
   popId = id;
   document.querySelectorAll('.note.open,.notebox.open').forEach(function(n){ n.classList.remove('open'); });
   btn.classList.add('open');
@@ -2721,11 +2722,31 @@ function openPop(btn){
   pop.style.left = left + 'px'; pop.style.top = top + 'px';
   requestAnimationFrame(function(){ pop.classList.add('show'); $('pop-ta').focus(); });
 }
-function closePop(){
+/* la nota si salva da sola quando la finestrella si chiude (clic fuori, Esc, altra nota, trascinamento).
+   Solo "Annulla" chiude senza tenere le modifiche; anche l'annulla generale non salva, perché rimette lo stato di prima. */
+function salvaPop(){
+  if(popId == null) return false;
+  var v = $('pop-ta').value.trim(), prima = S.notes[popId] || '';
+  if(v === prima) return false;
+  if(v) S.notes[popId] = v; else delete S.notes[popId];
+  save(); return true;
+}
+function closePop(scarta){
   var pop = $('pop'); if(popId == null) return;
+  var cambiata = scarta === true ? false : salvaPop();
   popId = null; pop.classList.remove('show');
   document.querySelectorAll('.note.open,.notebox.open').forEach(function(n){ n.classList.remove('open'); });
   setTimeout(function(){ if(popId == null) pop.style.display = 'none'; }, 180);
+  if(cambiata){ toast('Nota salvata'); dopoIlClic(renderAll); }
+}
+/* se la nota si chiude mentre il tasto del mouse è giù (clic su un altro blocco o su un'altra nota), ridisegnare subito
+   cambierebbe gli elementi sotto il mouse e quel clic andrebbe perso: si ridisegna appena il clic è finito */
+var _giu = false;
+document.addEventListener('pointerdown', function(){ _giu = true; }, true);
+document.addEventListener('pointerup', function(){ _giu = false; }, true);
+function dopoIlClic(fn){
+  if(!_giu){ fn(); return; }
+  window.addEventListener('pointerup', function(){ setTimeout(function(){ fn(); var o = popId != null && document.querySelector('.notebox[data-note="' + popId + '"]'); if(o) o.classList.add('open'); }, 0); }, {once:true, capture:true});
 }
 document.addEventListener('click', function(e){
   if(suppressClick){ suppressClick = false; return; }
@@ -2764,15 +2785,10 @@ document.addEventListener('click', function(e){
 document.addEventListener('pointerdown', function(e){
   if(popId != null && !e.target.closest('#pop') && !e.target.closest('.note,.notebox')) closePop();
 }, true);
-$('pop-x').addEventListener('click', closePop);
-$('pop-ok').addEventListener('click', function(){
-  var v = $('pop-ta').value.trim();
-  if(v) S.notes[popId] = v; else delete S.notes[popId];
-  save(); closePop(); renderAll(); toast('Nota salvata');
-});
+$('pop-x').addEventListener('click', function(){ closePop(true); });
 document.addEventListener('keydown', function(e){
   if(e.key === 'Escape'){ closePop(); closePicker(); }
-  if(e.key === 'Enter' && (e.metaKey || e.ctrlKey) && popId != null) $('pop-ok').click();
+  if(e.key === 'Enter' && (e.metaKey || e.ctrlKey) && popId != null) closePop();
 });
 
 /* ═══ SCELTA ESERCIZIO (cambio a fine ciclo, o cambio dal dispenser) ═══ */

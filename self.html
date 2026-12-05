@@ -3137,6 +3137,15 @@ load(); setUnit(); openDay();
 #su-riga > .btn, #su-riga > .sess{flex:none;height:46px !important;}
 /* i tasti di simulazione (ci sono finché Self è una prova): in fondo alla colonna di destra */
 .in-sandbox #rk-col > .sim{flex:none;flex-wrap:wrap;justify-content:center;margin:10px 12px 12px;}
+
+/* ═══ CAMBIA ESERCIZIO E TOGLI (5/12): stavano a destra, sopra il grafico. Ora stanno al posto del numero:
+   passando sul blocco il numero si spegne e al suo posto compaiono i due tastini, uno sopra l'altro (sopra cambia, sotto togli).
+   Il numero si capisce lo stesso dall'ordine dei blocchi. ═══ */
+.block .rm,.block .cg{right:auto!important;left:26px!important;margin-top:0!important;width:24px!important;height:24px!important;}
+.block .cg{top:calc(50% - 27px)!important;}
+.block .rm{top:calc(50% + 3px)!important;}
+.block .card .pn{transition:opacity .2s;}
+.block:hover .card .pn{opacity:0;}
 </style>
 
 <script id="in-sandbox-js">

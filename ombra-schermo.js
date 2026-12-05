@@ -5,7 +5,7 @@
    Spostamenti in pixel interi: anche sugli schermi con pochi pixel il bordo dell'ombra resta pulito.
    È la variante 1 delle prove "ombre3" scelta da Paolo. I numeri sono scelte, non misure. */
 (function(){
-  var ALTO = '6px 6px 2px rgba(0,0,0,0.65)', BASSO = '2px 2px 0.7px rgba(0,0,0,0.65)';
+  var ALTO = '6px 6px 2px rgba(0,0,0,0.39)', BASSO = '2px 2px 0.7px rgba(0,0,0,0.39)';   /* 5/12: ombra più leggera del 40% (era 0.65) */
   /* "rilievo" è l'altezza che ogni pagina dà ai suoi oggetti: 4.6 è il nome, tutto il resto sta basso */
   window.ombraFissa = function(rilievo){ return rilievo === 4.6 ? ALTO : BASSO; };
 })();

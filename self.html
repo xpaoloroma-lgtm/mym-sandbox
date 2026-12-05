@@ -1705,9 +1705,6 @@ function ombre(root){
         }
       }
     }
-    /* centro della cifra del numero, per mettere cambia e togli esattamente sopra e sotto */
-    var pnv = vera && vera.querySelector('.pn');
-    if(pnv && pnv.firstChild){ var rg = document.createRange(); rg.selectNodeContents(pnv); var gq = rg.getBoundingClientRect(); if(gq.width) b.style.setProperty('--tasti-x', (gq.left + gq.width / 2 - R.left).toFixed(1) + 'px'); }
     b._geo = {W:R.width, H:R.height, luci:luci, pezzi:pezzi};
     ombraApplica(b);
   });
@@ -3162,14 +3159,11 @@ load(); setUnit(); openDay();
 /* i tasti di simulazione (ci sono finché Self è una prova): in fondo alla colonna di destra */
 .in-sandbox #rk-col > .sim{flex:none;flex-wrap:wrap;justify-content:center;margin:10px 12px 12px;}
 
-/* ═══ CAMBIA ESERCIZIO E TOGLI (5/12): stavano a destra, sopra il grafico. Ora stanno sulla colonna del numero,
-   passando sul blocco: CAMBIA sopra la cifra, TOGLI sotto, a 4 px dalla cifra. Il numero resta.
-   La x del centro della cifra (--tasti-x) la misura ombre(), perché "1" è stretto e "5" è largo. ═══ */
-.block .rm,.block .cg{right:auto!important;left:calc(var(--tasti-x,38px) - 9px)!important;margin-top:0!important;width:18px!important;height:18px!important;}
-.block .cg{top:calc(50% - 34px)!important;}
-.block .rm{top:calc(50% + 20px)!important;}
-.block .rm svg{width:9px;height:9px;}
-.block .cg svg{width:13px;height:13px;}
+/* ═══ CAMBIA ESERCIZIO E TOGLI (5/12): tutti e due sul bordo destro del blocco, oltre il grafico, uno sopra l'altro
+   (sopra cambia, sotto togli). Compaiono passando sul blocco. ═══ */
+.block .rm,.block .cg{left:auto!important;right:8px!important;margin-top:0!important;width:22px!important;height:22px!important;}
+.block .cg{top:calc(50% - 25px)!important;}
+.block .rm{top:calc(50% + 3px)!important;}
 </style>
 
 <script id="in-sandbox-js">

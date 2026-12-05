@@ -232,6 +232,7 @@ window.EseDescr = (function(){
   }
   document.addEventListener('mouseover', function(e){
     if(!e.target.closest) return;
+    if(premuto || e.buttons || lascia){ nascondi(); return; }
     if(tip && tip.contains(e.target)){ trattieni(); return; }
     var el = trova(e.target);
     if(el === sopra){ trattieni(); return; }
@@ -241,7 +242,7 @@ window.EseDescr = (function(){
     timer = setTimeout(function(){
       timer = null;
       carica().then(function(m){
-        if(sopra !== el || !document.contains(el)) return;
+        if(premuto || lascia || sopra !== el || !document.contains(el)) return;
         var k = norm(nomeDi(el)), d = m[k], v = VIDEO[k] || '';
         if(d) mostra(el, d, false, v); else if(ESE[k]) mostra(el, ESE[k], true, v); else if(v) mostra(el, '', false, v);
       });
@@ -254,6 +255,31 @@ window.EseDescr = (function(){
     if(tip && tip.style.display === 'block') nascondiTra(); else nascondi();
   });
   ['scroll', 'mousedown', 'keydown'].forEach(function(t){ window.addEventListener(t, function(e){ if(tip && e.target && e.target.nodeType === 1 && tip.contains(e.target)) return; nascondi(); }, true); });
+  /* TRASCINARE (5/12). Sul nome si va anche per prenderlo e spostarlo su e giù. Le pagine che trascinano (Self) fermano il
+     mousedown, quindi il riquadro non si chiudeva e durante il trascinamento ricompariva sui nomi sotto il mouse.
+     Ora: col tasto premuto il riquadro si chiude e non compare; lasciato il tasto, non ricompare finché il mouse
+     non si sposta un po' (24 px) da dove è stato lasciato. Un clic dentro il riquadro (tasto Video) resta un clic normale. */
+  var premuto = false;
+  window.addEventListener('pointerdown', function(e){
+    if(tip && e.target && e.target.nodeType === 1 && tip.contains(e.target) && !e.target.matches('#ese-tip')) return;
+    premuto = true;
+    if(tip && e.target === tip && e.isTrusted){
+      /* preso il bordo del riquadro o il ponticello verso il nome: il riquadro sparisce e la pressione va a quello che c'è sotto (il blocco da trascinare) */
+      e.stopPropagation(); e.preventDefault(); nascondi();
+      var sotto = document.elementFromPoint(e.clientX, e.clientY);
+      if(sotto) sotto.dispatchEvent(new PointerEvent('pointerdown', e));
+      return;
+    }
+    nascondi();
+  }, true);
+  var lascia = null;   /* dove è stato lasciato il tasto: niente riquadro finché il mouse non se ne allontana di 24 px */
+  window.addEventListener('pointerup', function(e){
+    if(!premuto) return; premuto = false; nascondi(); lascia = {x:e.clientX, y:e.clientY};
+  }, true);
+  window.addEventListener('mousemove', function(e){
+    if(lascia && Math.abs(e.clientX - lascia.x) + Math.abs(e.clientY - lascia.y) > 24) lascia = null;
+  }, true);
+  window.addEventListener('pointercancel', function(){ premuto = false; }, true);
   carica();   /* i nomi si imparano subito, così il riconoscimento funziona dal primo passaggio del mouse */
   return { attacca:function(s){ if(SEL.indexOf(s) === -1) SEL.push(s); carica(); }, di:function(n){ return MAPPA ? (MAPPA[norm(n)] || ESE[norm(n)] || '') : ''; }, video:function(n){ return VIDEO[norm(n)] || ''; }, apriVideo:filmato, pronta:carica };
 })();

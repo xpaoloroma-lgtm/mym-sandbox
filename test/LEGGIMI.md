@@ -15,7 +15,7 @@ Un file solo: `bash test/esegui.sh test/test_self.py`. Una prova sola: `bash tes
 
 | File | Cosa prova |
 |---|---|
-| test_comune.py | tutte le pagine si aprono senza errori e senza uscire di lato; ombra del testo; grana |
+| test_comune.py | tutte le pagine si aprono senza errori e senza uscire di lato; ombra del testo; grana; barra in alto: strumenti sempre, zona del cliente solo con un cliente, Dettagli dalla barra |
 | test_self.py | Round 2 dopo il Round 1; regola posto 1 e 5; soglie del cambio; tasti cambia e togli; note che si salvano da sole (anche dentro la Sandbox); trascinare con il riquadro della descrizione |
 | test_open.py | celle di Open come Self; cambia esercizio; riquadro solo sulla scritta e mai sopra i tasti; descrizione per ogni esercizio; due clienti con due storici |
 | test_load.py | stazioni di Open in Load come le celle di Open; carico che va nello storico; nota; cambio esercizio; passaggio in ipertrofia |

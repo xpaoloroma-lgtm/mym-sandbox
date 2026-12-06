@@ -10521,6 +10521,34 @@ tr.ore-scala td{border-top:1px solid var(--border);}
 })();
 </script>
 
+<style id="barra-destra-css">
+/* ═══ BARRA IN ALTO, ZONA DI DESTRA (6/12) ═══
+   Sempre, in fondo: gli strumenti che servono da qualunque pagina (Esercizi, Admin).
+   Solo quando c'è un cliente in mano, prima degli strumenti: chi ci lavora e le sue red flag; cliccando si aprono i suoi Dettagli.
+   Mai: le azioni di un protocollo solo (stanno nella sua pagina). La modalità demo è un'etichetta, non un tasto rosso. */
+#nv-cli{display:inline-flex;align-items:center;gap:8px;order:10;padding-right:12px;margin-right:2px;border-right:1px solid rgba(180,195,210,.14);}
+#nv-cli.nv-no{display:none !important;}
+#nv-ese{order:20;} #nv-adm{order:21;} #demo-btn{order:30;}
+.nv-cli-pt{font-size:11px;letter-spacing:.5px;color:rgba(190,204,218,.6);white-space:nowrap;}
+.nv-cli-pt b{font-weight:600;letter-spacing:1px;color:rgba(232,220,192,.95);}
+.nv-cli-b{display:inline-flex !important;align-items:center;gap:7px;max-width:260px;white-space:nowrap;}
+.nv-cli-b > span:last-child{overflow:hidden;text-overflow:ellipsis;}
+.nv-cli-b.rf{border-color:rgba(220,100,100,.5) !important;color:rgba(240,160,160,1) !important;letter-spacing:1.6px !important;}
+.nv-cli-rf{display:inline-flex;gap:3px;}
+.nv-cli-b.acceso{background:rgba(212,168,74,.12) !important;border-color:rgba(212,168,74,.75) !important;color:rgba(240,215,150,1) !important;}
+.nv-cli-rf i{width:6px;height:6px;border-radius:50%;box-shadow:0 0 6px currentColor;}
+#bc-rf-indicator{display:none !important;}
+#rf-alert-strip{display:none !important;}
+/* i Dettagli del cliente si aprono sopra il protocollo dove sei (anche sopra Open con due clienti e sopra Self, Load, Move);
+   l'elenco di tutte le red flag e gli Esercizi si aprono ancora sopra */
+body #cd-screen{z-index:10003;}
+/* le red flag del cliente stanno solo nella barra in alto: tolto il segno accanto al nome nella colonna di Open */
+.pan-rf{display:none !important;}
+#demo-btn{border-style:dashed !important;border-color:rgba(160,150,200,.4) !important;color:rgba(175,168,210,.75) !important;background:none !important;}
+#demo-btn.acceso{border-color:rgba(160,150,200,.7) !important;color:rgba(200,192,240,1) !important;}
+.cd-rf-elenco{all:unset;cursor:pointer;margin-left:12px;font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(190,204,218,.55);border-bottom:1px solid rgba(190,204,218,.25);}
+.cd-rf-elenco:hover{color:rgba(232,200,120,.95);border-color:rgba(232,200,120,.6);}
+</style>
 <style id="cella-open-css">
 /* ═════════ OPEN · LA CELLA DELL'ESERCIZIO, come in Self ═════════
    Ogni stazione è una cella: famiglia piccola sopra, nome grande, nota SOTTO il nome (non più a fianco).
@@ -11935,7 +11963,8 @@ function demoCambia(){
 window.addEventListener('load', function(){
   var b = document.getElementById('demo-btn');
   if(!b) return;
-  b.textContent = window.MYM_DEMO ? 'clienti finti · passa ai veri' : 'clienti veri · torna alla demo';
+  b.textContent = window.MYM_DEMO ? 'demo' : 'dati veri';
+  b.title = window.MYM_DEMO ? 'Clienti finti: niente arriva al database. Clic per passare ai clienti veri.' : 'Clienti veri. Clic per tornare ai clienti finti.';
   b.classList.toggle('acceso', !!window.MYM_DEMO);
 });
 </script>
@@ -12205,7 +12234,7 @@ function cdPrima(c){
     if(x && x.attivo) attivi.push({nome:f.name, colore:f.color, dal:x.dal, nota:x.note || '', fai:f.id === 'post-malattia' ? 'Resta nel suo protocollo. Attenzione ai carichi per due settimane dal rientro.' : f.shortDo});
   });
   if(rf.custom && rf.custom.attivo) attivi.push({nome:rf.custom.nome || 'Custom', colore:'#e8c878', dal:rf.custom.dal, nota:rf.custom.descrizione || '', fai:rf.custom.cosaFare || '', custom:true});
-  h += '<div class="cd-tit">Red Flags</div>';
+  h += '<div class="cd-tit">Red Flags <button type="button" class="cd-rf-elenco" onclick="rfpOpen()">tutte le red flag</button></div>';
   if(!attivi.length){
     h += '<div class="cd-niente">Nessun red flag acceso.</div>';
   } else {
@@ -12963,6 +12992,8 @@ window.addEventListener('load', function(){
     if(vis('login-splash')) return '';
     if(vis('ese-screen')) return 'Esercizi';
     if(vis('rfp-screen')) return 'Red Flags';
+    /* i Dettagli aperti dalla barra sopra un protocollo: il protocollo resta nel percorso */
+    if(vis('cd-screen') && (vis('duo-screen') || vis('load-screen'))) return 'Dettagli';
     return '';
   }
   function navSopraChiudi(){ if(vis('ese-screen')) eseClose(); if(vis('rfp-screen')) rfpClose(); }
@@ -13018,7 +13049,10 @@ window.addEventListener('load', function(){
     $('nv-fine').classList.toggle('nv-no', !ese);
     $('nv-sf').classList.toggle('nv-no', !ese);
     /* i tasti di sistema ci sono sempre (non alla password); quello della pagina aperta resta lì, acceso */
-    ['nv-rf','nv-ese','nv-adm'].forEach(function(i){ $(i).classList.toggle('nv-no', d === 'login'); });
+    ['nv-ese','nv-adm'].forEach(function(i){ $(i).classList.toggle('nv-no', d === 'login'); });
+    /* Red Flags non ha più un tasto fisso: le red flag che contano sono quelle del cliente, e stanno nella sua zona qui sotto.
+       L'elenco di tutte le red flag si apre dai Dettagli del cliente. */
+    $('nv-rf').classList.add('nv-no');
     /* Admin LAMPEGGIA solo se c'è qualcosa da approvare; se c'è solo un avviso resta acceso fermo */
     var _daAppr = (d !== 'login' && typeof pasDaApprovare === 'function') ? pasDaApprovare() : 0;
     $('nv-adm').classList.toggle('chiama', _daAppr > 0);
@@ -13044,10 +13078,45 @@ window.addEventListener('load', function(){
     }
     var pt = (typeof _currentPT !== 'undefined' && _currentPT) ? _currentPT : '';
     if(d === 'duo' && window._duo) pt = window._duo.pt || '';
-    $('nv-pt').textContent = (d === 'dentro' || d === 'elenco' || d === 'duo' || (d === 'load' && _navProtoCliente)) ? pt : '';
-    /* "+ cliente": solo dentro un cliente di Open, per affiancarne un secondo */
-    var nd = $('nv-duo'); if(nd) nd.classList.toggle('nv-no', !(d === 'duo' && window._duo && (!window._duo.ids[0] || !window._duo.ids[1]) && !sopra));
+    $('nv-pt').textContent = '';
+    /* "+ cliente" non sta più qui: con due clienti la metà vuota ha già il suo tasto */
+    var nd = $('nv-duo'); if(nd) nd.classList.add('nv-no');
+    navCliente(d, pt);
   }
+  /* LA ZONA DEL CLIENTE: chi è il cliente "in mano" in questo momento */
+  function navClientiOra(d){
+    if(d === 'dentro' && typeof _csId !== 'undefined' && _csId) return [_csId];
+    if(d === 'duo' && window._duo) return window._duo.ids.filter(Boolean);
+    if(d === 'load' && _navProtoCliente) return [_navProtoCliente];
+    if(d === 'protocolli' && typeof _clAperto !== 'undefined' && _clAperto) return [_clAperto];
+    return [];
+  }
+  function navCliente(d, pt){
+    var box = document.getElementById('nv-cli'); if(!box) return;
+    var ids = navClientiOra(d);
+    if(d === 'protocolli' && typeof clPt === 'function') pt = clPt();
+    if(!ids.length){ box.innerHTML = ''; box.classList.add('nv-no'); return; }
+    var esc = function(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+    var due = ids.length > 1, h = pt ? '<span class="nv-cli-pt">con <b>' + esc(pt) + '</b></span>' : '';
+    ids.forEach(function(id){
+      var rf = (typeof rfActiveFlagsForClient === 'function') ? rfActiveFlagsForClient(id) : [];
+      var nomi = rf.map(function(f){ return f.name; }), corti = nomi.join(' \u00b7 ');
+      var punti = rf.slice(0, 4).map(function(f){ return '<i style="background:' + f.color + '"></i>'; }).join('');
+      var testo = due ? esc(String(id).split(' ')[0]) : (rf.length && corti.length <= 30 ? esc(corti) : (rf.length ? rf.length + ' red flag' : 'Dettagli'));
+      /* in Protocolli il nome del cliente non è nel percorso: lo dice la zona, sennò non si capisce di chi sono le red flag */
+      if(d === 'protocolli') testo = esc(id) + (rf.length ? ' \u00b7 ' + (corti.length <= 22 ? esc(corti) : rf.length + ' red flag') : '');
+      var aperto = (typeof _cdCliente !== 'undefined' && _cdCliente === id && vis('cd-screen'));
+      h += '<button type="button" class="hdr-btn nv-cli-b' + (rf.length ? ' rf' : '') + (aperto ? ' acceso' : '') + '" data-cli="' + esc(id) + '" title="Dettagli di ' + esc(id) + (rf.length ? ' \u00b7 red flag: ' + esc(nomi.join(', ')) : '') + '">'
+        + (punti ? '<span class="nv-cli-rf">' + punti + '</span>' : '') + '<span>' + testo + '</span></button>';
+    });
+    box.innerHTML = h; box.classList.remove('nv-no');
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('.nv-cli-b'); if(!b) return;
+    var id = b.getAttribute('data-cli'), cd = document.getElementById('cd-screen');
+    if(cd && !cd.classList.contains('off') && _cdCliente === id){ cdClose(); return; }   /* un altro clic richiude e sei dov'eri */
+    if(typeof cdOpen === 'function') cdOpen(id);
+  });
   function navChiudiFinestre(){
     if(vis('duo-screen') && typeof duoEsci === 'function') duoEsci();
     if(vis('load-screen')) prototipoClose();
@@ -14808,6 +14877,9 @@ document.getElementById('nc-rf').addEventListener('click', function(e){
     <button class="hdr-btn nv-sempre nv-sis nv-no" id="nv-duo" type="button" onclick="duoScegli(-1)">+ cliente</button>
     <button class="hdr-btn nv-sempre nv-no" id="duo-conf" type="button" onclick="duoConferma()">Conferma sessione</button>
     <span class="nv-sempre" id="nv-pt"></span>
+    <!-- IL CLIENTE CON CUI SEI (6/12): compare solo quando c'è un cliente (dentro un protocollo, con due clienti, o scelto in Protocolli).
+         Dice chi ci lavora e le sue red flag; cliccandolo si aprono i suoi Dettagli. Dopo, sempre uguali: Esercizi e Admin. -->
+    <span class="nv-sempre" id="nv-cli"></span>
     <button class="hdr-btn nv-sempre nv-sis" id="nv-rf" onclick="navSis('rf')">Red Flags</button>
     <button class="hdr-btn nv-sempre nv-sis" id="nv-ese" onclick="navSis('ese')">Esercizi</button>
     <button class="hdr-btn nv-sempre nv-sis" id="nv-adm" onclick="adminPwOpen()">Admin</button>
@@ -36114,5 +36186,13 @@ document.addEventListener('visibilitychange', function(){
 </script>
 <script src="ese-descr.js"></script>
 <script>if(window.EseDescr) EseDescr.attacca('#scheda-slots .scheda-slot-name');</script>
+<script id="barra-cliente-aggancio">
+/* la zona del cliente nella barra si aggiorna quando cambia il cliente scelto in Protocolli o cambiano le sue red flag */
+(function(){
+  function dopo(nome){ var f = window[nome]; if(typeof f !== 'function') return;
+    window[nome] = function(){ var r = f.apply(this, arguments); try{ if(window.navAggiorna) window.navAggiorna(); }catch(e){} return r; }; }
+  ['clDisegna', 'rfUpdateBreadcrumb', 'cdOpen', 'cdClose'].forEach(dopo);
+})();
+</script>
 </body>
 </html>

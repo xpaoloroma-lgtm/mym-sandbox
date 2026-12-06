@@ -10587,6 +10587,13 @@ body #cd-screen{z-index:10003;}
 }
 </style>
 <script src="ombra-schermo.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sandbox">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0a08">
 </head>
 <body>
 
@@ -11540,6 +11547,7 @@ function pasManda(c, pt){
   if(pasLibero(c, da, q.a)){ p.stato = 'libero'; p.visto = false; pasEsegui(c, p); }
   _pasApre = null;
   pasSalva(c); clDisegna();
+  if(p.stato === 'attesa' && typeof window.avvisaAdmin === 'function') window.avvisaAdmin(c, p);   /* avviso sul telefono dell'admin */
 }
 /* dall'Admin */
 function pasDecidi(clientId, id, come){
@@ -11556,6 +11564,7 @@ function pasDecidi(clientId, id, come){
     }
   }
   pasSalva(c); pasAdmin(); try{ clDisegna(); }catch(e){}
+  if(window.avvBadge) window.avvBadge();
 }
 function pasRigaTesto(c, p, conNome){
   return (conNome ? '<b>' + clEsc(c.id) + '</b>' : '')
@@ -36329,6 +36338,138 @@ document.addEventListener('visibilitychange', function(){
 .tr-esito.errore{color:rgba(240,150,150,1);}
 </style>
 
+<style id="avvisi-css">
+#avv-admin{margin:0 0 30px;}
+#avv-admin h4{font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(232,200,120,.95);margin:0 0 10px;}
+#avv-admin h4 span{color:rgba(190,204,218,.55);font-weight:400;letter-spacing:1.5px;}
+#avv-admin .avv-riga{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;color:rgba(210,220,230,.85);}
+#avv-admin .avv-stato{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;}
+#avv-admin .avv-stato.si{color:rgba(140,220,175,.95);} #avv-admin .avv-stato.no{color:rgba(232,200,120,.85);}
+#avv-admin button{all:unset;cursor:pointer;font-size:9.5px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:6px 10px;border:1px solid rgba(212,168,74,.6);border-radius:2px;color:rgba(240,215,150,1);}
+#avv-admin button.piano{border-color:rgba(180,195,210,.25);color:rgba(200,212,224,.8);}
+#avv-admin .avv-nota{margin-top:8px;font-size:12px;line-height:1.5;color:rgba(190,204,218,.6);max-width:640px;}
+#avv-admin .avv-esito{margin-top:8px;font-size:12px;min-height:16px;color:rgba(140,220,175,.9);}
+#avv-admin .avv-esito.errore{color:rgba(240,150,150,1);}
+</style>
+<script id="avvisi">
+/* ═══ AVVISI SUL TELEFONO (6/12/2026) ═══
+   La Sandbox si può aggiungere alla schermata Home del telefono e si comporta da app (manifest.webmanifest + sw.js).
+   Quando un trainer chiede un passaggio di protocollo, chi ha attivato gli avvisi in Admin riceve una notifica,
+   anche a telefono bloccato e con la Sandbox chiusa. Toccandola si apre la Sandbox su Admin (con la password admin).
+   L'avviso parte dalla funzione "avvisi" su Supabase. Nella demo (clienti finti) non parte niente. */
+(function(){
+  var FUNZ = SB_URL + '/functions/v1/avvisi';
+  var sw = null, esito = '', errore = false;
+  if('serviceWorker' in navigator && window.top === window){
+    navigator.serviceWorker.register('sw.js').then(function(r){ sw = r; if(window.avvAdmin) avvAdmin(); }).catch(function(){});
+    navigator.serviceWorker.addEventListener('message', function(e){ if(e.data && e.data.avviso && /apri=admin/.test(e.data.avviso)) apriAdmin(); });
+  }
+  function token(){
+    var f = (typeof sbAuthEnsureFresh === 'function') ? sbAuthEnsureFresh(false) : Promise.resolve();
+    return Promise.resolve(f).then(function(){ return (_sbSess && _sbSess.access_token) || ''; });
+  }
+  function chiama(metodo, corpo){
+    return token().then(function(t){
+      return fetch(FUNZ, { method:metodo, headers:{ 'Authorization':'Bearer ' + t, 'apikey':SB_KEY, 'Content-Type':'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined });
+    }).then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d && d.errore || ('errore ' + r.status)); return d; }); });
+  }
+  function inAttesa(){
+    try{ return pasClienti().filter(function(c){ return !!pasInAttesa(c); }).length; }catch(e){ return 0; }
+  }
+  /* il numero sull'icona dell'app, aggiornato quando cambiano le richieste */
+  function badge(){
+    try{ var n = inAttesa(); if(navigator.setAppBadge){ if(n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } }catch(e){}
+  }
+  window.avvBadge = badge;
+  /* l'avviso all'admin: lo chiama pasManda quando nasce una richiesta da approvare */
+  window.avvisaAdmin = function(c, p){
+    if(window.MYM_DEMO) return;   /* clienti finti: niente avvisi */
+    var nome = (typeof ptNick === 'function') ? ptNick(p.pt) : p.pt;
+    chiama('POST', {
+      ruolo:'admin', etichetta:'passaggi', numero:inAttesa(), url:'./index.html?apri=admin',
+      titolo:'Richiesta di passaggio',
+      testo: nome + ' chiede ' + c.id + ': ' + (pasNome ? pasNome(p.da) : p.da) + ' → ' + (CL_NOME[p.a] || p.a)
+    }).catch(function(){});
+  };
+  function apriAdmin(){
+    var vai = function(){ if(typeof adminPwOpen === 'function') adminPwOpen(); };
+    if(typeof sbAuthHasSession === 'function' && !sbAuthHasSession()) return;   /* prima il login della Sandbox */
+    setTimeout(vai, 300);
+  }
+  if(/[?&]apri=admin/.test(location.search) && window.top === window){
+    window.addEventListener('load', function(){ setTimeout(apriAdmin, 1500); });
+    try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  }
+
+  function supporto(){
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent), app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)){
+      return ios && !app ? 'ios' : 'no';
+    }
+    return 'si';
+  }
+  function iscrizione(){ return sw && sw.pushManager ? sw.pushManager.getSubscription() : Promise.resolve(null); }
+  function msg(t, e){ esito = t; errore = !!e; var el = document.getElementById('avv-esito'); if(el){ el.textContent = t; el.classList.toggle('errore', !!e); } }
+  function b64(s){ s = s.replace(/-/g, '+').replace(/_/g, '/'); while(s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for(var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+
+  window.avvAdmin = function(){
+    var body = document.getElementById('admin-body'); if(!body) return;
+    var box = document.getElementById('avv-admin');
+    if(!box){ box = document.createElement('div'); box.id = 'avv-admin'; var dopo = document.getElementById('tr-admin') || document.getElementById('pas-admin'); body.insertBefore(box, dopo ? dopo.nextSibling : body.firstChild); }
+    var s = supporto();
+    var h = '<h4>Avvisi sul telefono <span>· richieste di passaggio</span></h4>';
+    if(s !== 'si'){
+      box.innerHTML = h + '<div class="avv-nota">' + (s === 'ios'
+        ? 'Su iPhone gli avvisi arrivano solo alla Sandbox aggiunta alla schermata Home: aprila in Safari, tocca Condividi, poi “Aggiungi alla schermata Home”, e attivali da lì.'
+        : 'Questo browser non riceve avvisi.') + '</div>';
+      return;
+    }
+    iscrizione().then(function(sub){
+      var perm = Notification.permission;
+      h += '<div class="avv-riga">'
+        + (sub ? '<span class="avv-stato si">attivi su questo dispositivo</span><button type="button" data-avv="prova">Manda una prova</button><button type="button" class="piano" data-avv="via">Disattiva qui</button>'
+               : '<span class="avv-stato no">non attivi su questo dispositivo</span><button type="button" data-avv="attiva">Attiva gli avvisi qui</button>')
+        + '</div>'
+        + (perm === 'denied' ? '<div class="avv-nota">Gli avvisi per la Sandbox sono bloccati nelle impostazioni del browser: vanno riabilitati da lì.</div>' : '')
+        + '<div class="avv-esito' + (errore ? ' errore' : '') + '" id="avv-esito">' + esito + '</div>';
+      box.innerHTML = h;
+    });
+  };
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-avv]'); if(!b) return;
+    var cosa = b.getAttribute('data-avv');
+    if(cosa === 'attiva'){
+      msg('Attivo…');
+      Notification.requestPermission().then(function(p){
+        if(p !== 'granted') throw new Error('permesso non dato');
+        return chiama('GET');
+      }).then(function(d){
+        return sw.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:b64(d.chiave) });
+      }).then(function(sub){
+        var j = sub.toJSON();
+        return fetch(SB_URL + '/rest/v1/push_iscrizioni', { method:'POST', headers:{ 'apikey':SB_KEY, 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates' },
+          body:JSON.stringify({ endpoint:j.endpoint, abbonamento:j, ruolo:'admin', nome:(navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '' }) })
+          .then(function(r){ if(!r.ok) throw new Error('iscrizione non salvata (' + r.status + ')'); });
+      }).then(function(){ msg('Avvisi attivi. Prova a mandarne uno.'); avvAdmin(); })
+        .catch(function(er){ msg('Non attivati: ' + (er && er.message ? er.message : er), true); avvAdmin(); });
+    }
+    if(cosa === 'prova'){
+      msg('Mando…');
+      chiama('POST', { ruolo:'admin', etichetta:'prova', titolo:'Prova', testo:'Gli avvisi della Sandbox arrivano qui.', url:'./index.html?apri=admin' })
+        .then(function(d){ msg(d.mandati ? 'Mandato a ' + d.mandati + (d.mandati === 1 ? ' dispositivo.' : ' dispositivi.') : 'Nessun dispositivo iscritto.'); })
+        .catch(function(er){ msg('Non mandato: ' + er.message, true); });
+    }
+    if(cosa === 'via'){
+      iscrizione().then(function(sub){
+        if(!sub) return;
+        var ep = sub.endpoint;
+        return sub.unsubscribe().then(function(){ return fetch(SB_URL + '/rest/v1/push_iscrizioni?endpoint=eq.' + encodeURIComponent(ep), { method:'DELETE', headers:{ 'apikey':SB_KEY } }); });
+      }).then(function(){ msg('Avvisi disattivati su questo dispositivo.'); avvAdmin(); });
+    }
+  });
+  if(typeof adminRender === 'function'){ var _ar = adminRender; adminRender = function(){ var r = _ar.apply(this, arguments); try{ avvAdmin(); badge(); }catch(e){} return r; }; }
+})();
+</script>
 <script id="barra-cliente-aggancio">
 /* la zona del cliente nella barra si aggiorna quando cambia il cliente scelto in Protocolli o cambiano le sue red flag */
 (function(){

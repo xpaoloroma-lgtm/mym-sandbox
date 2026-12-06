@@ -3145,7 +3145,9 @@ document.getElementById('w-txt').addEventListener('input', function(){
 /* ═══ STORICO ═══
    Registro completo: sessioni, avanzamenti, variazioni, passaggi.
    Le voci sono rese come in Open, incluse le due forme di avanzamento. */
-var PT_LIST = ['Ale','Fil','Flower','Ile','PR','Ste','VDR'];
+/* i trainer: dentro la Sandbox si usa la sua lista (tabella trainer: solo gli attivi, con il loro nick); da sola, la lista di riserva */
+var PT_LIST = (function(){ try{ if(window.parent !== window && Array.isArray(window.parent.PT_LIST) && window.parent.PT_LIST.length) return window.parent.PT_LIST; }catch(e){} return ['Ale','Fil','Flower','Ile','PR','Ste']; })();
+function ptNick(k){ try{ if(window.parent !== window && typeof window.parent.ptNick === 'function') return window.parent.ptNick(k); }catch(e){} return k; }
 var ptCorrente = null;
 
 /* log di esempio, per vedere le voci */
@@ -3708,7 +3710,7 @@ function sessioneDiOggi(){
 function ssApri(){
   var gia = sessioneDiOggi();
   document.getElementById('ss-pt').innerHTML = PT_LIST.map(function(p){
-    return '<button class="ss-pt' + (p === ptCorrente ? ' on' : '') + '" data-pt="' + p + '">' + p + '</button>';
+    return '<button class="ss-pt' + (p === ptCorrente ? ' on' : '') + '" data-pt="' + p + '">' + ptNick(p) + '</button>';
   }).join('');
   /* se oggi c'è già una sessione, si continua quella: non se ne conta un'altra */
   document.querySelector('#ss .ss-title').textContent = gia ? 'Sessione di oggi gi\u00e0 aperta' : 'Sessione di oggi';

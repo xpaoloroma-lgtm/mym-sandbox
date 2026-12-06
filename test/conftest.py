@@ -61,7 +61,7 @@ class Pagina:
     def nessun_errore(self): assert self.errori == [], 'errori JavaScript: %s' % self.errori
 
 
-def _contesto(browser, larghezza, altezza=1000, sessione=False):
+def _contesto(browser, larghezza, altezza=1000, sessione=False, rotte=None):
     cx = browser.new_context(viewport={'width': larghezza, 'height': altezza})
     if sessione:
         cx.add_init_script(SESSIONE_FINTA)
@@ -69,6 +69,8 @@ def _contesto(browser, larghezza, altezza=1000, sessione=False):
     cx.route('**/drive.google.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<body>filmato finto</body>'))
     cx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
     cx.route('**/fonts.gstatic.com/**', lambda r: r.abort())
+    for patt, fn in (rotte or {}).items():   # risposte finte apposta per una prova (registrate dopo: vincono)
+        cx.route(patt, fn)
     return cx
 
 
@@ -76,8 +78,8 @@ def _contesto(browser, larghezza, altezza=1000, sessione=False):
 def apri(browser, base_url):
     """apri('self.html', 960) → Pagina. Chiude tutto alla fine della prova."""
     aperti = []
-    def _apri(file, larghezza=960, altezza=1000, sessione=False, attesa=1200):
-        cx = _contesto(browser, larghezza, altezza, sessione); aperti.append(cx)
+    def _apri(file, larghezza=960, altezza=1000, sessione=False, attesa=1200, rotte=None):
+        cx = _contesto(browser, larghezza, altezza, sessione, rotte); aperti.append(cx)
         pg = Pagina(cx.new_page())
         pg.p.goto(base_url + '/' + file); pg.aspetta(attesa)
         return pg
@@ -112,8 +114,8 @@ def load_pagina(apri):
 @pytest.fixture
 def sandbox(apri):
     """La Sandbox (index.html) con la sessione finta, già dentro."""
-    def _f(larghezza=960):
-        pg = apri('index.html', larghezza, sessione=True, attesa=2500)
+    def _f(larghezza=960, rotte=None, attesa=2500):
+        pg = apri('index.html', larghezza, sessione=True, attesa=attesa, rotte=rotte)
         return pg
     return _f
 

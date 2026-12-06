@@ -19,6 +19,7 @@ Un file solo: `bash test/esegui.sh test/test_self.py`. Una prova sola: `bash tes
 | test_self.py | Round 2 dopo il Round 1; regola posto 1 e 5; soglie del cambio; tasti cambia e togli; note che si salvano da sole (anche dentro la Sandbox); trascinare con il riquadro della descrizione |
 | test_open.py | celle di Open come Self; cambia esercizio; riquadro solo sulla scritta e mai sopra i tasti; descrizione per ogni esercizio; due clienti con due storici |
 | test_load.py | stazioni di Open in Load come le celle di Open; carico che va nello storico; nota; cambio esercizio; passaggio in ipertrofia |
+| test_trainer.py | elenco unico dei trainer dalla tabella; solo gli attivi nelle scelte; nick; Self e Load con la lista della Sandbox; Admin: disattivare, riattivare, nick, aggiungere; Ore solo da leggere |
 | test_esercizi.py | elenco attrezzi e pesi; attrezzi fuori elenco; contatore della ricerca; pannello del nuovo esercizio; scheda Attrezzi |
 
 Ogni modifica alla Sandbox porta con sé le prove della novità, e prima di consegnare si esegue tutta la suite.

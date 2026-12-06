@@ -11088,7 +11088,7 @@ function clGiu(c, proto){
   h += '<div class="cl-piede"><div class="cl-legenda"><span><b>★</b>progressione finita</span><span><b>✕</b>interrotta</span></div>'
      + ((proto || (c.state && pasLista(c).length)) && !pasInAttesa(c) ? '<button type="button" class="cl-entra cl-cambia' + (_pasApre && _pasApre.id === c.id ? ' sel' : '') + '" data-cambia="' + clEsc(c.id) + '"' + (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"') + '>Cambia protocollo</button>' : '')
      + '<div class="cl-azioni"><div class="cl-pts">'
-     + pts.map(function(p){ return '<button type="button" class="cl-pt' + (p === ptScelto ? ' sel' : '') + '" data-pt="' + clEsc(p) + '">' + clEsc(p) + '</button>'; }).join('')
+     + pts.map(function(p){ return '<button type="button" class="cl-pt' + (p === ptScelto ? ' sel' : '') + '" data-pt="' + clEsc(p) + '">' + clEsc(ptNick(p)) + '</button>'; }).join('')
      + '</div><button type="button" class="cl-entra" data-dettagli="' + clEsc(c.id) + '">Dettagli</button>'
      + '<button type="button" class="cl-entra" data-entra="' + clEsc(c.id) + '"' + (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"') + '>Entra →</button></div></div>';
   return '<div class="cl-giu">' + h + '</div>';
@@ -13097,7 +13097,7 @@ window.addEventListener('load', function(){
     if(d === 'protocolli' && typeof clPt === 'function') pt = clPt();
     if(!ids.length){ box.innerHTML = ''; box.classList.add('nv-no'); return; }
     var esc = function(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
-    var due = ids.length > 1, h = pt ? '<span class="nv-cli-pt">con <b>' + esc(pt) + '</b></span>' : '';
+    var due = ids.length > 1, h = pt ? '<span class="nv-cli-pt">con <b>' + esc(typeof ptNick === 'function' ? ptNick(pt) : pt) + '</b></span>' : '';
     ids.forEach(function(id){
       var rf = (typeof rfActiveFlagsForClient === 'function') ? rfActiveFlagsForClient(id) : [];
       var nomi = rf.map(function(f){ return f.name; }), corti = nomi.join(' \u00b7 ');
@@ -16519,6 +16519,11 @@ function sessionAutoCheck(clientId){
 
 /* PTs list (single source of truth for the splash strip) */
 var PT_LIST = ['Ale','Fil','Flower','Ile','PR','Ste'];
+/* I TRAINER (6/12): la lista vera è la tabella trainer su Supabase (vedi oreTrainerLoad). PT_LIST = chiavi dei trainer ATTIVI.
+   La chiave non cambia mai: con quella sono salvate sessioni, ore, riunioni, e sarà il login. Quello che si vede è il nick. */
+var PT_INFO = {};
+function ptNick(k){ var i = PT_INFO[k]; return (i && i.nick) ? i.nick : k; }
+window.ptNick = ptNick;
 
 /* Day 0 of the system — the date from which charts/metrics start measuring */
 var SYSTEM_DAY_ZERO = '2026-04-10';
@@ -16585,7 +16590,7 @@ function renderSplashPtStrip(){
   PT_LIST.forEach(function(pt){
     var b = document.createElement('button');
     b.className = 'session-auto-pt-btn' + (_splashPT === pt ? ' selected' : '');
-    b.textContent = pt;
+    b.textContent = ptNick(pt);
     b.onclick = function(){
       _splashPT = pt;
       renderSplashPtStrip();
@@ -16791,7 +16796,7 @@ function chooserRenderPtStrip(){
   pts.forEach(function(p){
     var b = document.createElement('button');
     b.className = 'chooser-pt-btn' + (_currentPT === p ? ' selected' : '');
-    b.textContent = p;
+    b.textContent = ptNick(p);
     b.addEventListener('click', function(){
       chooserSelectPt(p);
     });
@@ -22949,7 +22954,7 @@ function csHistoryRenderPtStrip(){
   pts.forEach(function(p){
     var b = document.createElement('button');
     b.className = 'cs-history-pt-btn' + (modal._selectedPt === p ? ' selected' : '');
-    b.textContent = p;
+    b.textContent = ptNick(p);
     b.addEventListener('click', function(){
       modal._selectedPt = p;
       csHistoryRenderPtStrip();
@@ -26164,7 +26169,7 @@ function gridStatoRenderAssignStrip(){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'grid-modal-pt-btn' + (window._gridStatoAssignPT === pt ? ' selected' : '');
-    b.textContent = pt;
+    b.textContent = ptNick(pt);
     b.onclick = function(){
       /* Toggle: clicking the already-selected PT clears the assignment */
       if(window._gridStatoAssignPT === pt){
@@ -26343,7 +26348,7 @@ function gridNewModalOpenInner(){
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'grid-modal-pt-btn' + (window._gridNewPT === pt ? ' selected' : '');
-      b.textContent = pt;
+      b.textContent = ptNick(pt);
       b.onclick = function(){
         window._gridNewPT = pt;
         ptStrip.querySelectorAll('.grid-modal-pt-btn').forEach(function(x){
@@ -26441,7 +26446,7 @@ function gridFinalizeOpen(){
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'grid-modal-pt-btn' + (window._gridFinalizePT === pt ? ' selected' : '');
-      b.textContent = pt;
+      b.textContent = ptNick(pt);
       b.onclick = function(){
         window._gridFinalizePT = pt;
         strip.querySelectorAll('.grid-modal-pt-btn').forEach(function(x){
@@ -29432,7 +29437,7 @@ function oreStripRender(){
   orePTs().forEach(function(p){
     var b = document.createElement('button');
     b.className = 'ore-strip-btn' + (_orePT === p ? ' selected' : '');
-    b.textContent = p;
+    b.textContent = ptNick(p);
     b.onclick = function(){
       _orePT = p;
       _oreSblocco = null;
@@ -30250,7 +30255,7 @@ function oreSchedaRender(){
     orePTs().forEach(function(p){
       var b = document.createElement('button');
       b.className = 'ore-strip-btn' + (_oreSchPT === p ? ' selected' : '');
-      b.textContent = p;
+      b.textContent = ptNick(p);
       b.onclick = function(){ _oreSchPT = p; oreSchedaRender(); };
       strip.appendChild(b);
     });
@@ -30689,7 +30694,7 @@ function oreGgRender(){
     pts.forEach(function(p){
       var b = document.createElement('button');
       b.className = 'ore-strip-btn' + (_oreGgPT === p ? ' selected' : '');
-      b.textContent = p;
+      b.textContent = ptNick(p);
       b.onclick = function(){ _oreGgPT = p; oreGgRender(); };
       strip.appendChild(b);
     });
@@ -31137,7 +31142,7 @@ function oreMeseRender(){
   var corrente = oreMeseOggi();
   var prima = oreMeseSposta(corrente, -1);
 
-  oreEl('ore-mese-chi').textContent = pt;
+  oreEl('ore-mese-chi').textContent = ptNick(pt);
   oreEl('ore-mese-quale').textContent = oreMeseNome(mese);
 
   /* i due mesi: quello in corso e quello prima */
@@ -33170,25 +33175,33 @@ function oreTrainerLoad(cb){
     if(cb) cb();
     return;
   }
-  oreReq(SB_URL + '/rest/v1/trainer?select=nome,attivo,pw_hash&order=nome')
+  oreReq(SB_URL + '/rest/v1/trainer?select=*&order=nome')   /* tutte le colonne: nick e conta_ore ci sono solo dopo l'aggiornamento della tabella */
     .then(function(rows){ _oreTrainers = rows || []; oreSyncPTList(); if(cb) cb(); })
     .catch(function(e){ oreDiagnosi('trainer', e); _oreTrainers = []; if(cb) cb(); });
 }
 
 function oreSyncPTList(){
   if(typeof PT_LIST === 'undefined' || !Array.isArray(PT_LIST)) return;
-  var attivi = _oreTrainers.filter(function(t){ return t.attivo; })
-                           .map(function(t){ return t.nome; });
-  if(!attivi.length) return;   /* tabella assente o vuota: tengo la lista del file */
-
-  /* PT_LIST è di tutta la Sandbox, non solo del conteggio ore: chi sta in
-     ORE_FUORI non è nella tabella trainer, e senza questa riga sparirebbe
-     anche dalle sessioni e dallo storico. Si tengono quelli che c'erano. */
-  var tenuti = PT_LIST.filter(function(n){
-    return ORE_FUORI.indexOf(n) !== -1 && attivi.indexOf(n) === -1;
+  /* chi c'è nella tabella, con nick, stato e conteggio ore */
+  var nella = {};
+  _oreTrainers.forEach(function(t){
+    nella[t.nome] = true;
+    PT_INFO[t.nome] = { nick:(t.nick || '').trim(), attivo:!!t.attivo, conta_ore:(t.conta_ore === false ? false : (t.conta_ore === true ? true : ORE_FUORI.indexOf(t.nome) === -1)), pw:!!t.pw_hash };
   });
+  /* "fuori dal conteggio ore" viene dalla tabella; per chi non c'è ancora resta la lista scritta qui */
+  if(_oreTrainers.some(function(t){ return 'conta_ore' in t; })){
+    var fuori = ORE_FUORI.filter(function(n){ return !nella[n]; });
+    _oreTrainers.forEach(function(t){ if(t.conta_ore === false) fuori.push(t.nome); });
+    ORE_FUORI.length = 0; fuori.forEach(function(n){ ORE_FUORI.push(n); });
+  }
+  var attivi = _oreTrainers.filter(function(t){ return t.attivo; }).map(function(t){ return t.nome; });
+  if(!attivi.length) return;   /* tabella assente o vuota: tengo la lista del file */
+  /* tabella aggiornata (ha conta_ore): conta solo lei. Prima dell'aggiornamento PR non c'è, e resta dalla lista scritta qui */
+  var aggiornata = _oreTrainers.some(function(t){ return 'conta_ore' in t; });
+  var tenuti = aggiornata ? [] : PT_LIST.filter(function(n){ return !nella[n] && ORE_FUORI.indexOf(n) !== -1; });
   PT_LIST.length = 0;
-  attivi.concat(tenuti).sort().forEach(function(n){ PT_LIST.push(n); });
+  attivi.concat(tenuti).sort(function(a, b){ return ptNick(a).localeCompare(ptNick(b), 'it'); }).forEach(function(n){ PT_LIST.push(n); });
+  try{ if(typeof navAggiorna === 'function') navAggiorna(); }catch(e){}
 }
 
 function oreTrainerRender(){
@@ -33210,7 +33223,7 @@ function oreTrainerRender(){
       oreEl('ore-adm-apri').onclick = oreAdminApri;
     }
   }
-  if(azioni) azioni.style.display = _oreAdmin ? '' : 'none';
+  if(azioni) azioni.style.display = 'none';   /* 6/12: aggiungere, attivare e le password dei trainer si fanno in Admin */
   var manut = oreEl('ore-adm-manut');
   if(manut) manut.style.display = _oreAdmin ? '' : 'none';
   var apri = oreEl('ore-paghe-apri');
@@ -33237,11 +33250,11 @@ function oreTrainerRender(){
 
   /* In sola lettura basta il nome. Sbloccato, ogni riga ha il campo per
      impostare la password e il tasto per togliere la persona. */
-  if(!_oreAdmin){
-    wrap.innerHTML = elencoT.map(function(t){
-      return '<div class="ore-trainer-chip'+(t.attivo ? '' : ' spento')+'">'
-        + '<span class="ore-trainer-chip-nome">'+pulito(t.nome)+'</span></div>';
-    }).join('');
+  if(true){   /* qui solo da leggere: i trainer si gestiscono in Admin */
+    wrap.innerHTML = elencoT.filter(function(t){ return t.attivo; }).map(function(t){
+      return '<div class="ore-trainer-chip">'
+        + '<span class="ore-trainer-chip-nome">'+pulito(ptNick(t.nome))+'</span></div>';
+    }).join('') + '<div class="ore-panel-note">I trainer si aggiungono, si attivano e si disattivano in Admin.</div>';
     return;
   }
 
@@ -34538,6 +34551,112 @@ window.addEventListener('resize', function(){
 });
 
 
+/* ═══ ADMIN · TRAINER (6/12) ═══
+   Un elenco solo dei trainer, per tutta la Sandbox (tabella trainer su Supabase).
+   - CHIAVE: con quella sono salvate sessioni, ore e riunioni, e sarà il login. Non cambia mai.
+   - NICK: il nome che si vede ovunque. Si cambia quando si vuole.
+   - ATTIVO: chi non è attivo non si può più scegliere da nessuna parte (sessioni, Ore, Riunioni), ma resta in tutto lo storico.
+     Non si elimina mai nessuno: si disattiva.
+   - CONTA LE ORE: entra nel conteggio ore (Paolo no).
+   - PASSWORD: oggi è quella del conteggio ore; quando ci saranno i login per trainer, sarà il suo accesso. */
+(function(){
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var esito = '', errore = false;
+  function msg(t, e){ esito = t; errore = !!e; var el = document.getElementById('tr-esito'); if(el){ el.textContent = t; el.classList.toggle('errore', !!e); } }
+  function tutti(){ return (_oreTrainers || []).slice().sort(function(a, b){ return (b.attivo - a.attivo) || ptNick(a.nome).localeCompare(ptNick(b.nome), 'it'); }); }
+  function aggiorna(){
+    oreSyncPTList(); orePersistiTrainer();
+    try{ oreTrainerRender(); oreStripRender(); oreLockStato(); oreRender(); }catch(e){}
+    try{ if(typeof riuRender === 'function') riuRender(); }catch(e){}
+    trAdmin();
+  }
+  /* una modifica alla tabella; se va male si torna com'era */
+  function salva(nome, campi, okTesto){
+    var t = (_oreTrainers || []).filter(function(x){ return x.nome === nome; })[0]; if(!t) return;
+    var prima = {}; Object.keys(campi).forEach(function(k){ prima[k] = t[k]; t[k] = campi[k]; });
+    aggiorna(); msg(okTesto);
+    oreInvia(SB_URL + '/rest/v1/trainer?nome=eq.' + encodeURIComponent(nome), { method:'PATCH', body:JSON.stringify(campi) })
+      .catch(function(e){
+        Object.keys(prima).forEach(function(k){ t[k] = prima[k]; }); aggiorna();
+        var m = (e && e.message) ? e.message : String(e);
+        msg('NON salvato: ' + (/nick|conta_ore/.test(m) ? 'la tabella trainer va ancora aggiornata (colonne nick e conta ore)' : m), true);
+      });
+  }
+  window.trAdmin = function(){
+    var body = document.getElementById('admin-body'); if(!body) return;
+    var box = document.getElementById('tr-admin');
+    if(!box){ box = document.createElement('div'); box.id = 'tr-admin'; var pas = document.getElementById('pas-admin'); body.insertBefore(box, pas ? pas.nextSibling : body.firstChild); }
+    var L = tutti(), att = L.filter(function(t){ return t.attivo; }).length;
+    var h = '<h4>Trainer <span>· ' + att + ' attivi su ' + L.length + '</span></h4>';
+    if(!L.length){ box.innerHTML = h + '<div class="ore-panel-note">Tabella trainer non raggiungibile.</div>'; return; }
+    h += '<table class="tr-tab"><thead><tr><th>Nick</th><th>Chiave · login</th><th>Attivo</th><th>Conta le ore</th><th>Password</th><th>Accesso</th></tr></thead><tbody>';
+    L.forEach(function(t){
+      var k = esc(t.nome), conta = !(t.conta_ore === false || (t.conta_ore == null && ORE_FUORI.indexOf(t.nome) !== -1));
+      h += '<tr class="' + (t.attivo ? '' : 'spento') + '" data-tr="' + k + '">'
+        + '<td><input type="text" data-tr-nick value="' + esc(t.nick || '') + '" placeholder="' + k + '" spellcheck="false" aria-label="Nick di ' + k + '"></td>'
+        + '<td class="tr-chiave">' + k + '</td>'
+        + '<td><button type="button" class="tr-sw' + (t.attivo ? ' on' : '') + '" data-tr-att><i></i>' + (t.attivo ? 'attivo' : 'non attivo') + '</button></td>'
+        + '<td><button type="button" class="tr-sw' + (conta ? ' on' : '') + '" data-tr-ore><i></i>' + (conta ? 'sì' : 'no') + '</button></td>'
+        + '<td><input type="password" data-tr-pw autocomplete="new-password" placeholder="' + (t.pw_hash ? '•••• cambia' : 'imposta') + '" aria-label="Password di ' + k + '"></td>'
+        + '<td><span class="tr-login ' + (t.pw_hash ? 'si">password impostata' : 'no">senza password') + '</span></td></tr>';
+    });
+    h += '</tbody></table>'
+      + '<div class="tr-nuovo"><input type="text" id="tr-n-chiave" placeholder="chiave (fissa)" spellcheck="false"><input type="text" id="tr-n-nick" placeholder="nick" spellcheck="false"><button type="button" id="tr-n-ok">Aggiungi trainer</button></div>'
+      + '<div class="tr-esito' + (errore ? ' errore' : '') + '" id="tr-esito">' + esc(esito) + '</div>';
+    box.innerHTML = h;
+  };
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('#tr-admin [data-tr-att], #tr-admin [data-tr-ore], #tr-n-ok'); if(!b) return;
+    if(b.id === 'tr-n-ok') return aggiungi();
+    var nome = b.closest('[data-tr]').getAttribute('data-tr'), t = _oreTrainers.filter(function(x){ return x.nome === nome; })[0]; if(!t) return;
+    if(b.hasAttribute('data-tr-att')){
+      if(t.attivo && !window.confirm('Disattivare ' + ptNick(nome) + '?\n\nNon si potrà più scegliere da nessuna parte. Sessioni, ore e riunioni già fatte restano con il suo nome. Si riattiva quando vuoi.')) return;
+      salva(nome, {attivo:!t.attivo}, ptNick(nome) + (t.attivo ? ' disattivato.' : ' di nuovo attivo.'));
+    } else {
+      var conta = !(t.conta_ore === false || (t.conta_ore == null && ORE_FUORI.indexOf(nome) !== -1));
+      salva(nome, {conta_ore:!conta}, ptNick(nome) + (conta ? ' non conta più nelle ore.' : ' conta nelle ore.'));
+    }
+  });
+  document.addEventListener('change', function(e){
+    var i = e.target; if(!i.closest || !i.closest('#tr-admin [data-tr]')) return;
+    var nome = i.closest('[data-tr]').getAttribute('data-tr');
+    if(i.hasAttribute('data-tr-nick')){
+      var v = i.value.trim();
+      var doppio = (_oreTrainers || []).some(function(x){ return x.nome !== nome && (ptNick(x.nome).toLowerCase() === v.toLowerCase() || x.nome.toLowerCase() === v.toLowerCase()); });
+      if(v && doppio){ msg('Il nick ' + v + ' c’è già.', true); i.value = (PT_INFO[nome] && PT_INFO[nome].nick) || ''; return; }
+      salva(nome, {nick:v || null}, 'Nick di ' + nome + ': ' + (v || nome) + '.');
+    }
+    if(i.hasAttribute('data-tr-pw')){
+      var pw = i.value.trim(); i.value = '';
+      if(pw.length < 4) return msg('La password: almeno 4 caratteri.', true);
+      salva(nome, {pw_hash:oreImpronta(nome, pw)}, 'Password di ' + ptNick(nome) + ' impostata.');
+    }
+  });
+  function aggiungi(){
+    var c = document.getElementById('tr-n-chiave'), n = document.getElementById('tr-n-nick');
+    var chiave = (c.value || '').trim(), nick = (n.value || '').trim();
+    if(!chiave) return msg('Scrivi la chiave: è fissa, la userà anche per il login.', true);
+    if(!/^[A-Za-zÀ-ÿ0-9 ._-]{2,24}$/.test(chiave)) return msg('Chiave: da 2 a 24 tra lettere, numeri, spazio, punto, trattino.', true);
+    var gia = (_oreTrainers || []).filter(function(x){ return x.nome.toLowerCase() === chiave.toLowerCase(); })[0];
+    if(gia) return msg(gia.nome + ' c’è già' + (gia.attivo ? '.' : ': riattivalo dall’elenco.'), true);
+    var riga = {nome:chiave, attivo:true};
+    if(nick) riga.nick = nick;
+    oreInvia(SB_URL + '/rest/v1/trainer', { method:'POST', body:JSON.stringify(riga) }).then(function(){
+      _oreTrainers.push({nome:chiave, attivo:true, pw_hash:null, nick:nick || null, conta_ore:true});
+      c.value = ''; n.value = '';
+      aggiorna(); msg((nick || chiave) + ' aggiunto. Manca la password.');
+    }).catch(function(e){
+      var m = (e && e.message) ? e.message : String(e);
+      msg('NON aggiunto: ' + (/nick/.test(m) ? 'la tabella trainer va ancora aggiornata (colonna nick)' : m), true);
+    });
+  }
+  /* la sezione sta in Admin, sotto le richieste di cambio protocollo */
+  if(typeof adminRender === 'function'){ var _ar = adminRender; adminRender = function(){ var r = _ar.apply(this, arguments); try{ trAdmin(); }catch(e){} return r; }; }
+})();
+
+/* per le prove e per la console: i trainer letti dalla tabella */
+window.orePTs = orePTs; window.trTabella = function(){ return _oreTrainers; };
+
 })();
 </script>
 
@@ -35338,7 +35457,7 @@ function riuStripRender(){
       return '<button type="button" class="' + (_riuIo === p ? 'io' : '') + '" '
            + 'onclick="riuIo(\'' + p + '\')">'
            + '<span class="riu-tinta" style="background:' + riuColore(p) + '"></span>'
-           + p + '</button>';
+           + ptNick(p) + '</button>';
     }).join('');
 }
 
@@ -35367,7 +35486,7 @@ function riuChiRender(){
       var si = chi.indexOf(p) !== -1;
       return '<div class="riu-riga">'
            + '<span class="riu-tinta" style="background:' + riuColore(p) + '"></span>'
-           + '<span class="nome">' + p + '</span>'
+           + '<span class="nome">' + ptNick(p) + '</span>'
            + (si ? '<span class="stato si">c\'è</span>' : '<span class="stato no">non può</span>')
            + '</div>';
     }).join('');
@@ -35515,7 +35634,7 @@ function riuChiRender(){
           if(p === RIU_CHI_APRE)
             return '<span class="riu-conf ok">'
                  + '<span class="riu-tinta" style="background:' + riuColore(p) + '"></span>'
-                 + p + ' <i>ci sei sempre</i></span>';
+                 + ptNick(p) + ' <i>ci sei sempre</i></span>';
           var ok = riuHaChiuso(p);
           return '<span class="riu-conf' + (ok ? ' ok' : '') + '">'
                + '<span class="riu-tinta" style="background:' + riuColore(p) + '"></span>'
@@ -35559,7 +35678,7 @@ function riuRigaBlocco(b, vince, conTasto){
     + '<span class="riu-facce">'
     +   riuPTs().map(function(p){
           var si = b.chi.indexOf(p) !== -1;
-          return '<i title="' + p + '" class="' + (si ? '' : 'no') + '" '
+          return '<i title="' + ptNick(p) + '" class="' + (si ? '' : 'no') + '" '
                + 'style="background:' + (si ? riuColore(p) : 'transparent')
                + ';border-color:' + riuColore(p) + '"></i>';
         }).join('')
@@ -36186,6 +36305,30 @@ document.addEventListener('visibilitychange', function(){
 </script>
 <script src="ese-descr.js"></script>
 <script>if(window.EseDescr) EseDescr.attacca('#scheda-slots .scheda-slot-name');</script>
+<style id="trainer-admin-css">
+/* ═══ ADMIN · TRAINER (6/12) ═══ */
+#tr-admin{margin:0 0 30px;}
+#tr-admin h4{font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(232,200,120,.95);margin:0 0 12px;}
+#tr-admin h4 span{color:rgba(190,204,218,.55);font-weight:400;letter-spacing:1.5px;}
+.tr-tab{width:100%;border-collapse:collapse;font-size:13px;}
+.tr-tab th{font-size:8.5px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(180,195,210,.7);text-align:left;padding:0 14px 8px 0;border-bottom:1px solid rgba(180,195,210,.14);white-space:nowrap;}
+.tr-tab td{padding:8px 14px 8px 0;border-bottom:1px solid rgba(180,195,210,.07);vertical-align:middle;color:rgba(210,220,230,.9);}
+.tr-tab tr.spento td{color:rgba(180,195,210,.45);}
+.tr-tab input[type=text],.tr-tab input[type=password],.tr-nuovo input{font:inherit;font-size:13px;background:rgba(255,255,255,.03);border:1px solid rgba(180,195,210,.16);border-radius:2px;color:rgba(235,240,245,.95);padding:5px 8px;width:130px;}
+.tr-tab input:focus,.tr-nuovo input:focus{outline:0;border-color:rgba(212,168,74,.7);}
+.tr-chiave{font-size:11px;letter-spacing:1px;color:rgba(190,204,218,.6);}
+.tr-sw{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(190,204,218,.6);}
+.tr-sw i{width:26px;height:14px;border-radius:8px;background:rgba(180,195,210,.18);position:relative;transition:background .15s;}
+.tr-sw i::after{content:'';position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:rgba(220,228,236,.85);transition:left .15s;}
+.tr-sw.on{color:rgba(140,220,175,.95);} .tr-sw.on i{background:rgba(110,200,150,.55);} .tr-sw.on i::after{left:14px;}
+.tr-login{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;}
+.tr-login.si{color:rgba(140,220,175,.9);} .tr-login.no{color:rgba(232,200,120,.8);}
+.tr-nuovo{display:flex;gap:10px;align-items:center;margin-top:14px;}
+.tr-nuovo button,.tr-btn{all:unset;cursor:pointer;font-size:9.5px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:6px 10px;border:1px solid rgba(212,168,74,.6);border-radius:2px;color:rgba(240,215,150,1);}
+.tr-esito{margin-top:10px;font-size:12px;color:rgba(140,220,175,.9);min-height:16px;}
+.tr-esito.errore{color:rgba(240,150,150,1);}
+</style>
+
 <script id="barra-cliente-aggancio">
 /* la zona del cliente nella barra si aggiorna quando cambia il cliente scelto in Protocolli o cambiano le sue red flag */
 (function(){

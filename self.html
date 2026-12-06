@@ -2916,7 +2916,9 @@ $('pk-ok').addEventListener('click', function(){
    PT + "Conferma sessione" (la seduta si conta da subito) oppure "Solo consultazione" (si guarda, non si tocca).
    Non c'è un "fine seduta": l'ordine dei round resta della sessione finché non cambia il giorno.
    Alla prima apertura di un altro giorno la sessione precedente si chiude: contano i round completi, i round tornano vuoti. */
-var PT_LIST = ['Ale','Fil','Flower','Ile','PR','Ste'];
+/* i trainer: dentro la Sandbox si usa la sua lista (tabella trainer: solo gli attivi, con il loro nick); da sola, la lista di riserva */
+var PT_LIST = (function(){ try{ if(window.parent !== window && Array.isArray(window.parent.PT_LIST) && window.parent.PT_LIST.length) return window.parent.PT_LIST; }catch(e){} return ['Ale','Fil','Flower','Ile','PR','Ste']; })();
+function ptNick(k){ try{ if(window.parent !== window && typeof window.parent.ptNick === 'function') return window.parent.ptNick(k); }catch(e){} return k; }
 var VIEW = false, splashPT = null, splashTimer = null;
 function addDays(iso, n){ var t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
 function nextDay(iso){ var w = new Date(iso + 'T12:00:00').getDay(); return addDays(iso, w === 1 ? 3 : w === 4 ? 4 : 3); }   /* lunedì e giovedì, per la demo */
@@ -2973,7 +2975,7 @@ function splashOpen(){
 }
 function splashClose(){ $('sess-splash').classList.remove('open'); }
 function renderPtStrip(){
-  $('ss-pt').innerHTML = PT_LIST.map(function(p){ return '<button type="button" class="ss-ptb' + (splashPT === p ? ' sel' : '') + '" data-pt="' + p + '">' + p + '</button>'; }).join('');
+  $('ss-pt').innerHTML = PT_LIST.map(function(p){ return '<button type="button" class="ss-ptb' + (splashPT === p ? ' sel' : '') + '" data-pt="' + p + '">' + ptNick(p) + '</button>'; }).join('');
 }
 $('ss-pt').addEventListener('click', function(e){ var b = e.target.closest('[data-pt]'); if(!b) return; splashPT = b.dataset.pt; renderPtStrip(); $('ss-ok').disabled = false; });
 var daConfermare = null;   /* il round che aspetta il PT per essere confermato */
@@ -2984,7 +2986,7 @@ function ptChiedi(r){
   ptChiudi(); daConfermare = r;
   var bt = document.querySelector('.rconf[data-conf="' + r + '"]'), q = bt.getBoundingClientRect();
   var p = document.createElement('div'); p.id = 'pt-pop';
-  p.innerHTML = '<span>PT</span>' + PT_LIST.map(function(n){ return '<button type="button" data-ptc="' + n + '"' + (S.sess && S.sess.pt === n ? ' class="sel"' : '') + '>' + n + '</button>'; }).join('');
+  p.innerHTML = '<span>PT</span>' + PT_LIST.map(function(n){ return '<button type="button" data-ptc="' + n + '"' + (S.sess && S.sess.pt === n ? ' class="sel"' : '') + '>' + ptNick(n) + '</button>'; }).join('');
   document.body.appendChild(p);
   var w = p.offsetWidth;
   p.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, q.right - w)) + 'px'; p.style.top = (q.bottom + 6) + 'px';

@@ -2556,35 +2556,34 @@ function riquadro(s, pos, n){
     + '</div></div></div>';
 }
 
-/* ── un posto in Open: una riga sola ── */
+/* ── un posto in Open: la cella dell'esercizio, come in Open (6/12) ──
+   Famiglia piccola sopra, nome grande, sotto la riga carico · note dietro il trattino del colore della famiglia.
+   Il carico resta un campo a sé perché finisce nello storico (salva / annulla, come in ipertrofia); a campi vuoti
+   la riga si legge "carico / note" come in Open. A destra il tasto per passare in ipertrofia. */
+function kgOpen(s){
+  var st = statoDi(s.id, false), mostrato = st.kg || st.kgSalvato;
+  return '<span class="kgw' + (!caricoUguale(mostrato, st.kgSalvato) ? ' sporco' : '') + '">'
+    + '<span class="riga"><input type="text" placeholder="carico" value="' + mostrato + '" data-f="kg" spellcheck="false" aria-label="Carico ' + s.n + '">'
+    + '<span class="az"><button class="si" data-kg-ok="1" title="Salva: finisce nello storico">' + OK + '</button>'
+    + '<button class="no" data-kg-no="1" title="Annulla">' + NOP + '</button></span></span></span>';
+}
 function riga(s, i){
   var st = ST[s.id];
-  var primo = i === 0;
   var pieno = inIper().length >= 3;
   var mv = s.mobile
     ? '<button class="mv su' + (pieno ? ' no' : '') + '"'
       + (pieno ? ' disabled title="Al massimo tre esercizi in ipertrofia"' : '')
       + ' data-mv="' + s.id + '" aria-label="Passa ' + s.n + ' in ipertrofia">'
       + FRECCIA.su + '<span>Ipertrofia</span></button>'
-    : '<span class="mv ghost"></span>';
-
-  var ob = false;   /* niente progressione di Open: nessuna stazione è "quella che avanza" */
-  return '<div class="row z-open' + (primo ? ' primo' : '') + (s.mobile ? ' forza' : '') + (ob ? ' obiettivo' : '')
-    + (ob && progCongelata ? ' congelata' : '') + '" data-s="' + s.id + '"'
-    + (s.mobile ? ' style="--fc:' + rgbaV(s.h,.45) + '"' : '') + '>'
-    + '<span class="ritmo" title="In Open la pausa fra stazioni \u00e8 fissa: quaranta secondi. '
-      + 'Le ripetizioni le sceglie il cliente."><b>40\u2033</b><span>pausa</span></span>'
-    + '<span class="rlab"><span class="dot" style="background:' + rgbaV(s.h,.9) + '"></span>'
-      + '<span class="n" style="color:' + rgbaV(s.h,.95) + '">' + s.n + '</span>'
+    : '';
+  return '<div class="row z-open oc' + (i === 0 ? ' primo' : '') + (s.mobile ? ' forza' : '') + '" data-s="' + s.id + '">'
+    + '<span class="rlab"><span class="n" style="color:' + rgbaV(s.h,.95) + '">' + s.n + '</span>'
       + (s.mobile ? '<span class="mat" data-mat="' + s.id + '"></span>' : '') + '</span>'
-    + '<div class="cel"><span class="k">Esercizio</span>'
-      + '<button type="button" class="dd" aria-haspopup="listbox" aria-expanded="false">'
-      + '<span class="v' + (st.ex ? '' : ' none') + '">' + (st.ex || '\u2014') + '</span>'
-      + CHEV + '</button></div>'
-    + cellaOpen(s)
-    + '<div class="cel note"><textarea spellcheck="false" placeholder="Note" data-f="nt" aria-label="Note ' + s.n + '">'
-      + st.nt + '</textarea></div>'
-    + '<span class="mvwrap">' + mv + '</span></div>';
+    + '<div class="cel oc-nome"><button type="button" class="dd" aria-haspopup="listbox" aria-expanded="false">'
+      + '<span class="v' + (st.ex ? '' : ' none') + '">' + (st.ex || 'esercizio') + '</span>' + CHEV + '</button></div>'
+    + '<div class="oc-nota">' + kgOpen(s) + '<i class="oc-sep"></i>'
+      + '<textarea spellcheck="false" rows="1" placeholder="note" data-f="nt" aria-label="Note ' + s.n + '">' + st.nt + '</textarea></div>'
+    + (mv ? '<span class="mvwrap">' + mv + '</span>' : '') + '</div>';
 }
 
 var zlist = document.getElementById('zlist');
@@ -2682,7 +2681,7 @@ function zRender(){
     + '</div>'
     + '<div class="openzona" style="--g:' + (b.length + 0.6) + '">'
     + tmrBarra()
-    + '<div class="zhead">' + tmrComandi() + '<b>Open</b><span>' + b.length + ' stazioni</span>'
+    + '<div class="zhead">' + tmrComandi() + '<b>Open</b><span>' + b.length + ' stazioni \u00b7 40\u2033 di pausa</span>'
       + '<em class="zt">' + (50 - a.length * 10) + '</em></div>'
     + (function(){
         var forza = b.filter(function(x){ return x.mobile; });
@@ -3909,8 +3908,8 @@ function ddClose(){
     }
     b.querySelectorAll('.rlab > .n').forEach(function(e){ pezzo(e, 3, 0.7); });
     b.querySelectorAll('.dd .v:not(.none)').forEach(function(e){ pezzo(e, 4.6, 0.7, 'rgb(250,246,236)'); });
-    b.querySelectorAll('input.big, .kgw input, .fld input').forEach(function(e){ pezzo(e, 4.6, 0.7); });
-    b.querySelectorAll('.cel.note textarea').forEach(function(e){ pezzo(e, 2.3, 0.6, 'rgb(246,236,210)'); });
+    b.querySelectorAll('input.big, .kgw input, .fld input').forEach(function(e){ if(e.closest('.oc-nota')) pezzo(e, 2.3, 0.6, 'rgb(246,236,210)'); else pezzo(e, 4.6, 0.7); });
+    b.querySelectorAll('.cel.note textarea, .oc-nota textarea').forEach(function(e){ pezzo(e, 2.3, 0.6, 'rgb(246,236,210)'); });
   }
   var inCoda = false;
   function tutte(){ inCoda = false; document.querySelectorAll('#zlist .slotbox, #zlist .row.z-open').forEach(una); }
@@ -3932,6 +3931,54 @@ function ddClose(){
 #su-riga > #view-only-banner{order:0 !important;margin:0 !important;height:46px !important;}
 #su-riga > .btn, #su-riga > .sess{flex:none;height:46px !important;}
 #su-riga{margin:8px 12px 0;}
+
+/* ═══ OPEN DENTRO LOAD · la cella dell'esercizio come in Open (6/12) ═══
+   Stessa cella di Open: famiglia piccola sopra, nome grande, riga carico · note sotto, dietro il trattino del colore.
+   Luce e ombre le calcola cella-js come per Open. L'ipertrofia sopra non cambia. */
+#zlist .openzona .row.oc{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-auto-rows:auto;align-content:center;row-gap:4px;
+  padding:10px 16px 10px 24px!important;margin:0!important;height:auto!important;flex:1 1 84px!important;min-height:74px!important;
+  border:0!important;border-radius:2px;background-color:rgb(18,17,15)!important;overflow:hidden;}
+#zlist .openzona .row.oc > *{grid-column:1;min-width:0}
+#zlist .openzona .row.oc > .mvwrap{grid-column:2;grid-row:1 / span 3;align-self:center;padding:0!important}
+#zlist .openzona .row.oc.rf-tocca{box-shadow:inset -3px 0 0 rgba(220,100,100,.55)!important}
+.oc .rlab{display:flex!important;align-items:center;gap:8px;padding:0!important;margin:0!important;height:auto!important;border:0!important;line-height:1}
+.oc .rlab .n{font-size:9px!important;font-weight:600!important;letter-spacing:3px!important;text-transform:uppercase;opacity:.78}
+.oc .rlab .dot,.oc .ritmo{display:none!important}
+.oc .rlab .rfm{transform:scale(.85);transform-origin:left center}
+.oc .oc-nome{padding:0!important;gap:0!important;display:block!important}
+.oc .oc-nome .dd{display:inline-flex;max-width:100%;margin:0;padding:0;border:0!important;gap:10px;align-items:center}
+.oc .oc-nome .dd .v{flex:0 1 auto;font-size:24px!important;font-weight:400!important;letter-spacing:.2px;line-height:1.15;color:rgb(250,246,236);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc .oc-nome .dd .v.none{color:rgba(180,195,210,.22)!important;font-size:10px!important;letter-spacing:2px;text-transform:uppercase;line-height:2.4}
+.oc .oc-nome .dd .x{opacity:0;transition:opacity .15s}
+.oc:hover .oc-nome .dd .x,.oc .oc-nome .dd[aria-expanded="true"] .x{opacity:.6}
+.oc .oc-nota{position:relative;display:flex;align-items:baseline;gap:7px;padding:0 0 0 12px!important}
+.oc .oc-nota::before{content:'';position:absolute;left:0;top:2px;bottom:2px;width:1px;background:var(--fc,rgba(180,195,210,.5));opacity:.5}
+.oc .oc-nota:focus-within::before{background:rgba(212,168,74,1);opacity:.9}
+.oc .oc-nota .kgw{display:inline-flex!important;flex:none;padding:0!important;gap:0!important;margin:0}
+.oc .oc-nota .kgw .riga{display:inline-flex;align-items:baseline;gap:6px;margin:0;border:0!important;padding:0!important}
+.oc .oc-nota .kgw input,.oc .oc-nota textarea{font-family:inherit;font-size:15px!important;font-weight:500!important;line-height:1.35!important;
+  color:rgb(246,236,210);background:none!important;border:0!important;outline:0;padding:0!important;margin:0;box-shadow:none!important}
+.oc .oc-nota .kgw input{field-sizing:content;min-width:2ch;max-width:10em;width:auto}
+.oc .oc-nota textarea{flex:1 1 auto;min-width:0;field-sizing:content;height:auto!important;min-height:1.35em;max-height:5.4em;resize:none;overflow-y:auto;scrollbar-width:thin}
+.oc .oc-nota input::placeholder,.oc .oc-nota textarea::placeholder{color:rgba(180,195,210,.20);font-size:10px;font-weight:400;letter-spacing:2px;text-transform:uppercase}
+.oc .oc-nota input:placeholder-shown,.oc .oc-nota textarea:placeholder-shown{text-shadow:none!important}
+.oc .oc-nota input:focus::placeholder,.oc .oc-nota textarea:focus::placeholder{color:rgba(180,195,210,.34)}
+.oc .oc-sep{flex:none;font-style:normal;font-size:10px;color:rgba(180,195,210,.20)}
+.oc .oc-sep::before{content:'/'}
+.oc .oc-nota:has(.kgw input:not(:placeholder-shown)) .oc-sep{font-size:15px;color:rgba(246,236,210,.55)}
+.oc .oc-nota:has(.kgw input:not(:placeholder-shown)) .oc-sep::before{content:'\00b7'}
+.oc .kgw .az{display:none!important;position:static!important;margin-left:4px}
+.oc .kgw .az button{width:18px;height:18px}
+#zlist .openzona .row.oc{padding:7px 16px 7px 24px!important;flex:1 1 72px!important;min-height:60px!important;row-gap:2px}
+#zlist .openzona .row.oc.forza{box-shadow:none!important}
+.oc .oc-nota{align-items:center}
+.oc .oc-nota .kgw .riga{align-items:center}
+.oc .oc-nota .kgw input,.oc .oc-nota textarea{line-height:20px!important}
+.oc .oc-nota textarea{min-height:20px}
+.oc .oc-nota .kgw input:placeholder-shown{font-size:10px!important;letter-spacing:2px;text-transform:uppercase}
+@media(max-height:900px){ #zlist .openzona .row.oc{min-height:54px!important;padding-top:5px!important;padding-bottom:5px!important} .oc .oc-nome .dd .v{font-size:21px!important} }
+
+.oc .kgw.sporco .az{display:inline-flex!important}
 </style>
 
 <script id="in-sandbox-js">

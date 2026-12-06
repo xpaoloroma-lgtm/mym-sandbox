@@ -180,7 +180,17 @@ window.EseDescr = (function(){
     var r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
     try{ var rg = document.createRange(); rg.selectNodeContents(el); var rr = rg.getBoundingClientRect(); if(rr.width > 0 && rr.height > 0) r = rr; }catch(e){}   /* misura la scritta, non la casella che la contiene */
     var x, y, su = false, lato = false;
-    if(r.right + 12 + t.width <= window.innerWidth - 8){                       /* di fianco: non copre quello che sta sotto */
+    /* di fianco no se coprirebbe un tasto della stessa cella (es. "cambia esercizio" sul bordo destro in Open, "ipertrofia" in Load) */
+    function copreTasti(x0, y0){
+      var c = el.closest('.scheda-slot, .row, .srow, .block, .slotbox'); if(!c) return false;
+      return [].some.call(c.querySelectorAll('button, [data-mv]'), function(b){
+        if(el.contains(b) || b.contains(el)) return false;
+        var q = b.getBoundingClientRect(); if(!q.width) return false;
+        return q.left < x0 + t.width && q.right > x0 && q.top < y0 + t.height && q.bottom > y0;
+      });
+    }
+    var yLato = Math.max(8, Math.min(r.top - 4, window.innerHeight - t.height - 8));
+    if(r.right + 12 + t.width <= window.innerWidth - 8 && !copreTasti(r.right + 12, yLato)){   /* di fianco: non copre quello che sta sotto */
       lato = true; x = r.right + 12; y = Math.max(8, Math.min(r.top - 4, window.innerHeight - t.height - 8));
     } else {
       x = Math.max(8, Math.min(r.left, window.innerWidth - t.width - 8)); y = r.bottom + 8;
@@ -230,11 +240,26 @@ window.EseDescr = (function(){
     }
     return null;
   }
-  document.addEventListener('mouseover', function(e){
-    if(!e.target.closest) return;
+  /* il riquadro risponde solo sopra la SCRITTA del nome, non su tutta la casella che la contiene:
+     nelle celle di Open e Self la casella del nome è larga quanto la cella, e il riquadro usciva anche
+     passando sul vuoto a destra, coprendo il tasto per cambiare esercizio (6/12) */
+  function sullaScritta(el, x, y){
+    try{ var rg = document.createRange(); rg.selectNodeContents(el); var r = rg.getBoundingClientRect();
+      if(!r.width || !r.height) return true;
+      return x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 3 && y <= r.bottom + 3; }catch(er){ return true; }
+  }
+  var mmCoda = null;
+  document.addEventListener('mousemove', function(e){
+    if(mmCoda) return; var ev = {target:e.target, clientX:e.clientX, clientY:e.clientY, buttons:e.buttons};
+    mmCoda = requestAnimationFrame(function(){ mmCoda = null; guarda(ev); });
+  }, true);
+  document.addEventListener('mouseover', guarda);
+  function guarda(e){
+    if(!e.target || !e.target.closest) return;
     if(premuto || e.buttons || lascia){ nascondi(); return; }
     if(tip && tip.contains(e.target)){ trattieni(); return; }
     var el = trova(e.target);
+    if(el && !sullaScritta(el, e.clientX, e.clientY)) el = null;
     if(el === sopra){ trattieni(); return; }
     if(!el){ if(sopra && tip && tip.style.display === 'block'){ if(!via) nascondiTra(); } else nascondi(); return; }
     nascondi();
@@ -247,7 +272,7 @@ window.EseDescr = (function(){
         if(d) mostra(el, d, false, v); else if(ESE[k]) mostra(el, ESE[k], true, v); else if(v) mostra(el, '', false, v);
       });
     }, 280);
-  });
+  }
   document.addEventListener('mouseout', function(e){
     if(!sopra) return;
     var verso = e.relatedTarget;

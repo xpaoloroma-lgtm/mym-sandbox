@@ -10535,7 +10535,10 @@ tr.ore-scala td{border-top:1px solid var(--border);}
   /* la scritta grigia "74 · Upper" in alto a destra non serve: tolta. Al suo posto, passando sul nome, esce la descrizione dell'esercizio (ese-descr.js) */
   #scheda-slots .scheda-slot-id{display:none;}
   #scheda-slots .scheda-slot-name{grid-column:1 / -1;font-size:24px !important;font-weight:400;letter-spacing:.2px;line-height:1.15;color:rgb(250,246,236);}
-  #scheda-slots .scheda-slot-swap{top:8px;right:8px;}
+  /* cambia esercizio: come in Self, sul bordo destro a metà altezza, compare passando sulla cella (6/12) */
+  #scheda-slots .scheda-slot{position:relative;}
+  #scheda-slots .scheda-slot-swap{top:50%;right:8px;margin-top:-11px;width:22px;height:22px;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:2px;color:rgba(180,195,210,.55);}
+  #scheda-slots .scheda-slot-swap:hover{border:0;color:rgba(240,210,140,.95);background:rgba(212,168,74,0.10);}
   #scheda-slots .scheda-slot:hover .scheda-slot-id{opacity:0;}
   /* la nota: sotto il nome, bianco caldo, rientrata dietro al suo trattino; cresce con il testo fino a quattro righe */
   #scheda-slots .scheda-slot-right{border-left:0 !important;position:relative;padding-left:12px;display:block;}
@@ -17090,7 +17093,7 @@ function renderScheda(flashFam){
         '<div class="scheda-slot-label" style="color:'+slot.color+'">'+slot.label+'</div>'+
         '<div class="scheda-slot-name">'+ch.nome+'</div>'+
         '<div class="scheda-slot-id">'+String(ch.id).padStart(2,'0')+' &middot; '+(DB_FAM[ch.fam]||{label:ch.fam}).label+'</div>'+
-        '<button class="scheda-slot-swap" onclick="openSwap(\''+slot.key+'\',event)">↔</button>'+
+        '<button class="scheda-slot-swap" title="Cambia esercizio" aria-label="Cambia esercizio" onclick="openSwap(\''+slot.key+'\',event)"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12"><path d="M10 4.5A4.2 4.2 0 0 0 2.4 3.6M2 7.5a4.2 4.2 0 0 0 7.6.9M2.2 1.6v2.2h2.2M9.8 10.4V8.2H7.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
       '</div>'+
       '<div class="scheda-slot-right">'+
         '<textarea spellcheck="false" class="scheda-note-inp" placeholder="carico / note" data-key="'+slot.key+'">'+encNote(noteVal)+'</textarea>'+

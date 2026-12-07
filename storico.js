@@ -118,8 +118,16 @@
     return [['Sedute', String(sed.length)], ['Ultima', sed.length ? dataBreve(sed[0].giorno) : '—'], ['Dal', dal ? dataBreve(dal) + '/' + String(dal).slice(2, 4) : '—'], ['Scheda di', di || '—']];
   }
 
-  function riga(v, conProto, sel){
+  function riga(v, conProto, sel, corta){
     var col = v.proto ? COLORE[v.proto] : (v.tipo === 'redflag' ? '#e56464' : 'rgba(180,195,210,.6)');
+    if(corta){
+      /* una riga sola, per il quadro: data · cosa · dettaglio · trainer. Il dettaglio lungo si taglia (intero al passaggio del mouse e in Dettagli) */
+      var resto = [v.dett, v.dett2].filter(Boolean).join(' · ');
+      return '<div class="sto-v sto-corta sto-' + v.tipo + (sel ? ' sel' : '') + '"' + (v.id ? ' data-pas-riga="' + esc(v.id) + '"' : '') + ' style="--sc:' + col + '" title="' + esc([v.titolo, resto, v.nota].filter(Boolean).join(' · ')) + '">'
+        + '<div class="sto-n"><i></i></div><span class="sto-d">' + dataBreve(v.giorno) + '</span>'
+        + '<span class="sto-t">' + (v.segno ? '<b>' + v.segno + '</b> ' : '') + esc(v.titolo) + (conProto && v.proto && v.tipo !== 'passaggio' ? '<em>' + esc(nomeP(v.proto)) + '</em>' : '') + '</span>'
+        + '<span class="sto-x">' + esc(resto) + '</span><span class="sto-pt">' + esc(v.pt || '') + '</span></div>';
+    }
     return '<div class="sto-v sto-' + v.tipo + (sel ? ' sel' : '') + '"' + (v.id ? ' data-pas-riga="' + esc(v.id) + '"' : '') + ' style="--sc:' + col + '">'
       + '<div class="sto-n"><i></i></div>'
       + '<div class="sto-c">'
@@ -154,16 +162,31 @@
     var mesi = [], per = {};
     lista.forEach(function(v){ var m = v.giorno.slice(0, 7); if(!per[m]){ per[m] = []; mesi.push(m); } per[m].push(v); });
     var aperti = opt.aperti || {};
-    h += '<div class="sto-lista">' + mesi.map(function(m, i){
+    function conta(vv){ var sed = vv.filter(function(v){ return v.tipo === 'seduta'; }).length, altro = vv.length - sed;
+      return sed + (sed === 1 ? ' seduta' : ' sedute') + (altro ? ' · ' + altro + (altro === 1 ? ' altro' : ' altri') : ''); }
+    function mese(m, i){
       var vv = per[m], p = m.split('-'), nome = MESI[+p[1] - 1] + ' ' + p[0];
-      var sed = vv.filter(function(v){ return v.tipo === 'seduta'; }).length, altro = vv.length - sed;
       var apri = i < APERTI ? aperti[m] !== false : aperti[m] === true;
-      var cont = sed + (sed === 1 ? ' seduta' : ' sedute') + (altro ? ' · ' + altro + (altro === 1 ? ' altro' : ' altri') : '');
       return '<div class="sto-mese' + (apri ? ' aperto' : '') + '" data-sto-mese="' + m + '">'
-        + '<button type="button" class="sto-mt"><span>' + nome + '</span><em>' + cont + '</em></button>'
-        + (apri ? '<div class="sto-mv">' + vv.map(function(v){ return riga(v, piuProto); }).join('') + '</div>' : '')
+        + '<button type="button" class="sto-mt"><span>' + nome + '</span><em>' + conta(vv) + '</em></button>'
+        + (apri ? '<div class="sto-mv">' + vv.map(function(v){ return riga(v, piuProto, false, opt.corta); }).join('') + '</div>' : '')
         + '</div>';
-    }).join('') + '</div>';
+    }
+    /* GLI ANNI PASSATI su una riga ciascuno (anno · sedute · altri): con dieci anni di storia la lista resta corta.
+       Un clic apre l'anno e mostra i suoi mesi, chiusi. L'anno in corso e i due mesi più recenti restano come sono. */
+    var anno = String(new Date().getFullYear()), lista2 = '', anniFatti = {};
+    mesi.forEach(function(m, i){
+      var y = m.slice(0, 4);
+      if(i < APERTI || y === anno){ lista2 += mese(m, i); return; }
+      if(anniFatti[y]) return; anniFatti[y] = 1;
+      var suoi = mesi.filter(function(x, j){ return x.slice(0, 4) === y && !(j < APERTI); }), tutte = [];
+      suoi.forEach(function(x){ tutte = tutte.concat(per[x]); });
+      var apri = aperti['Y' + y] === true;
+      lista2 += '<div class="sto-mese sto-anno' + (apri ? ' aperto' : '') + '" data-sto-mese="Y' + y + '">'
+        + '<button type="button" class="sto-mt"><span>' + y + '</span><em>' + conta(tutte) + '</em></button>'
+        + (apri ? '<div class="sto-mv sto-anno-mesi">' + suoi.map(function(x){ return mese(x, 99); }).join('') + '</div>' : '') + '</div>';
+    });
+    h += '<div class="sto-lista">' + lista2 + '</div>';
     return h;
   }
 
@@ -210,6 +233,8 @@
   + '.sto-mese.aperto .sto-mt::before{transform:rotate(90deg);}'
   + '.sto-mt:hover span{color:#E4B85A;}'
   + '.sto-mv{padding:0 0 8px;}'
+  + '.sto-anno > .sto-mt span{letter-spacing:3px;color:rgba(212,168,74,.85);}'
+  + '.sto-anno-mesi{padding-left:14px;}'
   + '.sto-v{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:start;padding:6px 14px 6px 10px;}'
   + '.sto-n{display:flex;justify-content:center;padding-top:5px;}'
   + '.sto-n i{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--sc);box-sizing:border-box;}'
@@ -225,6 +250,10 @@
   + '.sto-y{font-size:10.5px;color:rgba(200,175,90,.7);margin-top:2px;}'
   + '.sto-z{font-size:10.5px;color:rgba(180,195,210,.6);margin-top:3px;}'
   + '.sto-v.sel{background:rgba(212,168,74,.08);}'
+  + '.sto-corta{grid-template-columns:22px 44px auto minmax(0,1fr) auto;align-items:baseline;column-gap:10px;padding:5px 6px 5px 0;}'
+  + '.sto-corta .sto-n{padding-top:0;align-self:center;}'
+  + '.sto-corta .sto-t,.sto-corta .sto-x{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+  + '.sto-corta .sto-x{min-width:0;}'
   + '.sto-pt{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(212,168,74,.8);padding-top:2px;padding-left:8px;}'
   + '.sto-pannello{display:flex;flex-direction:column;min-height:0;height:100%;overflow-y:auto;}'
   /* la testata "Storico" uguale in tutti i protocolli */

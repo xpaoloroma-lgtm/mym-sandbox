@@ -74,6 +74,8 @@ def test_dettagli_sono_lo_storico(sandbox):
     # niente timeline doppia (sta nel pannello di Protocolli)
     assert pg.js("!!document.querySelector('#cd-screen .cl-tl')") is False
     # le schede per modificare le red flag ci sono
+    assert pg.js("!!document.getElementById('cd-rf-carte')") is False, 'le schede per modificare stanno dietro "modifica"'
+    pg.js("document.querySelector('[data-cd-mod]').click()"); pg.aspetta(300)
     assert pg.js("document.querySelectorAll('#cd-rf-carte .rf-card').length") >= 7
     # scelta del protocollo
     p = pg.js("document.querySelector('#cd-filtri [data-cd-f]:not([data-cd-f=\"\"])').getAttribute('data-cd-f')")

@@ -10878,7 +10878,18 @@ body:not(.nv-dentro) .header-right > :not(.nv-sempre){display:none !important;}
 .cd2-rf{border-left:1px solid rgba(180,195,210,0.10);padding-left:36px;}
 #chooser-riprendi{display:flex;align-items:center;gap:16px;justify-content:center;margin:0 auto 22px;padding:10px 14px;border:1px solid rgba(230,150,150,.45);border-radius:2px;font-size:12.5px;color:rgba(235,215,215,.92);}
 #chooser-riprendi button{background:none;border:1px solid rgba(212,168,74,.7);border-radius:2px;padding:7px 14px;font-family:var(--font);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#E4B85A;cursor:pointer;}
+.pas-altre{background:none;border:1px solid rgba(212,168,74,.5);border-radius:2px;padding:5px 12px;margin:8px 0 0;font-family:var(--font);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#E4B85A;cursor:pointer;}
+h4 .pas-altre{margin:0 0 0 12px;vertical-align:middle;}
+#pas-admin h4.ps-tit{margin-top:30px !important;}
 .cl-stato.st-rf{border-left-color:rgba(229,100,100,.85) !important;color:rgba(240,190,190,.95) !important;}
+.cd-rf2{display:flex;flex-direction:column;gap:6px;}
+.cd-rf2-r{border-left:3px solid var(--rf-color);padding:6px 10px 7px;background:rgba(200,120,120,.04);}
+.cd-rf2-su{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.cd-rf2-su b{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--rf-color);}
+.cd-rf2-su span{font-size:11px;color:rgba(190,204,218,.7);}
+.cd-rf2-n{font-size:12.5px;color:#f0ebdc;margin-top:3px;}
+.cd-rf2-f{font-size:11.5px;color:#e8c878;margin-top:2px;}
+.cd-tit .cd-rf-elenco + .cd-rf-elenco{margin-left:10px;}
 .cd-nota{display:block;width:100%;box-sizing:border-box;min-height:70px;margin-bottom:26px;background:rgba(0,0,0,.25);border:1px solid rgba(180,195,210,.2);border-radius:2px;padding:10px 12px;color:#f0ebdc;font-family:var(--font);font-size:13px;line-height:1.45;resize:vertical;}
 #cd-sto .sto-num{grid-template-columns:repeat(4,1fr);}
 @media (max-width:1180px){ .cd2-in{grid-template-columns:minmax(0,1fr);} .cd2-rf{border-left:0;padding-left:0;margin-top:28px;} .cd2{padding:18px 18px 40px;} }
@@ -10938,6 +10949,12 @@ body:not(.nv-dentro) .header-right > :not(.nv-sempre){display:none !important;}
 }
 .rfp-cli-nota:focus{border-color:rgba(200,175,90,0.55);}
 .rfp-chips{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;}
+.rfp-chip{white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;flex:none;}
+.rfp-chips.sx{flex-wrap:nowrap;overflow:hidden;flex:none;}
+.rfp-cli-sx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;}
+.rfp-cli-sx .rfp-cli-nome{max-width:100%;}
+.rfp-cli-sx .rfp-chips.sx{max-width:100%;}
+.rfp-cli-sx .rfp-chip{min-width:0;flex:0 1 auto;}
 .rfp-chip{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:3px 7px;border:1px solid var(--rfc);border-radius:2px;color:var(--rfc);}
 .rfp-togli{
   flex:none;background:none;border:0;padding:0;cursor:pointer;font-family:var(--font);
@@ -11162,9 +11179,9 @@ function clEventi(c, quante){
   if(!window.Storico || !c.state) return '';
   var l = Storico.voci(c).filter(function(v){ return v.tipo === 'passaggio' || v.tipo === 'progressione' || v.tipo === 'redflag' || v.tipo === 'uscito'; });   /* avanzamenti e variazioni stanno nello storico del protocollo */
   if(!l.length) return '';
-  var vis = l.slice(0, quante), resto = l.length - vis.length;
+  var vis = l.slice(0, quante), resto = l.length - vis.length;   /* sempre gli ultimi: il quadro non si allunga con gli anni */
   if(_pasVisto && !vis.some(function(v){ return v.id === _pasVisto; })){ var toc = l.filter(function(v){ return v.id === _pasVisto; })[0]; if(toc) vis[vis.length - 1] = toc; }
-  return '<div class="cl-eventi">' + vis.map(function(v){ return Storico.riga(v, false, v.id && v.id === _pasVisto); }).join('')
+  return '<div class="cl-eventi">' + vis.map(function(v){ return Storico.riga(v, false, v.id && v.id === _pasVisto, true); }).join('')
     + (resto > 0 ? '<button type="button" class="cl-ev-altri" data-dettagli="' + clEsc(c.id) + '">altri ' + resto + ' in Dettagli</button>' : '') + '</div>';
 }
 var _clPrimo = null;   /* {id, a}: il protocollo scelto per un cliente nuovo, prima di Entra */
@@ -11188,7 +11205,7 @@ function clGiu(c, proto){
             var rg = pasRegola(c, 'nuovo', p), no = rg === 'no', per = rfPerche(c, p);
             return '<button type="button" class="pas-c ' + rg + (primoA === p ? ' sel' : '') + '"' + (no ? ' disabled' : ' data-primo="' + p + '"') + (per ? ' title="' + clEsc(per) + '"' : '') + ' style="--lc:' + CL_COLORE[p] + '"><b>' + CL_NOME[p] + '</b><i>' + (no ? 'non è possibile' : rg) + '</i></button>';
           }).join('') + '</div>' + (primoA && rfPerche(c, primoA) ? '<div class="pas-rf">' + clEsc(rfPerche(c, primoA)) + '</div>' : '') : '')
-        + (c.state && c.state.notaCliente ? '<div class="cl-nota">' + clEsc(c.state.notaCliente) + '</div>' : '')
+        + (c.state && c.state.notaCliente ? '<div class="cl-nota" title="' + clEsc(c.state.notaCliente) + '">' + clEsc(c.state.notaCliente) + '</div>' : '')
         + (k === 'nuovo' || k === 'attesa' || !(c.state && clTratti(c).length) ? '' : clTimeline(c, null));   /* niente storia, niente timeline vuota */
   /* in fondo: i due simboli, poi chi sei e "Entra" */
   var ptScelto = clPt();
@@ -11415,7 +11432,9 @@ function clScheda(){
   /* la scheda sta sotto la griglia: quando apri un cliente si porta in vista (solo quanto basta) */
   if(nuovo) setTimeout(function(){ try{ box.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){} }, 60);
   box.innerHTML = '<div class="cs-testa"><span class="cs-nome">' + clEsc(c.id) + '</span><span class="cl-proto">' + (proto ? CL_NOME[proto] : 'nessun protocollo') + '</span>'
-                + rf.map(function(f){ return '<span class="cl-rf">' + clEsc(f.name) + '</span>'; }).join('')
+                /* al massimo 3 nomi, poi +N (tutte al passaggio del mouse e in Dettagli): con tante red flag la testata resta su una riga */
+                + rf.slice(0, 3).map(function(f){ return '<span class="cl-rf">' + clEsc(f.name) + '</span>'; }).join('')
+                + (rf.length > 3 ? '<span class="cl-rf" title="' + clEsc(rf.slice(3).map(function(f){ return f.name; }).join(', ')) + '">+' + (rf.length - 3) + '</span>' : '')
                 + '</div>'
                 + clGiu(c, proto);
 }
@@ -11812,7 +11831,7 @@ function pasNellaFinestra(c, proto){
   /* un cliente nuovo che ha già scelto (o chiesto) il primo protocollo si tratta come gli altri, partendo da "nuovo" */
   if(!proto) proto = 'nuovo';
   var h = '', att = pasInAttesa(c);
-  h += clEventi(c, 4);
+  h += clEventi(c, 3);
   if(!att && _pasApre && _pasApre.id === c.id){
     var q = _pasApre, lib = q.a ? pasLibero(c, proto, q.a) : false;
     /* il primo protocollo di un cliente nuovo non ha un motivo da scegliere */
@@ -11862,6 +11881,7 @@ function pasClic(t){
   return false;
 }
 /* in cima al pannello Admin */
+var _pasAdminTutte = false;
 function pasAdmin(){
   var body = document.getElementById('admin-body'); if(!body) return;
   var box = document.getElementById('pas-admin');
@@ -11870,10 +11890,15 @@ function pasAdmin(){
   pasClienti().forEach(function(c){ pasLista(c).forEach(function(p){ if(p.stato === 'attesa') att.push([c, p]); else if(p.stato === 'libero' && !p.visto) avv.push([c, p]); }); });
   att.sort(function(a, b){ return a[1].ts - b[1].ts; }); avv.sort(function(a, b){ return a[1].ts - b[1].ts; });
   var h = '<h4>Cambi di protocollo da approvare' + (att.length ? ' · ' + att.length : '') + '</h4>';
-  h += att.length ? att.map(function(x){ return '<div class="pas-riga attesa">' + pasRigaTesto(x[0], x[1], true) + '<span class="pas-fa"><button type="button" class="si" data-pas-si="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Approva</button><button type="button" data-pas-no="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Rifiuta</button></span></div>'; }).join('') : '<div class="pas-vuoto">Nessuna richiesta.</div>';
+  /* 7/12: con tante richieste l'Admin non diventa un muro: le 8 più vecchie (le prime da decidere), le altre a richiesta.
+     Gli avvisi (solo da leggere) sono al massimo 5, con "tutti visti" per svuotarli in un colpo. Sono scelte, non misure. */
+  var A_MAX = 8, V_MAX = 5, attVis = _pasAdminTutte ? att : att.slice(0, A_MAX);
+  h += att.length ? attVis.map(function(x){ return '<div class="pas-riga attesa">' + pasRigaTesto(x[0], x[1], true) + '<span class="pas-fa"><button type="button" class="si" data-pas-si="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Approva</button><button type="button" data-pas-no="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Rifiuta</button></span></div>'; }).join('')
+       + (att.length > A_MAX ? '<button type="button" class="pas-altre" data-pas-tutte>' + (_pasAdminTutte ? 'mostra le prime ' + A_MAX : 'altre ' + (att.length - A_MAX)) + '</button>' : '')
+       : '<div class="pas-vuoto">Nessuna richiesta.</div>';
   if(avv.length){
-    h += '<h4 style="margin-top:18px">Avvisi · ' + avv.length + '</h4>'
-       + avv.map(function(x){ return '<div class="pas-riga">' + pasRigaTesto(x[0], x[1], true) + '<span class="pas-fa"><button type="button" data-pas-ok="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Visto</button></span></div>'; }).join('');
+    h += '<h4 style="margin-top:18px">Avvisi · ' + avv.length + (avv.length > 1 ? ' <button type="button" class="pas-altre" data-pas-tuttivisti>tutti visti</button>' : '') + '</h4>'
+       + avv.slice(-V_MAX).reverse().map(function(x){ return '<div class="pas-riga">' + pasRigaTesto(x[0], x[1], true) + '<span class="pas-fa"><button type="button" data-pas-ok="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Visto</button></span></div>'; }).join('');
   }
   h += pasSchema([], true);
   box.innerHTML = h;
@@ -11931,6 +11956,8 @@ window.addEventListener('load', function(){
   var body = document.getElementById('admin-body');
   if(body) body.addEventListener('click', function(ev){
     var e, t = ev.target;
+    if(t.closest('[data-pas-tutte]')){ _pasAdminTutte = !_pasAdminTutte; pasAdmin(); return; }
+    if(t.closest('[data-pas-tuttivisti]')){ pasClienti().forEach(function(c){ var cambiato = false; pasLista(c).forEach(function(p){ if(p.stato === 'libero' && !p.visto){ p.visto = true; cambiato = true; } }); if(cambiato) pasSalva(c); }); pasAdmin(); if(window.avvBadge) window.avvBadge(); return; }
     if((e = t.closest('[data-pas-si]'))) pasDecidi(e.getAttribute('data-pas-cl'), e.getAttribute('data-pas-si'), 'si');
     else if((e = t.closest('[data-pas-no]'))) pasDecidi(e.getAttribute('data-pas-cl'), e.getAttribute('data-pas-no'), 'no');
     else if((e = t.closest('[data-pas-ok]'))) pasDecidi(e.getAttribute('data-pas-cl'), e.getAttribute('data-pas-ok'), 'visto');
@@ -12247,12 +12274,8 @@ function rfpLuci(codice){
 }
 /* per un cliente: in ogni protocollo vale il colore peggiore tra i suoi red flag */
 function rfpCodiceCliente(c){
-  var out = RFP_CHIAVI.map(function(){ return 'v'; });
-  Object.keys(RFP_MATCH).forEach(function(id){
-    if(!rfpHa(c, id)) return;
-    RFP_MATCH[id].split('').forEach(function(k, i){ if(RFP_PEGGIO[k] > RFP_PEGGIO[out[i]]) out[i] = k; });
-  });
-  return out.join('');
+  /* 7/12: la stessa regola dei passaggi (rfLivello, con la somma delle red flag): quello che si vede qui è quello che il sistema fa */
+  return RFP_CHIAVI.map(function(p){ return rfLivello(c, p).k; }).join('');
 }
 var _rfpSel = null;      /* id del red flag scelto, null = tutti */
 function rfpEsc(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -12355,13 +12378,14 @@ function rfpDisegna(){
     r += '<div class="rfp-lista">';
     if(!conUno.length) r += '<div class="rfp-vuoto">Nessun cliente con un red flag acceso.</div>';
     conUno.sort(rfpPerNome).forEach(function(c){
-      var chips = '';
-      tutte.forEach(function(f){
-        if(rfpHa(c, f.id)) chips += '<span class="rfp-chip" style="--rfc:'+f.color+'">'+rfpEsc(f.id==='__custom' ? (rfpNota(c,f.id)||'Custom') : f.name)+'</span>';
-      });
+      /* al massimo 2 nomi, poi +N (tutti al passaggio del mouse): con tante red flag la riga resta una */
+      var sue = tutte.filter(function(f){ return rfpHa(c, f.id); }).map(function(f){ return {nome:(f.id==='__custom' ? (rfpNota(c,f.id)||'Custom') : f.name), colore:f.color}; });
+      var chips = sue.slice(0, 2).map(function(x){ return '<span class="rfp-chip" style="--rfc:'+x.colore+'" title="'+rfpEsc(x.nome)+'">'+rfpEsc(x.nome)+'</span>'; }).join('')
+        + (sue.length > 2 ? '<span class="rfp-chip" style="--rfc:rgba(225,232,240,.6)" title="'+rfpEsc(sue.slice(2).map(function(x){ return x.nome; }).join(', '))+'">+'+(sue.length-2)+'</span>' : '');
       var cod = rfpCodiceCliente(c);
       var luci = '<span class="rfp-cli-luci">' + cod.split('').map(function(k, i){ return '<i class="rfp-sem-'+k+'" title="'+RFP_PROTO[i]+': '+RFP_PAROLA[k]+'"></i>'; }).join('') + '</span>';
-      r += '<div class="rfp-cli"><button type="button" class="rfp-cli-nome" data-apri="'+rfpEsc(c.id)+'">'+rfpEsc(c.id)+'</button><div class="rfp-chips sx">'+chips+'</div>'+luci+'</div>';
+      /* nome sopra, red flag sotto (al massimo 2 + N): la riga ha sempre la stessa forma, a ogni larghezza */
+      r += '<div class="rfp-cli"><div class="rfp-cli-sx"><button type="button" class="rfp-cli-nome" data-apri="'+rfpEsc(c.id)+'">'+rfpEsc(c.id)+'</button><div class="rfp-chips sx">'+chips+'</div></div>'+luci+'</div>';
     });
     r += '</div>';
   } else {
@@ -12459,7 +12483,7 @@ function sedutaSegna(clientId, proto, pt){
    Dettagli = tutto quello che è successo al cliente, cioè gli storici. È lo stesso storico che c'è a destra in ogni protocollo
    (storico.js), qui con tutti i protocolli insieme e la scelta del protocollo in alto. Il pannello in Protocolli resta la sintesi (timeline).
    A destra le red flag: quelle accese e le schede per modificarle (con le password, come sempre). */
-var _cdCliente = null, _cdFiltro = '';
+var _cdCliente = null, _cdFiltro = '', _cdModifica = false;
 function cdCli(){ return (_csList || []).find(function(z){ return z.id === _cdCliente; }); }
 function cdOpen(clientId){
   var corpo = document.getElementById('cd-corpo'); if(!corpo || !window.Storico) return;
@@ -12470,7 +12494,9 @@ function cdOpen(clientId){
   /* la nota del cliente si salva mentre si scrive (un attimo dopo l'ultimo tasto) */
   corpo.oninput = function(e){ if(!e.target || e.target.id !== 'cd-nota') return; var c = cdCli(); if(!c) return; if(!c.state) c.state = {};
     c.state.notaCliente = e.target.value; clearTimeout(window._cdNotaT); window._cdNotaT = setTimeout(function(){ if(typeof pasSalva === 'function') pasSalva(c); }, 600); };
-  corpo.onclick = function(e){ var b = e.target.closest && e.target.closest('[data-cd-f]'); if(!b) return; _cdFiltro = b.getAttribute('data-cd-f'); cdDisegna(); };
+  _cdModifica = false;
+  corpo.onclick = function(e){ if(e.target.closest && e.target.closest('[data-cd-mod]')){ _cdModifica = !_cdModifica; cdDisegna(); return; }
+    var b = e.target.closest && e.target.closest('[data-cd-f]'); if(!b) return; _cdFiltro = b.getAttribute('data-cd-f'); cdDisegna(); };
   /* le red flag di questo cliente si modificano qui, con le stesse schede e le stesse regole della finestra */
   window.RF_CURRENT_CLIENT = clientId;
   if(typeof rfLoadForClient === 'function') rfLoadForClient(clientId);
@@ -12504,20 +12530,21 @@ function cdDisegna(){
   if(_cdFiltro && ps.indexOf(_cdFiltro) < 0) _cdFiltro = '';
   document.getElementById('cd-filtri').innerHTML = '<button type="button" class="cd2-f' + (!_cdFiltro ? ' sel' : '') + '" data-cd-f="">Tutto</button>'
     + ps.map(function(p){ return '<button type="button" class="cd2-f' + (_cdFiltro === p ? ' sel' : '') + '" data-cd-f="' + p + '" style="--pc:' + CL_COLORE[p] + '">' + CL_NOME[p] + '<em>' + conta[p] + '</em></button>'; }).join('');
-  Storico.monta(document.getElementById('cd-sto'), c, {filtro:_cdFiltro || null, di:proto ? clChiScheda(c, proto) : '', vuoto:'Ancora niente'});
+  Storico.monta(document.getElementById('cd-sto'), c, {corta:true, filtro:_cdFiltro || null, di:proto ? clChiScheda(c, proto) : '', vuoto:'Ancora niente'});
   /* red flag: accese, poi le schede per modificarle */
-  var h = '<div class="cd-tit">Red flag <button type="button" class="cd-rf-elenco" onclick="rfpOpen()">tutte le red flag</button></div>';
-  h += accese.length ? '<div class="cd-rf">' + accese.map(function(a){
-      return '<div class="cd-rf-uno' + (a.custom ? ' custom' : '') + '" style="--rf-color:' + a.colore + '">'
-        + '<div class="cd-rf-su"><span class="cd-rf-nome">' + clEsc(a.nome) + '</span>' + (a.custom ? '<span class="cd-rf-tipo">custom</span>' : '') + '</div>'
-        + '<div class="cd-rf-dal">' + (a.dal ? 'dal ' + cdGiorno(a.dal) : 'data non registrata') + '</div>'
-        + (a.nota ? '<div class="cd-rf-nota">' + clEsc(a.nota) + '</div>' : '')
-        + (a.fai ? '<div class="cd-rf-fai">' + clEsc(a.fai) + '</div>' : '') + '</div>';
+  /* le accese: una riga compatta ciascuna (nome, da quando, nota, cosa fai). Con 8 red flag la colonna resta leggibile.
+     Le schede per accendere e spegnere stanno dietro "Modifica": servono di rado, non devono allungare la pagina */
+  var h = '<div class="cd-tit">Red flag <button type="button" class="cd-rf-elenco" onclick="rfpOpen()">tutte le red flag</button>'
+        + '<button type="button" class="cd-rf-elenco" data-cd-mod>' + (_cdModifica ? 'chiudi' : 'modifica') + '</button></div>';
+  h += accese.length ? '<div class="cd-rf2">' + accese.map(function(a){
+      return '<div class="cd-rf2-r" style="--rf-color:' + a.colore + '"><div class="cd-rf2-su"><b>' + clEsc(a.nome) + '</b><span>' + (a.dal ? 'dal ' + cdGiorno(a.dal) : 'data non registrata') + '</span></div>'
+        + (a.nota ? '<div class="cd-rf2-n">' + clEsc(a.nota) + '</div>' : '')
+        + (a.fai ? '<div class="cd-rf2-f">' + clEsc(a.fai) + '</div>' : '') + '</div>';
     }).join('') + '</div>' : '<div class="cd-niente">Nessuna</div>';
   var schede = document.getElementById('rf-cards-wrap');
   h = '<div class="cd-tit">Note</div><textarea id="cd-nota" class="cd-nota" spellcheck="false">' + clEsc(st.notaCliente || '') + '</textarea>'
     + '<div class="cd-tit" style="margin-top:26px">' + h.slice('<div class="cd-tit">'.length);
-  h += '<div class="cd-tit" style="margin-top:26px">Modifica</div><div id="cd-rf-carte">' + (schede ? schede.innerHTML : '') + '</div>';
+  if(_cdModifica) h += '<div id="cd-rf-carte" style="margin-top:14px">' + (schede ? schede.innerHTML : '') + '</div>';
   var vecchia = document.getElementById('cd-nota'), fuoco = vecchia && document.activeElement === vecchia;
   if(!fuoco) document.getElementById('cd-rf').innerHTML = h;   /* mentre si scrive la nota non si ridisegna */
 }
@@ -12626,10 +12653,8 @@ window.addEventListener('load', function(){
      Per starci senza scorrere: la griglia un po' più bassa e la scheda su due colonne (timeline a sinistra, passaggi a destra, tasti sotto). */
   @media (min-width:1500px){
     #mappa{height:clamp(380px, 46vh, 600px);}
-    #cl-scheda .cl-giu{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4px 32px;align-items:start;}
-    #cl-scheda .cl-giu > *{grid-column:2;min-width:0;}
-    #cl-scheda .cl-giu > .cl-tl{grid-column:1;grid-row:1 / span 6;}
-    #cl-scheda .cl-giu > .cl-nota,#cl-scheda .cl-giu > .cl-piede{grid-column:1 / -1;}
+    /* 7/12: niente più due colonne. Una colonna sola, uguale a tutte le larghezze: avvisi, nota, timeline, ultimi fatti, tasti.
+       Così con gli anni il quadro non cambia altezza: la timeline è sempre un anno, i fatti sono sempre gli ultimi 3, la nota sempre 2 righe. */
   }
   /* la scheda del cliente aperto */
   #cl-scheda.si{display:block;box-sizing:border-box;border:1px solid rgba(212,168,74,0.55);border-left:3px solid var(--pc);border-radius:0 3px 3px 0;background:rgba(212,168,74,0.04);padding:14px 18px 16px;font-family:var(--font);}
@@ -14873,7 +14898,8 @@ function eseClose(){
 <style>
 #cl-su{display:flex;gap:10px;align-items:stretch;}
 .cl-nick{margin-left:10px;font-size:12px;letter-spacing:1px;color:rgba(190,204,218,0.6);}
-.cl-nota{padding:2px 2px 12px;font-size:13px;line-height:1.5;color:rgba(215,226,236,0.8);white-space:pre-wrap;}
+.cl-nota{padding:2px 2px 0;margin-bottom:12px;font-size:13px;line-height:1.5;color:rgba(215,226,236,0.8);white-space:pre-wrap;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}   /* due righe al massimo: la nota intera è in Dettagli */
 #cl-su #cl-cerca{flex:1;min-width:0;}
 #nc-apri{flex:none;height:auto;padding:0 14px;background:rgba(200,175,90,0.05);border:1px solid rgba(212,168,74,0.55);border-radius:2px;cursor:pointer;
   font-family:var(--font);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(232,207,143,0.95);white-space:nowrap;}

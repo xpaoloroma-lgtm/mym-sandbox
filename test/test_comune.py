@@ -177,19 +177,34 @@ def test_filtro_stato(sandbox):
 
 
 def test_cliente_nuovo_sceglie_il_protocollo_e_non_entra_in_open(sandbox):
+    """7/12: il nuovo sceglie il protocollo nella sua scheda e usa un tasto solo: Entra (libero) o Chiedi (approvazione)."""
     pg = sandbox(960)
     _demo(pg)
     pg.js("_clAperto='Nadia Conti'; _clPtScelto={id:'Nadia Conti',pt:'PR'}; clDisegna()"); pg.aspetta(500)
     assert pg.js("!!document.querySelector('#cl-scheda .cl-tl')") is False, 'niente timeline vuota'
-    assert pg.js("!!document.querySelector('#cl-scheda .pas-box')"), 'si apre subito la scelta del protocollo'
-    assert pg.js("!!document.querySelector('#cl-scheda .pas-motivi')") is False, 'il primo protocollo non chiede un motivo'
-    assert pg.js("document.querySelector('#cl-scheda [data-entra]').disabled")
-    pg.js("clEntra('Nadia Conti')"); pg.aspetta(800)
+    assert pg.js("!!document.querySelector('#cl-scheda .pas-box')") is False, 'niente riquadro del cambio'
+    assert pg.js("!!document.querySelector('#cl-scheda .cl-stato')") is False, 'nessuna riga doppia: lo dice già il titolo'
+    assert pg.js("document.querySelector('#cl-scheda [data-entra]').disabled"), 'senza scelta non si entra'
+    pg.js("clEntra('Nadia Conti')"); pg.aspetta(500)
     assert pg.js("document.getElementById('duo-screen').classList.contains('off') || getComputedStyle(document.getElementById('duo-screen')).display==='none'"), 'non entra in Open di nascosto'
-    pg.p.click('#cl-scheda [data-pas-a="open"]'); pg.aspetta(300)
-    pg.p.click('#cl-scheda [data-pas-manda]'); pg.aspetta(500)
-    assert _stati(pg)['Nadia Conti'] == 'pronto', 'scelto Open: da iniziare'
-    assert not pg.js("document.querySelector('#cl-scheda [data-entra]').disabled")
+    pg.p.click('#cl-scheda [data-primo="self"]'); pg.aspetta(300)
+    assert pg.js("document.querySelector('#cl-scheda [data-entra]').textContent").strip() == 'Chiedi'
+    pg.p.click('#cl-scheda [data-primo="open"]'); pg.aspetta(300)
+    assert 'Entra' in pg.js("document.querySelector('#cl-scheda [data-entra]').textContent")
+    pg.p.click('#cl-scheda [data-entra]'); pg.aspetta(1200)
+    st = pg.js("(function(){var c=_csList.filter(function(c){return c.id==='Nadia Conti'})[0];return [csCurrentProto(c), c.state.passaggi.length]})()")
+    assert st == ['open', 1], st
+    pg.nessun_errore()
+
+
+def test_cliente_nuovo_chiede_e_resta_in_attesa(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    pg.js("_clAperto='Nadia Conti'; _clPtScelto={id:'Nadia Conti',pt:'PR'}; clDisegna()"); pg.aspetta(400)
+    pg.p.click('#cl-scheda [data-primo="grid"]'); pg.aspetta(300)
+    pg.p.click('#cl-scheda [data-entra]'); pg.aspetta(500)
+    assert _stati(pg)['Nadia Conti'] == 'attesa'
+    assert pg.js("document.querySelector('#cl-scheda [data-entra]').disabled")
     pg.nessun_errore()
 
 
@@ -216,7 +231,7 @@ def test_cliente_nuovo_regole_e_dati_demo(sandbox):
     assert pg.js("JSON.stringify(PAS_REGOLE.nuovo)") == '{"open":"L","self":"R","load":"L","lift":"R","move":"L","grid":"R"}'
     pg.js("_clAperto='Nadia Conti'; clDisegna()"); pg.aspetta(400)
     for a, lib in (('open', True), ('move', True), ('load', True), ('self', False), ('lift', False), ('grid', False)):
-        t = pg.js("document.querySelector('#cl-scheda [data-pas-a=\"%s\"]').textContent.toLowerCase()" % a)
+        t = pg.js("document.querySelector('#cl-scheda [data-primo=\"%s\"]').textContent.toLowerCase()" % a)
         assert ('libero' in t) == lib, (a, t)
     st = _stati(pg)
     v = list(st.values())
@@ -241,10 +256,10 @@ def test_red_flag_stringono_i_passaggi(sandbox):
     assert pg.js("pasRegola(_csList.filter(function(c){return c.id==='Nadia Conti'})[0],'nuovo','load')") == 'richiesta'
     assert pg.js("pasRegola(_csList.filter(function(c){return c.id==='Nadia Conti'})[0],'nuovo','open')") == 'libero'
     pg.js("_clAperto='Nadia Conti'; clDisegna()"); pg.aspetta(400)
-    assert 'richiesta' in pg.js("document.querySelector('#cl-scheda [data-pas-a=\"load\"]').textContent.toLowerCase()")
-    pg.p.click('#cl-scheda [data-pas-a="load"]'); pg.aspetta(300)
+    assert 'richiesta' in pg.js("document.querySelector('#cl-scheda [data-primo=\"load\"]').textContent.toLowerCase()")
+    pg.p.click('#cl-scheda [data-primo="load"]'); pg.aspetta(300)
     assert 'approvato' in pg.js("document.querySelector('#cl-scheda .pas-rf').textContent")
-    pg.p.click('#cl-scheda [data-pas-a="open"]'); pg.aspetta(300)
+    pg.p.click('#cl-scheda [data-primo="open"]'); pg.aspetta(300)
     assert not pg.js("document.querySelector('#cl-scheda .pas-rf')"), 'con regole: niente righe, le indicazioni stanno nella scheda della red flag'
     pg.nessun_errore()
 
@@ -318,3 +333,17 @@ def test_testi_senza_frasi_bocciate(sandbox):
     basso = testi.lower()
     trovate = [f for f in BOCCIATE if f in basso]
     assert not trovate, trovate
+
+
+def test_nuovo_cliente_dalla_finestra_sceglie_il_protocollo_nella_scheda(sandbox):
+    """7/12: la finestra "+ nuovo" fa solo l'anagrafica; il primo protocollo si sceglie nella scheda, come ogni decisione sul percorso."""
+    pg = sandbox(960)
+    _demo(pg)
+    pg.js("ncApri()"); pg.aspetta(300)
+    assert pg.js("!!document.getElementById('nc-proto')") is False
+    pg.p.fill('#nc-nome', 'Prova Nuovo'); pg.aspetta(200)
+    pg.p.click('#nc-ok'); pg.aspetta(600)
+    assert pg.js("_clAperto") == 'Prova Nuovo'
+    assert pg.js("clStato(_csList.filter(function(c){return c.id==='Prova Nuovo'})[0]).k") == 'nuovo'
+    assert pg.js("document.querySelectorAll('#cl-scheda [data-primo]').length") == 6
+    pg.nessun_errore()

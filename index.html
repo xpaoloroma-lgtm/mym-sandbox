@@ -11286,7 +11286,10 @@ function clScheda(){
   if(!c){ box.innerHTML = ''; box.className = ''; return; }
   var proto = (c.state && csCurrentProto(c)) || null, pc = CL_COLORE[proto] || 'rgba(180,195,210,0.35)';
   var rf = (typeof rfActiveFlagsForClient === 'function') ? rfActiveFlagsForClient(c.id) : [];
-  box.className = 'si'; box.style.setProperty('--pc', pc);
+  var nuovo = box.className !== 'si' || box.getAttribute('data-cl') !== c.id;
+  box.className = 'si'; box.setAttribute('data-cl', c.id); box.style.setProperty('--pc', pc);
+  /* la scheda sta sotto la griglia: quando apri un cliente si porta in vista (solo quanto basta) */
+  if(nuovo) setTimeout(function(){ try{ box.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){} }, 60);
   box.innerHTML = '<div class="cs-testa"><span class="cs-nome">' + clEsc(c.id) + '</span><span class="cl-proto">' + (proto ? CL_NOME[proto] : 'nuovo') + '</span>'
                 + rf.map(function(f){ return '<span class="cl-rf">' + clEsc(f.name) + '</span>'; }).join('')
                 + '</div>'
@@ -12378,9 +12381,14 @@ window.addEventListener('load', function(){
     #mappa{height:clamp(380px, 48vh, 600px);}
     #mappa .mp-e, #mappa .mp-ex{font-size:11px !important;}
   }
+  /* 7/12: anche a schermo intero la scheda del cliente aperto sta SOTTO la griglia, come a metà monitor (prima a destra, da sola in alto).
+     Per starci senza scorrere: la griglia un po' più bassa e la scheda su due colonne (timeline a sinistra, passaggi a destra, tasti sotto). */
   @media (min-width:1500px){
-    #pr-zona{display:grid !important;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);align-items:start;gap:14px 28px !important;}
-    #mappa{height:clamp(420px, 66vh, 720px);}
+    #mappa{height:clamp(380px, 46vh, 600px);}
+    #cl-scheda .cl-giu{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4px 32px;align-items:start;}
+    #cl-scheda .cl-giu > *{grid-column:2;min-width:0;}
+    #cl-scheda .cl-giu > .cl-tl{grid-column:1;grid-row:1 / span 6;}
+    #cl-scheda .cl-giu > .cl-nota,#cl-scheda .cl-giu > .cl-piede{grid-column:1 / -1;}
   }
   /* la scheda del cliente aperto */
   #cl-scheda.si{display:block;box-sizing:border-box;border:1px solid rgba(212,168,74,0.55);border-left:3px solid var(--pc);border-radius:0 3px 3px 0;background:rgba(212,168,74,0.04);padding:14px 18px 16px;font-family:var(--font);}

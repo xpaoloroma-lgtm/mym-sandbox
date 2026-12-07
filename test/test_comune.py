@@ -122,3 +122,18 @@ def test_due_clienti_una_zona_per_cliente(sandbox):
     for f in [x for x in pg.p.frames if 'pannello=' in x.url]:
         assert f.evaluate("[].every.call(document.querySelectorAll('.pan-rf'),function(e){return getComputedStyle(e).display==='none'})"), 'le red flag stanno solo nella barra'
     pg.nessun_errore()
+
+
+@pytest.mark.parametrize('larghezza', (1920, 1600, 960))
+def test_protocolli_scheda_cliente_sotto_la_griglia(sandbox, larghezza):
+    """7/12: la scheda del cliente aperto sta sotto la griglia anche a schermo intero, mai da sola in una colonna a destra."""
+    pg = sandbox(larghezza)
+    cid = _demo(pg)
+    pg.js("_clAperto=%s; clDisegna()" % json.dumps(cid)); pg.aspetta(800)
+    m = pg.js("(function(){var r=document.getElementById('mappa').getBoundingClientRect();return [r.left,r.right,r.bottom]})()")
+    c = pg.js("(function(){var r=document.getElementById('cl-scheda').getBoundingClientRect();return [r.left,r.right,r.top,r.bottom]})()")
+    assert c[2] >= m[2], 'la scheda sta sotto la griglia'
+    assert abs(c[0] - m[0]) < 2 and abs(c[1] - m[1]) < 2, 'larga quanto la griglia'
+    if larghezza == 1920:
+        assert c[3] <= 1000, 'a schermo intero ci sta tutta senza scorrere'
+    pg.nessun_errore()

@@ -106,6 +106,12 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
   margin-bottom:28px;
 }
 .reset-splash-actions{display:flex;gap:10px;justify-content:center;}
+.reset-motivi{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:460px;margin:-10px auto 18px;}
+.reset-m{background:none;border:1px solid rgba(180,195,210,.22);border-radius:2px;padding:7px 11px;font-family:var(--font);font-size:11px;color:rgba(225,232,240,.8);cursor:pointer;}
+.reset-m:hover{border-color:rgba(212,168,74,.6);}
+.reset-m.sel{border-color:rgba(212,168,74,.9);color:#f0ebdc;background:rgba(212,168,74,.1);}
+.reset-nota{display:block;width:100%;max-width:420px;margin:-8px auto 18px;box-sizing:border-box;background:rgba(0,0,0,.25);border:1px solid rgba(180,195,210,.25);border-radius:2px;padding:8px 10px;color:#f0ebdc;font-family:var(--font);font-size:12px;}
+.reset-splash-confirm:disabled{opacity:.35;cursor:default;}
 .reset-splash-confirm{
   background:none;border:1px solid rgba(200,120,120,0.40);border-radius:2px;
   padding:8px 20px;font-family:var(--font);font-size:8px;font-weight:700;
@@ -10521,6 +10527,18 @@ tr.ore-scala td{border-top:1px solid var(--border);}
 })();
 </script>
 
+<style id="segni-css">
+.cl-eventi{margin:6px 0 2px;border-top:1px solid rgba(180,195,210,.10);}
+.cl-eventi .sto-v{padding:6px 4px 6px 0;cursor:default;}
+.cl-eventi .sto-passaggio{cursor:pointer;}
+.cl-tl-segno.sel{color:#E4B85A;}
+.cl-ev-altri{all:unset;cursor:pointer;display:block;padding:6px 0 2px 22px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(212,168,74,.75);}
+.cl-ev-altri:hover{color:#E4B85A;}
+.cl-sg{display:flex;gap:10px;align-items:baseline;font-size:11.5px;color:rgba(225,232,240,.78);}
+.cl-sg b{color:#E4B85A;font-weight:400;width:12px;text-align:center;}
+.cl-sg.x b{color:rgba(230,150,150,.95);}
+.cl-sg-q{color:rgba(180,195,210,.6);font-size:10.5px;min-width:34px;}
+</style>
 <style id="stato-cliente-css">
 /* ═══ STATO DEL CLIENTE (7/12) ═══ */
 .cl-r.st-nuovo .cl-ultimo,.cl-r.st-attesa .cl-ultimo{background:rgba(212,168,74,0.10);}
@@ -11127,22 +11145,23 @@ function clTratti(c){
 }
 /* dove una progressione Open è finita (★) o è stata interrotta (✕) */
 function clSegni(c){
-  var st = c.state || {}, segni = [], visti = {};
-  function metti(quando, simb){
-    if(!quando) return;
-    var k = String(quando).slice(0, 10);
-    if(visti[k]) return; visti[k] = true;
-    segni.push({d:clData(k), simb:simb});
-  }
-  (Array.isArray(st.openArchive) ? st.openArchive : []).forEach(function(a){ metti(a.endDate, a.esito === 'completata' ? '★' : '✕'); });
-  var compl = (st.open && st.open.completedAt) || st.completedAt;
-  metti(compl, '★');
-  (Array.isArray(st.journal) ? st.journal : []).forEach(function(j){
-    if(!j || j.proto !== 'open') return;
-    if(j.kind === 'progression_complete') metti(j.ts, '★');
-    if(j.kind === 'progression_reset') metti(j.ts, '✕');
-  });
-  return segni;
+  /* ★ e ✕ vengono dallo storico (storico.js): stesse voci, stesse parole del pannello Storico e di Dettagli */
+  if(!window.Storico || !c.state) return [];
+  var visti = {};
+  return Storico.segni(c).filter(function(v){ var k = v.giorno + v.segno; if(visti[k]) return false; visti[k] = 1; return v.proto === 'open'; })
+    .map(function(v){ return {d:clData(v.giorno), simb:v.segno, perche:Storico.testoSegno(v), voce:v}; });
+}
+/* SOTTO LA TIMELINE DEL QUADRO: gli ultimi fatti del percorso, scritti come nello storico (stesse righe, stesse parole).
+   Fatti = passaggi, progressioni (★ finita, ✕ chiusa con il perché), red flag accese, uscita. Le sedute no: sono la timeline.
+   Il resto sta nello storico del protocollo e in Dettagli, dove si ritrova tutto. */
+function clEventi(c, quante){
+  if(!window.Storico || !c.state) return '';
+  var l = Storico.voci(c).filter(function(v){ return v.tipo === 'passaggio' || v.tipo === 'progressione' || v.tipo === 'redflag' || v.tipo === 'uscito'; });   /* avanzamenti e variazioni stanno nello storico del protocollo */
+  if(!l.length) return '';
+  var vis = l.slice(0, quante), resto = l.length - vis.length;
+  if(_pasVisto && !vis.some(function(v){ return v.id === _pasVisto; })){ var toc = l.filter(function(v){ return v.id === _pasVisto; })[0]; if(toc) vis[vis.length - 1] = toc; }
+  return '<div class="cl-eventi">' + vis.map(function(v){ return Storico.riga(v, false, v.id && v.id === _pasVisto); }).join('')
+    + (resto > 0 ? '<button type="button" class="cl-ev-altri" data-dettagli="' + clEsc(c.id) + '">altri ' + resto + ' in Dettagli</button>' : '') + '</div>';
 }
 var _clPrimo = null;   /* {id, a}: il protocollo scelto per un cliente nuovo, prima di Entra */
 function clGiu(c, proto){
@@ -11171,7 +11190,7 @@ function clGiu(c, proto){
   h += k === 'uscito' ? '' : pasNellaFinestra(c, proto);
   var bloccato = (k === 'nuovo' && !primoA) || k === 'attesa' || k === 'uscito';
   var chiedi = k === 'nuovo' && primoRg === 'richiesta';
-  h += '<div class="cl-piede">' + (k === 'nuovo' || k === 'attesa' ? '<div class="cl-legenda"></div>' : '<div class="cl-legenda"><span><b>★</b>progressione finita</span><span><b>✕</b>interrotta</span></div>')
+  h += '<div class="cl-piede">' + (k === 'nuovo' || k === 'attesa' ? '<div class="cl-legenda"></div>' : '<div class="cl-legenda"><span><b>★</b>progressione finita</span><span><b>✕</b>progressione chiusa</span></div>')
      + ((proto || (c.state && pasLista(c).length)) && !pasInAttesa(c) ? '<button type="button" class="cl-entra cl-cambia' + (_pasApre && _pasApre.id === c.id ? ' sel' : '') + '" data-cambia="' + clEsc(c.id) + '"' + (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"') + '>Cambia protocollo</button>' : '')
      + '<div class="cl-azioni"><div class="cl-pts">'
      + pts.map(function(p){ return '<button type="button" class="cl-pt' + (p === ptScelto ? ' sel' : '') + '" data-pt="' + clEsc(p) + '">' + clEsc(ptNick(p)) + '</button>'; }).join('')
@@ -11228,7 +11247,7 @@ function clTimeline(c, dalGiorno){
     if(s.d <= inizio) return;
     var px = x(s.d), cy = yy('open');
     h += '<div class="cl-tl-taglio" style="left:calc(' + px + '% - 1px);top:' + (cy - 4) + 'px"></div>'
-       + '<div class="cl-tl-segno" style="left:calc(' + px + '% - 7px);top:' + (cy - 15) + 'px">' + s.simb + '</div>';
+       + '<button type="button" class="cl-tl-segno' + (_pasVisto === s.voce.id ? ' sel' : '') + '" data-pas="' + clEsc(s.voce.id) + '" style="left:calc(' + px + '% - 7px);top:' + (cy + 4) + 'px"' + (s.perche ? ' title="' + clEsc(s.perche) + '"' : '') + '>' + s.simb + '</button>';
   });
   h += '</div>';
   corsie.forEach(function(p){
@@ -11784,7 +11803,7 @@ function pasNellaFinestra(c, proto){
   /* un cliente nuovo che ha già scelto (o chiesto) il primo protocollo si tratta come gli altri, partendo da "nuovo" */
   if(!proto) proto = 'nuovo';
   var h = '', att = pasInAttesa(c);
-  h += pasStoria(c, 4);
+  h += clEventi(c, 4);
   if(!att && _pasApre && _pasApre.id === c.id){
     var q = _pasApre, lib = q.a ? pasLibero(c, proto, q.a) : false;
     /* il primo protocollo di un cliente nuovo non ha un motivo da scegliere */
@@ -12001,11 +12020,13 @@ function demoGenera(){
     st.openArchive.push({
       id:'prog-demo-' + st.openArchive.length + '-' + tra(1000, 9999), proto:'open', type:st.type, label:seq.label,
       pt:st.pt, ptChiusura:st.pt, startDate:st.startDate, endDate:fine, esito:esito,
+      motivo:esito === 'completata' ? '' : ['Cambio obiettivo comunicato dal cliente','Infortunio o dolore','Rientro dopo uno stop lungo','Modifica frequenza settimanale'][(st.openArchive.length + st.current) % 4],   /* senza estrazioni a caso: il resto dei dati finti non cambia */
       step:st.current, stepTot:seq.steps.length, sessioni:Object.keys(giorni).length,
       levels:Object.assign({}, st.levels), scheda:nomi,
       avanzamenti:st.log.filter(function(e){ return e.type === 'step'; }).map(function(e){ return {date:e.date, fam:e.fam, to:e.to, label:e.label, pt:e.pt}; })
     });
-    st.journal.push({ts:fine, kind:'progression_end', proto:'open', pt:st.pt, detail:seq.label + ' · ' + esito + ' · ' + st.current + '/' + seq.steps.length});
+    var arc = st.openArchive[st.openArchive.length - 1];
+    st.journal.push({ts:fine, kind:'progression_end', proto:'open', pt:st.pt, detail:seq.label + ' · ' + esito + ' · ' + st.current + '/' + seq.steps.length + (arc && arc.motivo ? ' · ' + arc.motivo : '')});
   }
   function altroTipo(t){ var x = uno(TIPI); return x === t ? TIPI[(TIPI.indexOf(t) + 1) % TIPI.length] : x; }
   function griglia(st, da, a, cli, pt){
@@ -12168,7 +12189,8 @@ function demoGenera(){
     var st = c.state;
     if(i < 3) return;
     if(i < 5){ st.uscito = new Date(Date.now() - (i === 3 ? 12 : 40) * 864e5).toISOString(); return; }
-    if(i < 7){ st.log = []; if(st.open) st.open.log = []; st.journal = (st.journal || []).filter(function(e){ return e.kind !== 'session'; }); st.passaggi = []; st.demoPercorso = []; return; }
+    /* da iniziare: protocollo scelto, nessuna seduta. Si toglie anche lo storico vecchio, se no il diario lo farebbe risultare in Open da prima */
+    if(i < 7){ st.log = []; if(st.open) st.open.log = []; st.openArchive = []; st.journal = (st.journal || []).filter(function(e){ return e.kind === 'progression_start' && e.proto === 'open'; }).slice(-1); st.passaggi = []; st.demoPercorso = []; return; }
     via[c.id] = true;
   });
   /* altri due nuovi, inseriti negli ultimi giorni, con le loro red flag: il caso più caldo */
@@ -12713,7 +12735,7 @@ window.addEventListener('load', function(){
   .cl-tl-linea{position:absolute;height:3px;border-radius:2px;background:var(--lc);box-shadow:0 0 8px var(--lc), 0 0 2px var(--lc);}
   .cl-tl-salto{position:absolute;width:1px;background:rgba(240,235,220,0.45);}
   .cl-tl-taglio{position:absolute;width:2px;height:9px;background:#0c0b0a;}
-  .cl-tl-segno{position:absolute;width:14px;text-align:center;font-size:10px;line-height:10px;color:#f0ebdc;}
+  .cl-tl-segno{all:unset;position:absolute;z-index:3;cursor:pointer;text-shadow:0 0 3px #000,0 0 3px #000;width:14px;text-align:center;font-size:10px;line-height:10px;color:#f0ebdc;}
   .cl-piede{display:flex;align-items:center;gap:12px;margin-top:12px;white-space:nowrap;}
   .cl-piede button{flex:none;white-space:nowrap;}
   .cl-legenda{display:flex;gap:14px;flex:none;font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:rgba(190,204,218,0.6);}
@@ -16576,15 +16598,53 @@ var FOCUS_SLOTS = {
   ]
 };
 
+/* 7/12: chiudere una progressione non finita lascia una ✕ nel quadro del cliente. Il perché si sceglie qui, dalla lista dei motivi
+   dei passaggi (senza "progressione finita": se è finita non è una ✕). Senza motivo non si chiude. */
+var _resetMotivo = '';
 function resetSplashOpen(){
+  _resetMotivo = '';
+  var sub = document.getElementById('reset-splash-sub');
+  if(sub){
+    var t = 'La progressione in corso viene archiviata.';
+    if(state && state.type && SEQUENCES[state.type]){ var q = SEQUENCES[state.type], tot = q.steps.length, fatti = state.current || 0;
+      t = '<b>' + q.label + '</b> ' + (fatti >= tot ? 'finita' : 'chiusa a ' + fatti + ' di ' + tot) + '. Resta nell\u2019archivio del cliente con scheda, livelli e avanzamenti.'; }
+    sub.innerHTML = t;
+  }
+  resetMotiviDisegna();
+  var n = document.getElementById('reset-nota'); if(n){ n.value = ''; n.style.display = 'none'; }
   document.getElementById('reset-splash').classList.add('open');
+}
+function resetMotiviDisegna(){
+  var box = document.getElementById('reset-motivi'); if(!box) return;
+  var finita = state && state.type && SEQUENCES[state.type] && (state.current || 0) >= SEQUENCES[state.type].steps.length;
+  if(finita){ box.innerHTML = ''; _resetMotivo = 'finita'; }
+  else box.innerHTML = PAS_MOTIVI.filter(function(m){ return m.id !== 'finita'; }).concat([{id:'nota', nome:'Nota'}]).map(function(m){
+    return '<button type="button" class="reset-m' + (_resetMotivo === m.id ? ' sel' : '') + '" data-rm="' + m.id + '">' + m.nome + '</button>'; }).join('');
+  var ok = document.getElementById('reset-ok'), n = document.getElementById('reset-nota');
+  if(ok) ok.disabled = !_resetMotivo || (_resetMotivo === 'nota' && !(n && n.value.trim()));
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-rm]'); if(!b) return;
+  _resetMotivo = b.getAttribute('data-rm');
+  var n = document.getElementById('reset-nota'); if(n){ n.style.display = _resetMotivo === 'nota' ? '' : 'none'; if(_resetMotivo === 'nota') n.focus(); }
+  resetMotiviDisegna();
+});
+document.addEventListener('input', function(e){ if(e.target && e.target.id === 'reset-nota') resetMotiviDisegna(); });
+/* il motivo scelto, in parole: va nell'archivio e nel diario */
+function resetMotivoTesto(){
+  if(!_resetMotivo) return '';
+  if(_resetMotivo === 'nota'){ var n = document.getElementById('reset-nota'); return (n && n.value.trim()) || ''; }
+  var m = PAS_MOTIVI.filter(function(x){ return x.id === _resetMotivo; })[0]; return m ? m.nome : '';
 }
 function resetSplashClose(){
   document.getElementById('reset-splash').classList.remove('open');
 }
 function resetSplashConfirm(){
+  if(!_resetMotivo) return;
+  window._chiusuraMotivo = resetMotivoTesto();
   resetSplashClose();
   resetState();
+  window._chiusuraMotivo = '';
 }
 
 /* ── RIPARTENZA DOPO IL COMPLETAMENTO ──
@@ -19173,6 +19233,7 @@ function archiviaOpen(st, esito){
     startDate: st.startDate || null,
     endDate:   st.completedAt || new Date().toISOString(),
     esito:     esito,
+    motivo:    esito === 'completata' ? '' : (window._chiusuraMotivo || ''),
     step:      fatti,
     stepTot:   nStep,
     sessioni:  openSessioniCount(st),
@@ -19183,7 +19244,7 @@ function archiviaOpen(st, esito){
   st.openArchive.push(rec);
 
   journalAppend(st, 'progression_end', 'open', rec.ptChiusura,
-                rec.label + ' · ' + esito + ' · ' + rec.step + '/' + rec.stepTot);
+                rec.label + ' · ' + esito + ' · ' + rec.step + '/' + rec.stepTot + (rec.motivo ? ' · ' + rec.motivo : ''));
   return rec;
 }
 
@@ -22588,6 +22649,10 @@ function csCurrentProto(c){
   if(up && (!h.length || String(h[0].date || '').slice(0, 10) <= pasGiorno(up.fatto))) return up.a;
   if(h.length) return h[0].proto;
   if(!c || !c.state) return null;
+  /* 7/12: dopo il Reset di Open il log della progressione è vuoto (è nell'archivio): il cliente resta dov'era.
+     Si guarda il diario: l'ultima seduta o progressione dice il protocollo. */
+  var jj = Array.isArray(c.state.journal) ? c.state.journal : [];
+  for(var ji = jj.length - 1; ji >= 0; ji--){ var je = jj[ji]; if(je && je.proto && /^(session|progression_)/.test(je.kind || '')) return je.proto; }
   var st = c.state;
   var candidates = [];
   if(st.open && st.open.pt) candidates.push({proto:'open', start:st.open.startDate});
@@ -25364,10 +25429,12 @@ window.adminSetMA = adminSetMA;
   <div class="reset-splash-box">
     <div class="reset-splash-icon">↺</div>
     <div class="reset-splash-title">Chiudi la progressione</div>
-    <div class="reset-splash-sub">La progressione in corso viene chiusa e archiviata nella scheda del cliente.<br>Si torna alla scelta del focus per iniziarne una nuova.</div>
+    <div class="reset-splash-sub" id="reset-splash-sub"></div>
+    <div class="reset-motivi" id="reset-motivi"></div>
+    <input type="text" id="reset-nota" class="reset-nota" placeholder="" spellcheck="false" style="display:none">
     <div class="reset-splash-actions">
       <button class="reset-splash-cancel" onclick="resetSplashClose()">Annulla</button>
-      <button class="reset-splash-confirm" onclick="resetSplashConfirm()">Chiudi e riparti</button>
+      <button class="reset-splash-confirm" id="reset-ok" onclick="resetSplashConfirm()" disabled>Chiudi e riparti</button>
     </div>
   </div>
 </div>

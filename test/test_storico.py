@@ -105,3 +105,26 @@ def test_una_sola_copia_delle_schede_red_flag():
         assert 'rf-dati.js' in open(os.path.join(QUI, nome), encoding='utf-8').read(), nome
     for nome in ('index.html', 'self.html', 'load.html', 'move-seduta-prova.html'):
         assert 'storico.js' in open(os.path.join(QUI, nome), encoding='utf-8').read(), nome
+
+
+def test_chiudere_una_progressione_chiede_il_perche_e_lo_si_ritrova(open_cliente):
+    """✕: si segna solo chiudendo una progressione non finita (Reset in Open), con il motivo.
+    La stessa voce si ritrova nello storico, nel quadro (segno + riga) e in Dettagli."""
+    pg = open_cliente(960)
+    if pg.js("!!(state && state.type && (state.current||0) < SEQUENCES[state.type].steps.length)") is False:
+        return
+    pg.js("resetSplashOpen()"); pg.aspetta(300)
+    assert pg.js("document.getElementById('reset-ok').disabled"), 'senza motivo non si chiude'
+    pg.p.click('#reset-motivi [data-rm="infortunio"]'); pg.aspetta(200)
+    assert not pg.js("document.getElementById('reset-ok').disabled")
+    pg.js("_currentPT='PR'; resetSplashConfirm()"); pg.aspetta(800)
+    arc = pg.js("(function(){var c=_csList.filter(function(x){return x.id===_csId})[0]; var a=(c.state.openArchive||[]); return a[a.length-1]})()")
+    assert arc['esito'] == 'interrotta' and arc['motivo'] == 'Infortunio o dolore'
+    v = pg.js("Storico.voci(_csList.filter(function(x){return x.id===_csId})[0]).filter(function(v){return v.segno==='✕'})[0]")
+    assert v and 'Infortunio o dolore' in v['dett2']
+    # nel quadro: il segno sulla timeline con il perché, e la riga sotto
+    pg.js("var id=_csId; document.getElementById('proto-select').classList.remove('off'); csOpen(); _clAperto=id; clDisegna()"); pg.aspetta(500)
+    t = pg.js("[].map.call(document.querySelectorAll('#cl-scheda .cl-tl-segno'),function(e){return e.title}).join('|')")
+    assert 'Infortunio o dolore' in t
+    assert 'Infortunio o dolore' in pg.js("document.querySelector('#cl-scheda .cl-eventi').textContent")
+    pg.nessun_errore()

@@ -51,6 +51,7 @@
       else if(e.type === 'step'){
         var fam = e.slot || e.fam || '', riga = '';
         if(e.from && e.to_lvl != null) riga = e.from + (e.from_lvl != null ? ' L' + e.from_lvl : '') + ' → ' + e.to + ' L' + e.to_lvl;
+        else if(e.label) riga = String(e.label).replace('→', (e.from_lvl != null ? 'L' + e.from_lvl + ' →' : '→'));
         else if(e.to != null) riga = fam + ' ' + (e.from_lvl != null ? 'L' + e.from_lvl + ' → ' : '') + 'L' + e.to;
         var car = (e.load_from || e.load_to) ? (e.load_from || '—') + ' → ' + (e.load_to || '—') : '';
         metti({giorno:e.date, ora:e.time || '', proto:'open', tipo:'avanzamento', titolo:'Avanzamento', dett:riga, dett2:car, nota:e.note, pt:e.pt});
@@ -73,7 +74,14 @@
       if(j.kind === 'session' && j.proto){ if(visti[j.proto + g]) return; visti[j.proto + g] = 1; metti({giorno:g, ts:t, proto:j.proto, tipo:'seduta', titolo:'Seduta', pt:j.pt}); }
       else if(j.kind === 'progression_start') metti({giorno:g, ts:t, proto:j.proto || 'open', tipo:'progressione', titolo:'Progressione iniziata', dett:j.detail, pt:j.pt});
       else if(j.kind === 'progression_complete') metti({giorno:g, ts:t, proto:j.proto || 'open', tipo:'progressione', titolo:'Progressione finita', dett:j.detail, pt:j.pt, segno:'★'});
-      else if(j.kind === 'progression_end') metti({giorno:g, ts:t, proto:j.proto || 'open', tipo:'progressione', titolo:'Progressione chiusa', dett:j.detail, pt:j.pt, segno:'✕'});
+      else if(j.kind === 'progression_end'){
+        /* detail: "nome · esito · fatti/totale · motivo". Se è completata la ★ c'è già: niente ✕ */
+        var pz = String(j.detail || '').split(' · ');
+        if(/^completata/.test(pz[1] || '')) return;
+        var nt = (pz[2] || '').split('/');
+        metti({giorno:g, ts:t, proto:j.proto || 'open', tipo:'progressione', titolo:'Progressione chiusa', segno:'✕',
+               dett:(pz[0] || '') + (nt.length === 2 ? ' · a ' + nt[0] + ' di ' + nt[1] : ''), dett2:pz.slice(3).join(' · ') || 'motivo non segnato', pt:j.pt});
+      }
       else if(j.kind === 'progression_reset') metti({giorno:g, ts:t, proto:j.proto || 'open', tipo:'progressione', titolo:'Progressione azzerata', dett:j.detail, pt:j.pt});
       else if(j.kind === 'protocol_change' && !pas.length) metti({giorno:g, ts:t, proto:j.proto, tipo:'passaggio', titolo:'Passaggio', dett:j.detail, pt:j.pt, tutti:true});
     });
@@ -82,7 +90,7 @@
       if(!p || !p.ts) return;
       var mot = p.motivo === 'primo' ? 'primo protocollo' : (p.nota || p.motivoNome || '');
       if(!mot && typeof window.pasMotivoDi === 'function'){ try{ mot = window.pasMotivoDi(p); }catch(e){} }
-      metti({giorno:giornoDi(p.fatto || p.ts), ts:p.fatto || p.ts, proto:p.a, tipo:'passaggio', titolo:(p.da === 'nuovo' ? 'Primo protocollo' : 'Passaggio'),
+      metti({id:p.id, giorno:giornoDi(p.fatto || p.ts), ts:p.fatto || p.ts, proto:p.a, tipo:'passaggio', titolo:(p.da === 'nuovo' ? 'Primo protocollo' : 'Passaggio'),
              dett:(p.da === 'nuovo' ? NOME[p.a] : nomeP(p.da) + ' → ' + nomeP(p.a)), dett2:[mot, PAS_STATO[p.stato] || ''].filter(Boolean).join(' · '), pt:p.pt, tutti:true});
     });
     /* red flag accese */
@@ -91,6 +99,7 @@
     if(st.redFlags && st.redFlags.custom && st.redFlags.custom.attivo && st.redFlags.custom.dal) metti({giorno:giornoDi(st.redFlags.custom.dal), tipo:'redflag', titolo:'Red flag', dett:st.redFlags.custom.nome || 'Custom', tutti:true});
     /* uscita */
     if(st.uscito) metti({giorno:giornoDi(st.uscito), ts:new Date(st.uscito).getTime(), tipo:'uscito', titolo:'Non viene più', tutti:true});
+    out.forEach(function(v){ if(v.segno && !v.id) v.id = 'pr-' + v.giorno + '-' + (v.segno === '★' ? 'f' : 'c'); });   /* ★ e ✕ si ritrovano anche dalla timeline */
     out.sort(function(a, b){ return b.ts - a.ts; });
     return out;
   }
@@ -109,9 +118,9 @@
     return [['Sedute', String(sed.length)], ['Ultima', sed.length ? dataBreve(sed[0].giorno) : '—'], ['Dal', dal ? dataBreve(dal) + '/' + String(dal).slice(2, 4) : '—'], ['Scheda di', di || '—']];
   }
 
-  function riga(v, conProto){
+  function riga(v, conProto, sel){
     var col = v.proto ? COLORE[v.proto] : (v.tipo === 'redflag' ? '#e56464' : 'rgba(180,195,210,.6)');
-    return '<div class="sto-v sto-' + v.tipo + '" style="--sc:' + col + '">'
+    return '<div class="sto-v sto-' + v.tipo + (sel ? ' sel' : '') + '"' + (v.id ? ' data-pas-riga="' + esc(v.id) + '"' : '') + ' style="--sc:' + col + '">'
       + '<div class="sto-n"><i></i></div>'
       + '<div class="sto-c">'
       +   '<div class="sto-d">' + dataBreve(v.giorno) + (v.ora ? '<span>' + esc(v.ora) + '</span>' : '') + '</div>'
@@ -124,6 +133,13 @@
       + '</div>';
   }
 
+  /* ★ e ✕: le voci "progressione finita" e "progressione chiusa". Sono le stesse ovunque:
+     segno sulla timeline del quadro (col perché al passaggio del mouse), righe sotto la timeline del quadro,
+     voce nello storico del protocollo, voce in Dettagli. Una sola fonte: il diario del cliente. */
+  function segni(c, dalTs){
+    return voci(c).filter(function(v){ return v.segno && (!dalTs || v.ts >= dalTs); });
+  }
+  function testoSegno(v){ return [v.titolo, v.dett, v.dett2, v.pt].filter(Boolean).join(' · '); }
   /* il blocco completo: numeri + mesi. opt: {proto: 'open' | null (tutti), vuoto: testo} */
   function html(c, opt){
     opt = opt || {};
@@ -208,6 +224,7 @@
   + '.sto-x{font-size:11.5px;color:var(--sc);margin-top:2px;}'
   + '.sto-y{font-size:10.5px;color:rgba(200,175,90,.7);margin-top:2px;}'
   + '.sto-z{font-size:10.5px;color:rgba(180,195,210,.6);margin-top:3px;}'
+  + '.sto-v.sel{background:rgba(212,168,74,.08);}'
   + '.sto-pt{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(212,168,74,.8);padding-top:2px;padding-left:8px;}'
   + '.sto-pannello{display:flex;flex-direction:column;min-height:0;height:100%;overflow-y:auto;}'
   /* la testata "Storico" uguale in tutti i protocolli */
@@ -259,5 +276,5 @@
     document.documentElement.addEventListener('mouseleave', function(e){ if(aperto && e.clientX < window.innerWidth - 4) chiudi(); });
   }
 
-  window.Storico = {voci:voci, html:html, monta:monta, pannello:pannello, stile:stile, cliente:clienteDaSandbox, NOME:NOME, COLORE:COLORE};
+  window.Storico = {voci:voci, html:html, monta:monta, riga:riga, segni:segni, testoSegno:testoSegno, pannello:pannello, stile:stile, cliente:clienteDaSandbox, NOME:NOME, COLORE:COLORE};
 })();

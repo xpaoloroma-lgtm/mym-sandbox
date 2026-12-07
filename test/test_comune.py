@@ -230,9 +230,10 @@ def test_cliente_nuovo_regole_e_dati_demo(sandbox):
     _demo(pg)
     assert pg.js("JSON.stringify(PAS_REGOLE.nuovo)") == '{"open":"L","self":"R","load":"L","lift":"R","move":"L","grid":"R"}'
     pg.js("_clAperto='Nadia Conti'; clDisegna()"); pg.aspetta(400)
-    for a, lib in (('open', True), ('move', True), ('load', True), ('self', False), ('lift', False), ('grid', False)):
+    for a, lib in (('open', True), ('move', True), ('load', True), ('self', False), ('grid', False)):
         t = pg.js("document.querySelector('#cl-scheda [data-primo=\"%s\"]').textContent.toLowerCase()" % a)
         assert ('libero' in t) == lib, (a, t)
+    assert 'non è possibile' in pg.js("document.querySelector('#cl-scheda [data-primo=\"lift\"]') ? '' : [].filter.call(document.querySelectorAll('#cl-scheda .cl-primo .pas-c'),function(b){return b.textContent.indexOf('Lift')===0})[0].textContent.toLowerCase()"), 'Lift non ha una pagina: non si sceglie'
     st = _stati(pg)
     v = list(st.values())
     assert v.count('fermo') == 3 and v.count('uscito') == 2 and v.count('nuovo') >= 3 and v.count('pronto') >= 2
@@ -347,5 +348,5 @@ def test_nuovo_cliente_dalla_finestra_sceglie_il_protocollo_nella_scheda(sandbox
     pg.p.click('#nc-ok'); pg.aspetta(600)
     assert pg.js("_clAperto") == 'Prova Nuovo'
     assert pg.js("clStato(_csList.filter(function(c){return c.id==='Prova Nuovo'})[0]).k") == 'nuovo'
-    assert pg.js("document.querySelectorAll('#cl-scheda [data-primo]').length") == 6
+    assert pg.js("document.querySelectorAll('#cl-scheda .cl-primo .pas-c').length") == 6   # Lift c'è ma spento finché non ha una pagina
     pg.nessun_errore()

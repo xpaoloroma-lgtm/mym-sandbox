@@ -298,7 +298,7 @@ document.addEventListener('pointerup', function(){
   document.body.classList.remove('trascina'); segni(null);
   var g = document.getElementById('ghost'), gr = g.getBoundingClientRect(); g.style.display = 'none'; g.classList.remove('fuori');
   anteprima = null;
-  if(d.res){ SED = d.res.posti; }
+  if(d.res){ SED = d.res.posti; if(window.Storico && SED.some(function(x){ return x; }) && Storico.seduta('move')) Storico.pannello('move'); }   /* il primo blocco messo nella seduta la segna */
   scivola(disegna, 0.42); blElenco();
   if(d.res && d.res.torna) vola(d.res.torna, {left:gr.left, top:gr.top});
 });
@@ -343,11 +343,11 @@ function rfScheda(f, breve){
     + '<span class="rfc-t"><b>' + f.name + '</b><em>' + (breve ? f.shortDo : f.slug) + '</em>' + (breve && st.note ? '<span class="rfc-nt">' + String(st.note).replace(/</g, '&lt;') + '</span>' : '') + '</span>'
     + '<button class="rfc-sw" data-rfo="' + f.id + '" aria-label="' + (on ? 'Spegni ' : 'Accendi ') + f.name + '"><i></i></button></div>'
     + (breve ? '' : '<div class="rfc-b">'
-      + '<div class="rfc-d"><span>Come lo riconosci</span>' + f.trigger + '</div>'
-      + '<div class="rfc-d"><span>Perché ti riguarda</span>' + f.whyMatters + '</div>'
+      + '<div class="rfc-d"><span>Indicatori</span>' + f.trigger + '</div>'
+      + '<div class="rfc-d"><span>Meccanismo</span>' + f.whyMatters + '</div>'
       + '<div class="rfc-d fai"><span>Cosa fai</span>' + f.whatYouDo + '</div>'
-      + '<div class="rfc-d"><span>Pattern a rischio</span>' + f.patterns + '</div>'
-      + '<textarea class="rfc-nota" data-rfn="' + f.id + '" placeholder="Note specifiche del cliente (es. atenololo 50mg, diagnosi 2023)">' + (st.note || '').replace(/</g, '&lt;') + '</textarea></div>')
+      + '<div class="rfc-d"><span>A rischio</span>' + f.patterns + '</div>'
+      + '<textarea class="rfc-nota" data-rfn="' + f.id + '">' + (st.note || '').replace(/</g, '&lt;') + '</textarea></div>')
     + '</div>';
 }
 function rfCustom(breve){
@@ -356,8 +356,8 @@ function rfCustom(breve){
     + '<div class="rfc-h" data-rfx="__custom"><span class="rfc-n">+</span>'
     + '<span class="rfc-t"><b>' + (breve ? (c.nome || 'Custom').replace(/</g, '&lt;') : 'Custom') + '</b><em>' + (breve ? (c.cosaFare || '').replace(/</g, '&lt;') : 'condizione non standard, definita dal PT') + '</em></span>'
     + '<button class="rfc-sw" data-rfo="__custom" aria-label="Custom"><i></i></button></div>'
-    + (breve ? '' : '<div class="rfc-b"><input class="rfc-in" data-rfc="nome" placeholder="Nome (es. Ernia discale L4-L5)" value="' + (c.nome || '').replace(/"/g, '&quot;') + '">'
-      + '<textarea class="rfc-nota" data-rfc="cosaFare" placeholder="Cosa fai: cosa modifichi nel programma">' + (c.cosaFare || '').replace(/</g, '&lt;') + '</textarea></div>')
+    + (breve ? '' : '<div class="rfc-b"><input class="rfc-in" data-rfc="nome" value="' + (c.nome || '').replace(/"/g, '&quot;') + '">'
+      + '<textarea class="rfc-nota" data-rfc="cosaFare">' + (c.cosaFare || '').replace(/</g, '&lt;') + '</textarea></div>')
     + '</div>';
 }
 /* il sunto nella colonna: solo quelle accese */

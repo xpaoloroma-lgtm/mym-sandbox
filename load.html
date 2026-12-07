@@ -3352,12 +3352,12 @@ function rfLista(){
       + '<span class="rfc-t"><b>' + f.name + '</b><em>' + f.slug + '</em></span>'
       + '<button class="rfc-sw" data-rfo="' + f.id + '" aria-label="Attiva ' + f.name + '"><i></i></button></div>'
       + '<div class="rfc-b">'
-        + '<div class="rfc-d"><span>Come lo riconosci</span>' + f.trigger + '</div>'
-        + '<div class="rfc-d"><span>Perché ti riguarda</span>' + f.whyMatters + '</div>'
+        + '<div class="rfc-d"><span>Indicatori</span>' + f.trigger + '</div>'
+        + '<div class="rfc-d"><span>Meccanismo</span>' + f.whyMatters + '</div>'
         + '<div class="rfc-d fai"><span>Cosa fai</span>' + f.whatYouDo + '</div>'
-        + '<div class="rfc-d"><span>Pattern a rischio</span>' + f.patterns + '</div>'
+        + '<div class="rfc-d"><span>A rischio</span>' + f.patterns + '</div>'
         + rfChips(f.id)
-        + '<textarea class="rfc-nota" data-rfn="' + f.id + '" placeholder="Note specifiche del cliente (es. atenololo 50mg, diagnosi 2023)">' + (st.note||'').replace(/</g,'&lt;') + '</textarea>'
+        + '<textarea class="rfc-nota" data-rfn="' + f.id + '">' + (st.note||'').replace(/</g,'&lt;') + '</textarea>'
       + '</div></div>';
   }).join('');
   var c = RF.__custom || {};
@@ -3366,9 +3366,9 @@ function rfLista(){
     + '<span class="rfc-t"><b>Custom</b><em>condizione non standard, definita dal PT</em></span>'
     + '<button class="rfc-sw" data-rfo="__custom" aria-label="Attiva custom"><i></i></button></div>'
     + '<div class="rfc-b">'
-      + '<input class="rfc-in" data-rfc="nome" placeholder="Nome (es. Ernia discale L4-L5)" value="' + (c.nome||'').replace(/"/g,'&quot;') + '">'
+      + '<input class="rfc-in" data-rfc="nome" value="' + (c.nome||'').replace(/"/g,'&quot;') + '">'
       + rfChips('__custom')
-      + '<textarea class="rfc-nota" data-rfc="cosaFare" placeholder="Cosa fai: cosa modifichi nel programma">' + (c.cosaFare||'').replace(/</g,'&lt;') + '</textarea>'
+      + '<textarea class="rfc-nota" data-rfc="cosaFare">' + (c.cosaFare||'').replace(/</g,'&lt;') + '</textarea>'
     + '</div></div>';
   document.getElementById('rf-lista').innerHTML = h;
 }
@@ -3385,7 +3385,18 @@ veloRf.addEventListener('click', function(e){
     if (i >= 0) d.splice(i, 1); else d.push(sid);
     RF[fid].dove = d; rfLista(); rfHeader(); return; }
   var o = e.target.closest('[data-rfo]');
-  if (o){ var k = o.dataset.rfo; RF[k] = RF[k] || {}; RF[k].attivo = !RF[k].attivo; if (RF[k].attivo) RF[k].aperta = true; rfLista(); rfHeader(); return; }
+  /* 7/12: come in Move. L'interruttore chiede la password con la finestra della Sandbox (accendere: accesso, togliere: admin)
+     e scrive la red flag nella scheda del cliente. Aperto da solo (senza Sandbox) non si muove. */
+  if (o){ var k = o.dataset.rfo, acceso = !!(RF[k] && RF[k].attivo), P = null, cli = window.Storico && Storico.cliente();
+    try{ if(window.parent !== window && typeof window.parent.rfChiedi === 'function') P = window.parent; }catch(x){}
+    if (!P || !cli || k === '__custom') return;
+    var nome = (RF_DATA.filter(function(f){ return f.id === k; })[0] || {}).name || k;
+    P.rfChiedi(!acceso, function(){
+      RF[k] = RF[k] || {}; RF[k].attivo = !acceso; if (RF[k].attivo) RF[k].aperta = true;
+      try{ P.rfpMetti(cli.id, k, !acceso); }catch(x){}
+      rfLista(); rfHeader();
+    }, nome + ' · ' + cli.id);
+    return; }
   var x = e.target.closest('[data-rfx]');
   if (x){ var k2 = x.dataset.rfx; RF[k2] = RF[k2] || {}; RF[k2].aperta = !RF[k2].aperta; rfLista(); }
 });
@@ -3693,6 +3704,7 @@ document.getElementById('ss-pt').addEventListener('click', function(e){
 document.getElementById('ss-skip').onclick = function(){ ssChiudi(); stRender(); };
 document.getElementById('ss-ok').onclick = function(){
   if (!sessioneDiOggi()) LOG.push({ t:'session', g:OGGI, pt:ptCorrente, ora:oraOra() });
+  if (window.Storico) Storico.seduta('load', ptCorrente);   /* "Conferma sessione" segna la seduta del cliente */
   ssChiudi();
   /* una sessione in più cambia anche la maturazione: la timeline va rifatta */
   stRender(); tlBuild(); tlPos();

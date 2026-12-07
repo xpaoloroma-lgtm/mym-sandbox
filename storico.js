@@ -276,5 +276,10 @@
     document.documentElement.addEventListener('mouseleave', function(e){ if(aperto && e.clientX < window.innerWidth - 4) chiudi(); });
   }
 
-  window.Storico = {voci:voci, html:html, monta:monta, riga:riga, segni:segni, testoSegno:testoSegno, pannello:pannello, stile:stile, cliente:clienteDaSandbox, NOME:NOME, COLORE:COLORE};
+  /* il protocollo in cornice segna la seduta del cliente nella Sandbox (una per giorno e per protocollo) */
+  function seduta(proto, pt){
+    try{ var P = window.parent, c = clienteDaSandbox(); if(c && P && typeof P.sedutaSegna === 'function') return P.sedutaSegna(c.id, proto, pt || P._currentPT); }catch(e){}
+    return false;
+  }
+  window.Storico = {seduta:seduta, voci:voci, html:html, monta:monta, riga:riga, segni:segni, testoSegno:testoSegno, pannello:pannello, stile:stile, cliente:clienteDaSandbox, NOME:NOME, COLORE:COLORE};
 })();

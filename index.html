@@ -10876,6 +10876,10 @@ body:not(.nv-dentro) .header-right > :not(.nv-sempre){display:none !important;}
 .cd2-f em{font-style:normal;font-weight:400;color:rgba(190,204,218,.55);letter-spacing:0;}
 .cd2-f.sel{background:rgba(212,168,74,.1);color:#f0ebdc;border-color:rgba(212,168,74,.6);border-top-color:var(--pc,#d4a84a);}
 .cd2-rf{border-left:1px solid rgba(180,195,210,0.10);padding-left:36px;}
+#chooser-riprendi{display:flex;align-items:center;gap:16px;justify-content:center;margin:0 auto 22px;padding:10px 14px;border:1px solid rgba(230,150,150,.45);border-radius:2px;font-size:12.5px;color:rgba(235,215,215,.92);}
+#chooser-riprendi button{background:none;border:1px solid rgba(212,168,74,.7);border-radius:2px;padding:7px 14px;font-family:var(--font);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#E4B85A;cursor:pointer;}
+.cl-stato.st-rf{border-left-color:rgba(229,100,100,.85) !important;color:rgba(240,190,190,.95) !important;}
+.cd-nota{display:block;width:100%;box-sizing:border-box;min-height:70px;margin-bottom:26px;background:rgba(0,0,0,.25);border:1px solid rgba(180,195,210,.2);border-radius:2px;padding:10px 12px;color:#f0ebdc;font-family:var(--font);font-size:13px;line-height:1.45;resize:vertical;}
 #cd-sto .sto-num{grid-template-columns:repeat(4,1fr);}
 @media (max-width:1180px){ .cd2-in{grid-template-columns:minmax(0,1fr);} .cd2-rf{border-left:0;padding-left:0;margin-top:28px;} .cd2{padding:18px 18px 40px;} }
 .cd-prima{padding:24px 32px 40px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 40px;align-items:start;}
@@ -11177,7 +11181,9 @@ function clGiu(c, proto){
      Entra (libero: segna il primo protocollo ed entra) oppure Chiedi (serve l'Admin). Niente riquadro del cambio. */
   if(k === 'nuovo' && !(_clPrimo && _clPrimo.id === c.id)) _clPrimo = {id:c.id, a:''};
   var primoA = k === 'nuovo' ? _clPrimo.a : '', primoRg = primoA ? pasRegola(c, 'nuovo', primoA) : '';
+  var rfq = (proto && k !== 'nuovo' && k !== 'uscito') ? rfSulProtocollo(c, proto) : '';
   var h = (riga ? '<div class="cl-stato st-' + k + '">' + riga + '</div>' : '')
+        + (rfq ? '<div class="cl-stato st-rf">' + clEsc(rfq) + '</div>' : '')
         + (k === 'nuovo' ? '<div class="pas-g pas-verso cl-primo">' + PAS_PROTO.map(function(p){
             var rg = pasRegola(c, 'nuovo', p), no = rg === 'no', per = rfPerche(c, p);
             return '<button type="button" class="pas-c ' + rg + (primoA === p ? ' sel' : '') + '"' + (no ? ' disabled' : ' data-primo="' + p + '"') + (per ? ' title="' + clEsc(per) + '"' : '') + ' style="--lc:' + CL_COLORE[p] + '"><b>' + CL_NOME[p] + '</b><i>' + (no ? 'non è possibile' : rg) + '</i></button>';
@@ -11649,6 +11655,7 @@ var RF_PROTO = {
 };
 var RF_PAROLA = {v:'sì', g:'con regole', a:'approvazione', r:'non è possibile'};
 var RF_PESO = {v:0, g:1, a:2, r:3};
+var LIFT_PRONTO = false;   /* quando Lift avrà la sua pagina: true */
 var RF_SOMMA_APPROVA = 2, RF_SOMMA_NO = 3;
 /* un protocollo è valutato se ha una riga con tutte le red flag */
 function rfValutato(p){ var riga = RF_PROTO[p]; return !!riga && RF_VALUTATE.every(function(id){ return !!RF_PESO.hasOwnProperty(riga[id]); }); }
@@ -11671,6 +11678,7 @@ function rfLivello(c, p){
 function rfNomeId(id){ var d = (window.RF_DATA || []).filter(function(x){ return x.id === id; })[0]; return d ? d.name : id; }
 /* la riga che spiega perché un passaggio è cambiato per le red flag ('' = non cambia niente) */
 function rfPerche(c, p){
+  if(p === 'lift' && !LIFT_PRONTO) return 'Lift non ha ancora una pagina';
   var l = rfLivello(c, p);
   if(l.manca) return CL_NOME[p] + ': manca la valutazione delle red flag';
   if(l.k === 'a') return l.da.map(rfNomeId).join(', ') + ': ' + CL_NOME[p] + ' va approvato';
@@ -11690,6 +11698,7 @@ function pasDopo(proto){
 function pasRegola(c, da, a){
   var riga = PAS_REGOLE[da === 'open' ? (pasOpenFinita(c) ? 'openFinita' : 'openMeta') : da], r = riga && riga[a];
   var base = r === 'L' ? 'libero' : r === 'X' ? 'no' : 'richiesta';
+  if(a === 'lift' && !LIFT_PRONTO) return 'no';   /* Lift non ha ancora una pagina: si entrerebbe nel vuoto */
   /* poi le red flag: possono solo stringere, mai allargare */
   var l = rfLivello(c, a);
   if(l.k === 'r') return 'no';
@@ -12420,6 +12429,32 @@ function rfNomeScheda(id){
   var f = (window.RF_DATA || []).find(function(x){ return x.id === id; });
   return f ? f.name : id;
 }
+/* RED FLAG ACCESE QUANDO IL CLIENTE È GIÀ DENTRO UN PROTOCOLLO.
+   Se con le sue red flag il protocollo di adesso "non è possibile", lo si dice sempre.
+   Se servirebbe l'approvazione, lo si dice quando la red flag è stata accesa dopo l'ingresso nel protocollo (prima era già passata dall'Admin). */
+function rfSulProtocollo(c, proto){
+  var l = rfLivello(c, proto); if(l.k !== 'a' && l.k !== 'r') return '';
+  var nomi = function(ids){ return ids.map(rfNomeId).join(', '); };
+  if(l.k === 'r') return nomi(l.da) + ': ' + CL_NOME[proto] + ' non è possibile, va cambiato protocollo';
+  var f = (c.state && c.state.redFlags && c.state.redFlags.flags) || {};
+  var ing = (typeof pasFatti === 'function' ? pasFatti(c) : []).filter(function(p){ return p.a === proto; }).map(function(p){ return p.fatto; }).sort().slice(-1)[0];
+  if(!ing){ var sd = clSedute(c).filter(function(s){ return s.proto === proto; })[0]; ing = sd ? clData(sd.date).getTime() : 0; }
+  var dopo = l.da.filter(function(id){ return f[id] && f[id].dal && +f[id].dal > ing; });
+  return dopo.length ? nomi(dopo) + ' accesa dopo l\u2019ingresso in ' + CL_NOME[proto] + ': con questa red flag ' + CL_NOME[proto] + ' va approvato' : '';
+}
+/* ── LA SEDUTA SEGNATA DAI PROTOCOLLI IN CORNICE (Self, Load, Move) ──
+   Il gesto che dice "allenamento fatto": Self la prima conferma del round, Load "Conferma sessione", Move il primo blocco messo nella seduta.
+   Una seduta per protocollo e per giorno, nel diario del cliente: da lì la leggono lo storico, il quadro e Dettagli. */
+function sedutaSegna(clientId, proto, pt){
+  var c = (_csList || []).find(function(z){ return z.id === clientId; }); if(!c || !proto) return false;
+  if(!c.state) c.state = {};
+  if(!Array.isArray(c.state.journal)) c.state.journal = [];
+  var oggi = new Date(), g = oggi.getFullYear() + '-' + ('0' + (oggi.getMonth() + 1)).slice(-2) + '-' + ('0' + oggi.getDate()).slice(-2);
+  if(c.state.journal.some(function(j){ return j && j.kind === 'session' && j.proto === proto && String(j.ts).slice(0, 10) === g; })) return false;
+  c.state.journal.push({ts:oggi.toISOString(), kind:'session', proto:proto, pt:pt || _currentPT || '', detail:null});
+  if(typeof pasSalva === 'function') pasSalva(c);
+  return true;
+}
 /* ── PAGINA DETTAGLI CLIENTE (7/12/2026) ──
    Dettagli = tutto quello che è successo al cliente, cioè gli storici. È lo stesso storico che c'è a destra in ogni protocollo
    (storico.js), qui con tutti i protocolli insieme e la scelta del protocollo in alto. Il pannello in Protocolli resta la sintesi (timeline).
@@ -12432,6 +12467,9 @@ function cdOpen(clientId){
   corpo.innerHTML = '<div class="cd2"><div class="cd2-testa" id="cd-testa"></div><div class="cd2-in">'
     + '<div class="cd2-sto"><div class="cd2-filtri" id="cd-filtri"></div><div id="cd-sto"></div></div>'
     + '<div class="cd2-rf" id="cd-rf"></div></div></div>';
+  /* la nota del cliente si salva mentre si scrive (un attimo dopo l'ultimo tasto) */
+  corpo.oninput = function(e){ if(!e.target || e.target.id !== 'cd-nota') return; var c = cdCli(); if(!c) return; if(!c.state) c.state = {};
+    c.state.notaCliente = e.target.value; clearTimeout(window._cdNotaT); window._cdNotaT = setTimeout(function(){ if(typeof pasSalva === 'function') pasSalva(c); }, 600); };
   corpo.onclick = function(e){ var b = e.target.closest && e.target.closest('[data-cd-f]'); if(!b) return; _cdFiltro = b.getAttribute('data-cd-f'); cdDisegna(); };
   /* le red flag di questo cliente si modificano qui, con le stesse schede e le stesse regole della finestra */
   window.RF_CURRENT_CLIENT = clientId;
@@ -12477,8 +12515,11 @@ function cdDisegna(){
         + (a.fai ? '<div class="cd-rf-fai">' + clEsc(a.fai) + '</div>' : '') + '</div>';
     }).join('') + '</div>' : '<div class="cd-niente">Nessuna</div>';
   var schede = document.getElementById('rf-cards-wrap');
+  h = '<div class="cd-tit">Note</div><textarea id="cd-nota" class="cd-nota" spellcheck="false">' + clEsc(st.notaCliente || '') + '</textarea>'
+    + '<div class="cd-tit" style="margin-top:26px">' + h.slice('<div class="cd-tit">'.length);
   h += '<div class="cd-tit" style="margin-top:26px">Modifica</div><div id="cd-rf-carte">' + (schede ? schede.innerHTML : '') + '</div>';
-  document.getElementById('cd-rf').innerHTML = h;
+  var vecchia = document.getElementById('cd-nota'), fuoco = vecchia && document.activeElement === vecchia;
+  if(!fuoco) document.getElementById('cd-rf').innerHTML = h;   /* mentre si scrive la nota non si ridisegna */
 }
 function cdClose(){
   _cdCliente = null; window.RF_CURRENT_CLIENT = null;
@@ -15106,12 +15147,13 @@ document.getElementById('nc-rf').addEventListener('click', function(e){
 
 <!-- CHOOSER -->
 <div id="chooser">
+  <div id="chooser-riprendi" style="display:none"></div>
   <div class="chooser-pt-row">
     <span class="chooser-pt-label">Sei tu</span>
     <div class="chooser-pt-strip" id="chooser-pt-strip"></div>
   </div>
   <div class="chooser-label">Scegli Focus</div>
-  <div style="font-family:var(--font);font-size:10px;font-weight:300;color:rgba(180,195,210,0.82);text-align:center;max-width:700px;margin:-8px auto 8px;line-height:1.55;letter-spacing:0.5px;">Le indicazioni sotto sono linee guida generali — ogni cliente può richiedere una lettura diversa.</div>
+  
   <div class="chooser-grid">
     <div class="choose-row" onclick="chooseType('cardio')">
       <button class="choose-btn">Cardio Tempo</button>
@@ -15905,6 +15947,22 @@ function sbSaveNow(id,st){
   _pendingSaveTarget = null;
   return sbSave(id,st);
 }
+/* 7/12: OPEN DENTRO LA SANDBOX. Open lavora in una cornice (una pagina dentro la pagina). Quando salva il cliente,
+   la Sandbox fuori deve avere subito la stessa scheda: se no, tornando in Protocolli, il quadro e l'elenco mostrano quella di prima
+   (ultima seduta vecchia) finché non si ricarica. Qui ogni salvataggio fatto nella cornice aggiorna anche il cliente della Sandbox. */
+(function(){
+  var P = null; try{ if(window.parent !== window && window.parent._csList) P = window.parent; }catch(e){ P = null; }
+  if(!P) return;
+  function passa(id, st){
+    try{
+      var l = P._csList || [], c = null;
+      for(var i = 0; i < l.length; i++) if(l[i] && l[i].id === id){ c = l[i]; break; }
+      if(c && st){ c.state = JSON.parse(JSON.stringify(st)); c.ts = Date.now(); }
+    }catch(e){}
+  }
+  var _s = sbSave;
+  sbSave = function(id, st){ passa(id, st); return _s.apply(this, arguments); };
+})();
 
 /* Load single client state from Supabase */
 function sbLoad(id,cb){
@@ -17027,7 +17085,33 @@ function chooseType(type){
   mobileLayout();
 }
 
+/* RIPRENDI: dopo un Reset sbagliato si torna alla progressione di prima, com'era. Vale finché non ne parte un'altra.
+   La ✕ e la sua riga nello storico spariscono, perché la progressione non è mai stata chiusa. */
+function riprendiCliente(){ return (_csList || []).find(function(x){ return x.id === _csId; }); }
+function riprendiDisegna(){
+  var box = document.getElementById('chooser-riprendi'); if(!box) return;
+  var c = riprendiCliente(), st = (c && c.state) || null, a = st && Array.isArray(st.openArchive) ? st.openArchive[st.openArchive.length - 1] : null;
+  var si = !!(a && a.esito !== 'completata' && a.ripristino && !(st.type || (st.open && st.open.type)));
+  box.style.display = si ? '' : 'none';
+  if(si) box.innerHTML = '<span><b>' + clEsc(a.label) + '</b> chiusa a ' + a.step + ' di ' + a.stepTot + (a.motivo ? ' · ' + clEsc(a.motivo) : '') + '</span><button type="button" onclick="riprendiFai()">Riprendi</button>';
+}
+function riprendiFai(){
+  var c = riprendiCliente(), st = c && c.state; if(!st || !Array.isArray(st.openArchive)) return;
+  var a = st.openArchive[st.openArchive.length - 1]; if(!a || !a.ripristino) return;
+  var snap = a.ripristino;
+  Object.keys(snap).forEach(function(k){ if(k === 'log') return; st[k] = snap[k]; if(st.open) st.open[k] = snap[k]; });
+  st.log = snap.log || []; if(st.open) st.open.log = st.log;
+  st.openArchive.pop();
+  if(Array.isArray(st.journal)) for(var i = st.journal.length - 1; i >= 0; i--){ var j = st.journal[i]; if(j && j.kind === 'progression_end' && j.proto === 'open'){ st.journal.splice(i, 1); break; } }
+  state = st; c.ts = Date.now();
+  try{ _csSaveLocal(); }catch(e){}
+  try{ sbSave(_csId, st); }catch(e){}
+  document.getElementById('chooser').style.display = 'none';
+  document.getElementById('main-layout').style.display = 'flex';
+  renderScheda(); renderObj(); renderSeq(); renderTimeline(); updateUndoBtn(); bcUpdate();
+}
 function chooserRenderPtStrip(){
+  riprendiDisegna();
   var strip = document.getElementById('chooser-pt-strip');
   if(!strip) return;
   var pts = (typeof PT_LIST !== 'undefined' && Array.isArray(PT_LIST)) ? PT_LIST : ['Ale','Fil','Flower','Ile','PR','Ste','VDR'];
@@ -19241,6 +19325,11 @@ function archiviaOpen(st, esito){
     scheda:    schedaNomi,
     avanzamenti: avanz
   };
+  /* 7/12: una progressione chiusa prima della fine si può riprendere, finché non ne parte un'altra (tasto Riprendi nella scelta del focus) */
+  if(esito !== 'completata'){
+    var snap = {}; ['type','scheda','levels','current','calibration','notes','pt','startDate','completedAt'].forEach(function(k){ snap[k] = (st.open && st.open[k] != null) ? st.open[k] : st[k]; });
+    snap.log = log; try{ rec.ripristino = JSON.parse(JSON.stringify(snap)); }catch(e){}
+  }
   st.openArchive.push(rec);
 
   journalAppend(st, 'progression_end', 'open', rec.ptChiusura,

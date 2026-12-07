@@ -3011,7 +3011,9 @@ function confermaRound(r){
   if(r === 1 && breaksRule(S.today)){ toast('Nel Round 2 il posto 1 e il posto 5 non possono ripetere il Round 1'); return; }
   if(!S.sess){ ptChiedi(r); return; }
   if(!S.conf) S.conf = [null, null];
-  S.conf[r] = S.today[r].join(','); save(); renderAll(); toast('Round ' + (r + 1) + ' confermato');
+  S.conf[r] = S.today[r].join(','); save();
+  if(window.Storico) Storico.seduta('self', S.sess && S.sess.pt);   /* la prima conferma del giorno segna la seduta del cliente */
+  renderAll(); toast('Round ' + (r + 1) + ' confermato');
 }
 $('ss-ok').addEventListener('click', function(){
   if(!splashPT) return;

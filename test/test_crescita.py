@@ -1,3 +1,4 @@
+import pytest
 """CRESCITA NEL TEMPO (7/12/2026): un cliente con tre anni di storia, tutte le red flag, una nota lunga;
 260 clienti in più e 25 richieste in attesa. Le pagine devono restare della stessa forma: le cose si accumulano, l'interfaccia no."""
 
@@ -30,16 +31,18 @@ def _pesante(pg):
     pg.js(PESA); pg.aspetta(1200)
 
 
-def test_quadro_resta_della_stessa_forma(sandbox):
-    pg = sandbox(960)
+@pytest.mark.parametrize('larghezza', (960, 1920))
+def test_quadro_resta_della_stessa_forma(sandbox, larghezza):
+    pg = sandbox(larghezza)
     _pesante(pg)
     pg.js("_clAperto='Giulia Santoro'; _clPtScelto={id:'Giulia Santoro',pt:'PR'}; clDisegna()"); pg.aspetta(600)
-    assert pg.js("document.querySelectorAll('#cl-scheda .cl-eventi .sto-v').length") == 3, 'sempre gli ultimi 3 fatti'
+    # quanti fatti dipende solo dall'altezza della finestra, mai dal cliente
+    assert pg.js("document.querySelectorAll('#cl-scheda .cl-eventi .sto-v').length") == pg.js("clQuantiFatti()")
     assert 'in Dettagli' in pg.js("document.querySelector('#cl-scheda .cl-ev-altri').textContent")
     assert pg.js("document.querySelectorAll('#cl-scheda .cs-testa .cl-rf').length") <= 4, 'al massimo 3 red flag + N'
     nota = pg.js("(function(){var n=document.querySelector('#cl-scheda .cl-nota');return [n.scrollHeight,n.clientHeight]})()")
     assert nota[1] <= 50, 'la nota sta in due righe'
-    assert pg.js("document.getElementById('cl-scheda').offsetHeight") < 640
+    assert pg.js("(function(){var e=document.getElementById('cl-scheda');return e.scrollHeight-e.clientHeight})()") <= 1, 'tutto dentro, senza scorrere'
     pg.nessun_errore()
 
 

@@ -10781,7 +10781,7 @@ body #cd-screen{z-index:10003;}
           <div class="proto-skip-label" onclick="protoSelect('grid')">Grid</div>
           <div class="proto-card-grid-rifare" id="proto-grid-rifare" style="display:none" onclick="event.stopPropagation();gridRifareToggle()">
             <div class="rifare-header">
-              <span class="rifare-title">Schede da rifare</span>
+              <span class="rifare-title"><span class="pr-lungo">Schede </span>da rifare</span>
               <span class="rifare-count" id="proto-grid-rifare-count">0</span>
             </div>
             <div class="rifare-list" id="proto-grid-rifare-list"></div>
@@ -11234,12 +11234,17 @@ function clGiu(c, proto){
 /* La timeline di un cliente. Con dalGiorno = null va da un anno fa a un mese
    avanti (uguale per tutti, così oggi cade nello stesso punto); con una data
    parte da lì: serve alla pagina del cliente, dove si vede tutta la storia. */
+/* 7/12: il quadro ha tutta la colonna. Con lo schermo alto la timeline è più alta e i fatti sono di più.
+   Dipende solo dall'altezza della finestra, non dal cliente: con gli anni il quadro non cambia. */
+function clAltoQuadro(){ return window.innerHeight >= 820 && (window.innerWidth >= 900 || matchMedia('(pointer:fine)').matches); }
+function clQuantiFatti(){ var h = window.innerHeight; return !clAltoQuadro() ? 3 : h >= 980 ? 8 : h >= 900 ? 6 : 5; }
+function clRigaTl(){ var h = window.innerHeight; return !clAltoQuadro() ? 17 : h >= 980 ? 34 : h >= 900 ? 28 : 24; }
 function clTimeline(c, dalGiorno){
   var oggi = clOggi(), inizio = new Date(oggi); inizio.setFullYear(inizio.getFullYear() - 1);
   if(dalGiorno && dalGiorno < inizio) inizio = new Date(dalGiorno);
   /* un po' di futuro resta visibile, ma corto: così i nomi a destra stanno vicini a oggi */
   var fine = new Date(oggi); fine.setDate(fine.getDate() + 15);
-  var durata = fine - inizio, ETI = 86, RH = 17, TOP = 22;
+  var durata = fine - inizio, ETI = 86, RH = clRigaTl(), TOP = 22;
   var tratti = c.state ? clTratti(c) : [], segni = c.state ? clSegni(c) : [];
   var corsie = ['lift','load','self','open','move','grid'];
   tratti.forEach(function(t){ if(corsie.indexOf(t.proto) === -1 && t.a > inizio) corsie.push(t.proto); });
@@ -11460,9 +11465,18 @@ window.addEventListener('load', function(){
      A metà monitor stanno una sotto l'altra, a schermo intero affiancate. */
   var dx = document.createElement('div'); dx.id = 'pr-dx'; z.appendChild(dx);
   var scheda = document.createElement('div'); scheda.id = 'cl-scheda'; dx.appendChild(scheda);
-  /* "Regole dei passaggi": un tasto accanto al riquadro di Grid, sotto la griglia. Apre lo schema in una finestra; non occupa posto nella pagina. */
-  var leg0 = document.getElementById('mp-leg');
-  if(leg0){ var br = document.createElement('button'); br.type = 'button'; br.id = 'ps-apri'; br.textContent = 'Regole dei passaggi'; br.onclick = function(ev){ ev.stopPropagation(); pasSchemaApri(); }; leg0.appendChild(br); }
+  /* 7/12: LA COLONNA DI DESTRA È TUTTA DEL QUADRO. In alto una barra sola: Grid (filtro), le schede da rifare, e due tasti
+     che aprono la stessa finestra: il grafico dei protocolli e le regole dei passaggi. La griglia non sta più nella pagina. */
+  var barra = document.createElement('div'); barra.id = 'pr-barra'; z.insertBefore(barra, z.firstChild);
+  var leg0 = document.getElementById('mp-leg'); if(leg0) barra.appendChild(leg0);
+  var rif = document.getElementById('proto-grid-rifare'); if(rif) barra.appendChild(rif);
+  var sp = document.createElement('span'); sp.className = 'pr-spazio'; barra.appendChild(sp);
+  [['pg-apri','Grafico<span class="pr-lungo"> dei protocolli</span>','grafico'],['ps-apri','Regole<span class="pr-lungo"> dei passaggi</span>','regole']].forEach(function(t){
+    var b = document.createElement('button'); b.type = 'button'; b.id = t[0]; b.className = 'pr-tasto'; b.innerHTML = t[1];
+    b.onclick = function(ev){ ev.stopPropagation(); pasSchemaApri(t[2]); }; barra.appendChild(b);
+  });
+  if(hr) hr.style.display = 'none';
+  var vuoto = document.createElement('div'); vuoto.id = 'cl-vuoto'; vuoto.textContent = 'Scegli un cliente dall\u2019elenco'; dx.insertBefore(vuoto, scheda);
   var gr = document.getElementById('proto-chart-wrap'); if(gr) dx.appendChild(gr);
   inp.addEventListener('input', function(){ _clAperto = null; clDisegna(); });
   var filtri = document.getElementById('cl-filtri');
@@ -11838,7 +11852,7 @@ function pasNellaFinestra(c, proto){
   /* un cliente nuovo che ha già scelto (o chiesto) il primo protocollo si tratta come gli altri, partendo da "nuovo" */
   if(!proto) proto = 'nuovo';
   var h = '', att = pasInAttesa(c);
-  h += clEventi(c, 3);
+  h += clEventi(c, clQuantiFatti());
   if(!att && _pasApre && _pasApre.id === c.id){
     var q = _pasApre, lib = q.a ? pasLibero(c, proto, q.a) : false;
     /* il primo protocollo di un cliente nuovo non ha un motivo da scegliere */
@@ -11913,7 +11927,7 @@ function pasAdmin(){
 /* LO SCHEMA DELLE REGOLE DEI PASSAGGI. Si disegna da PAS_REGOLE, la stessa tabella che il programma usa: non può dire una cosa diversa da quello che succede.
    Righe = da dove si parte, colonne = dove si va. */
 /* accese = le righe da mettere in evidenza (le altre si abbassano); note = con le righe di spiegazione sotto */
-function pasSchema(accese, note, titolo){
+function pasSchema(accese, note, titolo, cli){
   var righe = [['nuovo','Cliente nuovo'],['openMeta','Open, a metà'],['openFinita','Open, finita'],['self','Self'],['load','Load'],['lift','Lift'],['move','Move'],['grid','Grid']];
   var col = ['open','self','load','lift','move','grid'], nome = {L:'libero', R:'richiesta', X:'non è possibile'};
   accese = accese || [];
@@ -11923,11 +11937,27 @@ function pasSchema(accese, note, titolo){
     var reg = PAS_REGOLE[r[0]] || {}, stesso = r[0].indexOf('open') === 0 ? 'open' : r[0];
     h += '<div class="ps-r' + (accese.indexOf(r[0]) !== -1 ? ' on' : '') + '" data-psk="' + r[0] + '"><span>' + r[1] + '</span>' + col.map(function(a){
       if(a === stesso) return '<i class="ps-v"></i>';
-      var v = reg[a] || 'R'; return '<i class="ps-' + v + '">' + nome[v] + '</i>';
+      var v = reg[a] || 'R';
+      if(a === 'lift' && !LIFT_PRONTO) return '<i class="ps-X" title="Lift non ha ancora una pagina">' + nome.X + '</i>';
+      if(cli && accese.indexOf(r[0]) !== -1){
+        var vv = {libero:'L', richiesta:'R', no:'X'}[pasRegola(cli, r[0] === 'nuovo' ? 'nuovo' : stesso, a)] || v;
+        if(vv !== v){ var per = rfPerche(cli, a); return '<i class="ps-' + vv + ' ps-rf"' + (per ? ' title="' + clEsc(per) + '"' : '') + '>' + nome[vv] + '</i>'; }
+      }
+      return '<i class="ps-' + v + '">' + nome[v] + '</i>';
     }).join('') + '</div>';
   });
   h += '</div>';
   return h;
+}
+/* sotto lo schema: perché le red flag del cliente cambiano la sua riga (una riga per protocollo cambiato) */
+function pasSchemaRf(c){
+  var k = pasChiave(c), da = k === 'nuovo' ? 'nuovo' : (k.indexOf('open') === 0 ? 'open' : k), reg = PAS_REGOLE[k] || {}, out = [];
+  ['open','self','load','lift','move','grid'].forEach(function(a){
+    if(a === da || (a === 'lift' && !LIFT_PRONTO)) return;
+    var base = {L:'libero', R:'richiesta', X:'no'}[reg[a] || 'R'], ora = pasRegola(c, da, a);
+    if(ora !== base){ var per = rfPerche(c, a); if(per) out.push('<div><b>' + CL_NOME[a] + '</b> ' + clEsc(per) + '</div>'); }
+  });
+  return out.length ? '<div class="ps-rfperche">' + out.join('') + '</div>' : '';
 }
 /* la riga dello schema che vale per un cliente: per Open dipende da dove è arrivato */
 function pasChiave(c){
@@ -11936,17 +11966,34 @@ function pasChiave(c){
 }
 /* LO SCHEMA IN UNA FINESTRA, aperta dal tasto "Regole dei passaggi" sotto la griglia. Se c'è un cliente aperto, la sua riga è accesa.
    Si chiude cliccando fuori, con Esc o con "Chiudi". */
-function pasSchemaApri(){
+var _psTab = 'regole';
+function pasSchemaApri(tab){
   var v = document.getElementById('ps-velo');
   if(!v){
     v = document.createElement('div'); v.id = 'ps-velo';
-    v.addEventListener('click', function(ev){ if(ev.target === v || ev.target.closest('[data-ps-chiudi]')) pasSchemaChiudi(); });
+    v.addEventListener('click', function(ev){ var t = ev.target.closest('[data-ps-tab]'); if(t){ pasSchemaApri(t.getAttribute('data-ps-tab')); return; }
+      if(ev.target === v || ev.target.closest('[data-ps-chiudi]')) pasSchemaChiudi(); });
     document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape' && v.classList.contains('si')) pasSchemaChiudi(); });
     document.body.appendChild(v);
   }
   var c = _clAperto ? (_csList || []).filter(function(z){ return z && z.id === _clAperto; })[0] : null;
-  v.innerHTML = '<div id="ps-box">' + pasSchema(c ? [pasChiave(c)] : [], true)
-              + '<div class="ps-piede">' + (c ? '<span>' + clEsc(c.id) + '</span>' : '<span></span>') + '<button type="button" class="nc-b" data-ps-chiudi="1">Chiudi</button></div></div>';
+  tab = tab === 'grafico' ? 'grafico' : 'regole'; _psTab = tab;
+  var map = document.getElementById('mappa');
+  var casa = document.getElementById('home-riga');
+  if(map && casa && map.parentNode !== casa) casa.insertBefore(map, casa.firstChild);   /* la griglia è una sola: si sposta, non si copia; fuori dalla finestra torna al suo posto (nascosto) */
+  var dove = c ? '<span class="ps-chi">' + clEsc(c.id) + ' \u00b7 ' + CL_NOME[csCurrentProto(c)] + '</span>' : '';
+  v.innerHTML = '<div id="ps-box" class="' + tab + '"><div class="ps-tabs">'
+              + '<button type="button" data-ps-tab="grafico"' + (tab === 'grafico' ? ' class="on"' : '') + '>Grafico dei protocolli</button>'
+              + '<button type="button" data-ps-tab="regole"' + (tab === 'regole' ? ' class="on"' : '') + '>Regole dei passaggi</button>'
+              + dove + '<button type="button" class="ps-x" data-ps-chiudi="1" title="Chiudi (Esc)">\u00d7</button></div>'
+              + (tab === 'grafico'
+                  ? '<div id="ps-mappa"></div><div class="ps-nota">' + (c ? 'Acceso: dove sta ' + clEsc(c.id) + ' adesso.' : '') + '</div>'
+                  : pasSchema(c ? [pasChiave(c)] : [], true, false, c)
+                    + '<div class="ps-leg"><span><i class="ps-L">libero</i> il trainer passa, l\u2019Admin riceve l\u2019avviso</span><span><i class="ps-R">richiesta</i> decide l\u2019Admin</span><span><i class="ps-X">non \u00e8 possibile</i></span>'
+                    + (c ? '<span><i class="ps-R ps-rf">richiesta</i> cambiata dalle red flag del cliente</span>' : '') + '</div>'
+                    + (c ? pasSchemaRf(c) : ''))
+              + '</div>';
+  if(tab === 'grafico' && map) v.querySelector('#ps-mappa').appendChild(map);
   v.classList.add('si');
 }
 function pasSchemaChiudi(){ var v = document.getElementById('ps-velo'); if(v) v.classList.remove('si'); }
@@ -12642,6 +12689,69 @@ window.addEventListener('load', function(){
 });
 </script>
 <style>
+/* ══ 7/12 COLONNA DI DESTRA: barra + quadro ══ */
+@media (min-width:900px), (pointer:fine){
+  #pr-zona{overflow:hidden !important;gap:12px !important;}
+  #pr-barra{display:flex;align-items:stretch;gap:8px;flex:none;position:relative;z-index:5;}
+  #pr-barra #mp-leg{flex:none;}
+  #pr-barra #mp-leg .mp-r.mp-x{height:38px !important;padding:0 16px 0 0 !important;}
+  #pr-barra #mp-leg .mp-r.mp-grid b{font-size:12px;letter-spacing:4px;}
+  #pr-barra #mp-leg .mp-r.mp-grid span{margin-left:14px;}
+  #pr-barra .pr-spazio{flex:1 1 auto;}
+  #pr-barra .pr-tasto{flex:none;height:38px;padding:0 16px;background:none;border:1px solid rgba(180,195,210,0.25);border-radius:4px;cursor:pointer;font-family:var(--font);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(200,214,228,0.9);}
+  #pr-barra .pr-tasto:hover{border-color:rgba(200,214,228,0.6);color:#f0ebdc;}
+  #pr-barra .proto-card-grid-rifare{flex:none;align-self:stretch;max-height:none;height:38px;box-sizing:border-box;padding:0 12px;border:1px solid rgba(220,140,120,0.35);border-radius:4px;display:flex !important;align-items:center;}
+  #pr-barra .proto-card-grid-rifare[style*="none"]{display:none !important;}
+  #pr-barra .proto-card-grid-rifare .rifare-header{margin:0;gap:10px;}
+  #pr-barra .proto-card-grid-rifare .rifare-list,#pr-barra .proto-card-grid-rifare .rifare-more{display:none;}
+  #pr-barra .proto-card-grid-rifare.expanded{position:relative;bottom:auto;box-shadow:none;}
+  #pr-barra .proto-card-grid-rifare.expanded .rifare-list{display:flex;position:absolute;top:42px;left:-1px;width:300px;max-height:320px;padding:8px;box-sizing:border-box;background:var(--bg-panel);border:1px solid rgba(220,140,120,0.45);border-radius:4px;box-shadow:0 10px 32px rgba(0,0,0,.6);}
+  @media (max-width:1400px){
+    #pr-barra .pr-lungo{display:none;}
+    #pr-barra .pr-tasto{padding:0 12px;}
+    #pr-barra #mp-leg .mp-r.mp-grid span{margin-left:8px;}
+    #pr-barra #mp-leg .mp-r.mp-x{padding:0 10px 0 0 !important;}
+    #pr-barra .proto-card-grid-rifare{padding:0 10px;}
+  }
+  #pr-dx{flex:1 1 auto !important;min-height:0;display:flex;flex-direction:column;}
+  #cl-scheda.si{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex !important;flex-direction:column;}
+  #cl-scheda.si > .cl-giu{flex:1 0 auto;display:flex !important;flex-direction:column;}
+  #cl-scheda.si > .cl-giu > .cl-piede{margin-top:auto;padding-top:14px;}
+  #pr-barra{flex-wrap:wrap;}
+  @media (max-width:900px){
+    #pr-barra{gap:6px;}
+    #pr-barra #mp-leg .mp-r.mp-grid b{letter-spacing:2px;}
+    #pr-barra #mp-leg .mp-r.mp-grid span{font-size:0;margin-left:6px;}
+    #pr-barra #mp-leg .mp-r.mp-grid span em{font-size:13px;}
+    #pr-barra .pr-tasto{padding:0 9px;letter-spacing:1.5px;}
+    #pr-barra .proto-card-grid-rifare{padding:0 8px;}
+    #pr-barra .rifare-title{letter-spacing:1px;}
+    #pr-barra .rifare-header{gap:6px !important;}
+    #cl-scheda .cl-tl-mese{font-size:7px;letter-spacing:0;padding-left:2px;}
+  }
+  #cl-vuoto{flex:1 1 auto;display:flex;align-items:center;justify-content:center;border:1px dashed rgba(180,195,210,0.16);border-radius:3px;font-family:var(--font);font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgba(190,204,218,0.45);}
+  #pr-dx:has(#cl-scheda.si) #cl-vuoto{display:none;}
+  /* la finestra: due schede, grafico e regole */
+  body #proto-select #pr-zona > #home-riga{display:none !important;}
+  #ps-box{width:min(920px, 94vw) !important;max-width:none !important;box-sizing:border-box;}
+  #ps-box.grafico{width:min(1240px, 94vw) !important;}
+  #ps-box .ps-tabs{display:flex;align-items:center;gap:6px;margin:0 0 18px;border-bottom:1px solid rgba(180,195,210,0.14);}
+  #ps-box .ps-tabs button[data-ps-tab]{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 14px;cursor:pointer;font-family:var(--font);font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:rgba(190,204,218,0.6);}
+  #ps-box .ps-tabs button[data-ps-tab]:hover{color:#f0ebdc;}
+  #ps-box .ps-tabs button.on{color:#E4B85A;border-bottom-color:#E4B85A;}
+  #ps-box .ps-chi{margin-left:auto;font-family:var(--font);font-size:12px;letter-spacing:1px;color:#f0ebdc;}
+  #ps-box .ps-x{margin-left:14px;background:none;border:0;cursor:pointer;font-size:22px;line-height:1;color:rgba(200,214,228,0.7);padding:4px 6px;}
+  #ps-box .ps-x:hover{color:#f0ebdc;}
+  #ps-box .ps-chi + .ps-x{margin-left:14px;}
+  #ps-box .ps-tabs > .ps-x:nth-child(3){margin-left:auto;}
+  #ps-mappa #mappa{display:block !important;height:min(560px, 64vh) !important;width:100%;}
+  #ps-box .ps-nota{min-height:16px;margin-top:6px;font-family:var(--font);font-size:12px;color:rgba(190,204,218,0.7);}
+  #ps-box .ps-leg{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;font-family:var(--font);font-size:12px;color:rgba(200,214,228,0.8);align-items:center;}
+  #ps-box .ps-leg i{display:inline-block;font-style:normal;margin-right:8px;padding:4px 10px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;border-radius:2px;}
+  #ps-box .ps-rf{box-shadow:inset 0 2px 0 #e07a7a;}
+  #ps-box .ps-rfperche{margin-top:12px;padding:10px 14px;border-left:2px solid #e07a7a;background:rgba(224,122,122,0.06);font-family:var(--font);font-size:12.5px;line-height:1.5;color:#f0d6d0;}
+  #ps-box .ps-rfperche b{display:inline-block;min-width:54px;font-weight:600;letter-spacing:1px;}
+}
 /* ══ PROTOCOLLI E CLIENTI ══ (solo monitor) A sinistra i clienti, 60; a
    destra i protocolli, 40 (metà e metà quando la finestra è a metà monitor). Sul telefono resta tutto com'era. */
 #cl-zona{display:none;}

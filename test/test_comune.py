@@ -124,18 +124,45 @@ def test_due_clienti_una_zona_per_cliente(sandbox):
     pg.nessun_errore()
 
 
-@pytest.mark.parametrize('larghezza', (1920, 1600, 960))
-def test_protocolli_scheda_cliente_sotto_la_griglia(sandbox, larghezza):
-    """7/12: la scheda del cliente aperto sta sotto la griglia anche a schermo intero, mai da sola in una colonna a destra."""
+@pytest.mark.parametrize('larghezza', (1920, 1600, 960, 820))
+def test_protocolli_quadro_prende_tutta_la_colonna(sandbox, larghezza):
+    """7/12: a destra solo la barra e il quadro. Grafico e regole stanno in una finestra; la barra non va a capo."""
     pg = sandbox(larghezza)
     cid = _demo(pg)
+    assert pg.js("document.getElementById('mappa').getBoundingClientRect().height") == 0, 'il grafico non sta nella pagina'
+    assert pg.js("getComputedStyle(document.getElementById('cl-vuoto')).display") != 'none'
     pg.js("_clAperto=%s; clDisegna()" % json.dumps(cid)); pg.aspetta(800)
-    m = pg.js("(function(){var r=document.getElementById('mappa').getBoundingClientRect();return [r.left,r.right,r.bottom]})()")
-    c = pg.js("(function(){var r=document.getElementById('cl-scheda').getBoundingClientRect();return [r.left,r.right,r.top,r.bottom]})()")
-    assert c[2] >= m[2], 'la scheda sta sotto la griglia'
-    assert abs(c[0] - m[0]) < 2 and abs(c[1] - m[1]) < 2, 'larga quanto la griglia'
-    if larghezza == 1920:
-        assert c[3] <= 1000, 'a schermo intero ci sta tutta senza scorrere'
+    assert pg.js("getComputedStyle(document.getElementById('cl-vuoto')).display") == 'none'
+    b = pg.js("[].filter.call(document.querySelectorAll('#pr-barra > *'),function(e){return e.offsetHeight}).map(function(e){return Math.round(e.getBoundingClientRect().top)})")
+    assert len(set(b)) == 1, ('barra su una riga', b)
+    z = pg.js("(function(){var a=document.getElementById('pr-zona').getBoundingClientRect(),c=document.getElementById('cl-scheda').getBoundingClientRect(),r=document.getElementById('pr-barra').getBoundingClientRect();return [a.left,a.right,a.bottom,c.left,c.right,c.top,c.bottom,r.bottom]})()")
+    assert abs(z[3] - z[0]) < 2 and abs(z[4] - z[1]) < 2, 'largo quanto la colonna'
+    assert z[5] - z[7] < 20 and abs(z[6] - z[2]) < 2, 'dalla barra al fondo'
+    p = pg.js("(function(){var c=document.getElementById('cl-scheda').getBoundingClientRect(),f=document.querySelector('#cl-scheda .cl-piede').getBoundingClientRect();return c.bottom-f.bottom})()")
+    assert p < 40, 'i tasti stanno in fondo al quadro'
+    pg.nessun_errore()
+
+
+def test_protocolli_finestra_grafico_e_regole(sandbox):
+    pg = sandbox(1920)
+    _demo(pg)
+    pg.js("_clAperto='Stefano Galli'; clDisegna()"); pg.aspetta(500)
+    pg.js("document.getElementById('pg-apri').click()"); pg.aspetta(400)
+    assert pg.js("document.getElementById('mappa').getBoundingClientRect().height") > 300
+    assert pg.js("!!document.querySelector('#ps-mappa #mappa')")
+    assert pg.js("document.querySelector('#ps-box .ps-tabs .on').getAttribute('data-ps-tab')") == 'grafico'
+    pg.js("document.querySelector('[data-ps-tab=regole]').click()"); pg.aspetta(300)
+    assert pg.js("document.getElementById('mappa').getBoundingClientRect().height") == 0
+    assert pg.js("document.querySelector('#ps-box .ps-r.on span').textContent") == 'Move'
+    # le red flag del cliente cambiano la sua riga: si vede dove e perché
+    assert pg.js("document.querySelectorAll('#ps-box .ps-r.on .ps-rf').length") >= 1
+    assert pg.js("document.querySelector('#ps-box .ps-rfperche').textContent.length") > 10
+    # Lift non c'è ancora: non è possibile per tutti, non è una red flag
+    assert pg.js("[].every.call(document.querySelectorAll('#ps-box .ps-r[data-psk]'),function(r){var i=r.querySelectorAll('i')[3];return i.classList.contains('ps-X')||i.classList.contains('ps-v')})")
+    assert 'Lift' not in pg.js("document.querySelector('#ps-box .ps-rfperche').textContent")
+    pg.js("document.querySelector('#ps-box [data-ps-chiudi]').click()"); pg.aspetta(300)
+    assert not pg.js("document.getElementById('ps-velo').classList.contains('si')")
+    assert pg.js("_clAperto") == 'Stefano Galli', 'chiudere la finestra non chiude il quadro'
     pg.nessun_errore()
 
 

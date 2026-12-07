@@ -10919,11 +10919,11 @@ body:not(.nv-dentro) .header-right > :not(.nv-sempre){display:none !important;}
 .rfp-agg-ris button:hover{background:rgba(212,168,74,0.08);color:#E4B85A;}
 /* il semaforo: per ogni red flag, cosa succede in ogni protocollo */
 .rfp-sem-v{--sc:#6fc48e;} .rfp-sem-g{--sc:#e6c75a;} .rfp-sem-a{--sc:#ec9a4c;} .rfp-sem-r{--sc:#e56464;}
-.rfp-luci{display:flex;gap:5px;align-items:center;}
-.rfp-luci i{width:9px;height:9px;border-radius:50%;background:var(--sc);box-shadow:0 0 6px var(--sc);opacity:0.92;}
+.rfp-luci{display:flex;gap:3px;align-items:center;}
+.rfp-luci i{width:7px;height:7px;border-radius:50%;background:var(--sc);box-shadow:0 0 6px var(--sc);opacity:0.92;}
 #rfp-carte .rf-card-head{grid-template-columns:42px 1fr auto 96px;}
 #rfp-carte .rf-card-head .rfp-n{justify-content:flex-end;}
-.rfp-match{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 6px;}
+.rfp-match{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 6px;}
 .rfp-match > div{
   border:1px solid rgba(180,195,210,0.12);border-top:3px solid var(--sc);border-radius:0 0 3px 3px;
   background:rgba(0,0,0,0.22);padding:10px 6px 9px;text-align:center;
@@ -10961,7 +10961,7 @@ body:not(.nv-dentro) .header-right > :not(.nv-sempre){display:none !important;}
     <div class="rfp-a">
       <div class="rfp-tit">Red Flags</div>
       <div class="rfp-sub">Le 7 condizioni che il certificato medico non filtra.</div>
-      <div class="rfp-legenda"><span class="rfp-sem-v"><i></i>sì</span><span class="rfp-sem-g"><i></i>attenzione</span><span class="rfp-sem-a"><i></i>molta attenzione</span><span class="rfp-sem-r"><i></i>no</span></div>
+      <div class="rfp-legenda"><span class="rfp-sem-v"><i></i>sì</span><span class="rfp-sem-g"><i></i>con regole</span><span class="rfp-sem-a"><i></i>approvazione</span><span class="rfp-sem-r"><i></i>non è possibile</span></div>
       <button type="button" class="rfp-tutti" id="rfp-tutti" onclick="rfpScegli(null)"><span>Tutti</span><span class="rfp-n" id="rfp-tutti-n"></span></button>
       <div id="rfp-carte"></div>
     </div>
@@ -11573,6 +11573,61 @@ var PAS_REGOLE = {
   grid:       {open:'R', self:'R', load:'R', lift:'R', move:'R'},
   nuovo:      {open:'L', self:'R', load:'L', lift:'R', move:'L', grid:'R'}   /* 7/12: il nuovo parte libero solo in Open, Move, Load */
 };
+/* RED FLAG E PROTOCOLLI (7/12/2026). Chi può fare cosa: per ogni protocollo, per ogni red flag.
+   v = sì · g = sì, con le regole della red flag · a = serve l'approvazione dell'Admin (il passaggio diventa una richiesta) · r = non è possibile.
+   Fatta sugli studi (le fonti sono nel documento del progetto "red-flag-protocolli"), poi il livello è una scelta, non una misura.
+   Le red flag come le segniamo non dicono se la condizione è sotto controllo (pressione controllata, retinopatia, frattura vertebrale…):
+   per questo nessuna casella è "r" e dove il rischio dipende da quello c'è "a": l'Admin verifica una volta.
+   Post-malattia (legata al tempo) e custom restano fuori, per ora.
+   REGOLA: un protocollo che non ha la sua riga completa qui non è utilizzabile (verso di lui il passaggio "non è possibile").
+   Chi aggiunge un protocollo deve aggiungere la sua riga. C'è un test che lo controlla. */
+var RF_VALUTATE = ['beta-bloccanti','statine','diabete','ipertensione','osteoporosi','asma'];
+var RF_PROTO = {
+  /* Lift: ipertrofia vera, carichi alti vicino al cedimento */
+  lift: {'beta-bloccanti':'v', statine:'a', diabete:'a', ipertensione:'a', osteoporosi:'a', asma:'v'},
+  /* Load: ipertrofia più scarica + un pezzo di Open */
+  load: {'beta-bloccanti':'v', statine:'g', diabete:'g', ipertensione:'a', osteoporosi:'g', asma:'v'},
+  /* Self e Open: densità, pause corte, cardio tempo, piccolo lattacido; sceglie il cliente */
+  self: {'beta-bloccanti':'v', statine:'g', diabete:'g', ipertensione:'g', osteoporosi:'g', asma:'g'},
+  open: {'beta-bloccanti':'v', statine:'g', diabete:'g', ipertensione:'g', osteoporosi:'g', asma:'g'},
+  /* Move: mobilità blanda, attivazioni, cardio molto blando, andare a terra */
+  move: {'beta-bloccanti':'v', statine:'v', diabete:'v', ipertensione:'v', osteoporosi:'g', asma:'v'},
+  /* Grid: scrittura libera, il contenuto non si conosce: sempre l'Admin */
+  grid: {'beta-bloccanti':'a', statine:'a', diabete:'a', ipertensione:'a', osteoporosi:'a', asma:'a'}
+};
+/* cosa vuol dire "con le regole": una riga per red flag, uguale in tutti i protocolli */
+var RF_REGOLA = {
+  'beta-bloccanti': 'La frequenza cardiaca non serve: si regola a sensazione.',
+  statine:          'Poco eccentrico pesante e niente cedimento. Dolori muscolari nuovi, crampi o debolezza: si scala e si avvisa.',
+  diabete:          'Se usa insulina o farmaci che abbassano lo zucchero: carboidrati a portata, si ferma ai primi segni di ipoglicemia. Niente apnea sotto sforzo.',
+  ipertensione:     'Si respira sempre, niente apnea (Valsalva) e niente cedimento. Carichi medi, più ripetizioni.',
+  osteoporosi:      'Niente flessione della colonna caricata, niente torsioni sotto carico. Il rischio sta nei singoli esercizi.',
+  asma:             'Riscaldamento a intervalli prima delle parti intense. Inalatore a portata se prescritto.'
+};
+var RF_PAROLA = {v:'sì', g:'con regole', a:'approvazione', r:'non è possibile'};
+var RF_PESO = {v:0, g:1, a:2, r:3};
+/* un protocollo è valutato se ha una riga con tutte le red flag */
+function rfValutato(p){ var riga = RF_PROTO[p]; return !!riga && RF_VALUTATE.every(function(id){ return !!RF_PESO.hasOwnProperty(riga[id]); }); }
+function rfAccese(c){
+  var f = (c && c.state && c.state.redFlags && c.state.redFlags.flags) || {};
+  return RF_VALUTATE.filter(function(id){ return f[id] && f[id].attivo; });
+}
+/* il livello peggiore del cliente per un protocollo, con le red flag che lo danno */
+function rfLivello(c, p){
+  if(!rfValutato(p)) return {k:'r', da:[], manca:true};
+  var k = 'v', da = [];
+  rfAccese(c).forEach(function(id){ var l = RF_PROTO[p][id]; if(RF_PESO[l] > RF_PESO[k]){ k = l; da = [id]; } else if(l === k && l !== 'v') da.push(id); });
+  return {k:k, da:da};
+}
+function rfNomeId(id){ var d = (window.RF_DATA || []).filter(function(x){ return x.id === id; })[0]; return d ? d.name : id; }
+/* la riga che spiega perché un passaggio è cambiato per le red flag ('' = non cambia niente) */
+function rfPerche(c, p){
+  var l = rfLivello(c, p);
+  if(l.manca) return CL_NOME[p] + ': manca la valutazione delle red flag';
+  if(l.k === 'a') return l.da.map(rfNomeId).join(', ') + ': ' + CL_NOME[p] + ' va approvato';
+  if(l.k === 'r') return l.da.map(rfNomeId).join(', ') + ': ' + CL_NOME[p] + ' non è possibile';
+  return '';
+}
 /* cosa si potrà fare partendo da un protocollo, detto in una riga (serve quando si sceglie il primo protocollo di un cliente) */
 function pasDopo(proto){
   var r = PAS_REGOLE[proto === 'open' ? 'openFinita' : proto] || {}, g = {L:[], R:[], X:[]};
@@ -11585,7 +11640,12 @@ function pasDopo(proto){
 }
 function pasRegola(c, da, a){
   var riga = PAS_REGOLE[da === 'open' ? (pasOpenFinita(c) ? 'openFinita' : 'openMeta') : da], r = riga && riga[a];
-  return r === 'L' ? 'libero' : r === 'X' ? 'no' : 'richiesta';
+  var base = r === 'L' ? 'libero' : r === 'X' ? 'no' : 'richiesta';
+  /* poi le red flag: possono solo stringere, mai allargare */
+  var l = rfLivello(c, a);
+  if(l.k === 'r') return 'no';
+  if(l.k === 'a' && base === 'libero') return 'richiesta';
+  return base;
 }
 function pasLibero(c, da, a){ return pasRegola(c, da, a) === 'libero'; }
 /* quello che la Sandbox sa da sola sul motivo scelto: '' = non lo può controllare */
@@ -11707,18 +11767,29 @@ function pasNellaFinestra(c, proto){
        + '<div class="pas-k">Verso</div>'
        + '<div class="pas-g pas-verso">' + PAS_PROTO.filter(function(p){ return p !== proto; }).map(function(p){
            /* ogni destinazione dice subito com'è il passaggio: libero, richiesta, oppure non si può (spento) */
-           var rg = pasRegola(c, proto, p), no = rg === 'no';
-           return '<button type="button" class="pas-c ' + rg + (q.a === p ? ' sel' : '') + '"' + (no ? ' disabled title="Da ' + pasNome(proto) + ' non si passa a ' + CL_NOME[p] + '"' : ' data-pas-a="' + p + '"') + ' style="--lc:' + CL_COLORE[p] + '"><b>' + CL_NOME[p] + '</b><i>' + (no ? 'non è possibile' : rg) + '</i></button>';
+           var rg = pasRegola(c, proto, p), no = rg === 'no', rfp = rfPerche(c, p);
+           var tit = no ? (rfp || 'Da ' + pasNome(proto) + ' non si passa a ' + CL_NOME[p]) : rfp;
+           return '<button type="button" class="pas-c ' + rg + (rfp ? ' rf' : '') + (q.a === p ? ' sel' : '') + '"' + (no ? ' disabled' : ' data-pas-a="' + p + '"') + (tit ? ' title="' + clEsc(tit) + '"' : '') + ' style="--lc:' + CL_COLORE[p] + '"><b>' + CL_NOME[p] + '</b><i>' + (no ? 'non è possibile' : rg) + '</i></button>';
          }).join('') + '</div>'
        + (primo ? '' : '<div class="pas-k">Motivo</div>'
        + '<div class="pas-g pas-motivi">' + PAS_MOTIVI.map(function(m){ return '<button type="button" class="pas-c' + (q.motivo === m.id ? ' sel' : '') + '" data-pas-m="' + m.id + '">' + clEsc(m.nome) + '</button>'; }).join('')
          + '<button type="button" class="pas-c' + (q.motivo === 'nota' ? ' sel' : '') + '" data-pas-m="nota">Nota</button></div>')
        + (esito ? '<div class="pas-esito">' + clEsc(esito) + '</div>' : '')
+       + (q.a ? pasRfRighe(c, q.a) : '')
        + (q.motivo === 'nota' ? '<input id="pas-nota" spellcheck="false" autocomplete="off" value="' + clEsc(q.nota || '').replace(/"/g, '&quot;') + '">' : '')
        + '<div class="pas-giu"><span class="pas-esito">' + (q.a ? (lib ? 'libero \u00b7 avviso all\u2019Admin' : (proto === 'nuovo' ? 'resta senza protocollo' : 'resta in ' + CL_NOME[proto]) + ' fino all\u2019approvazione') : '') + '</span>'
        + '<button type="button" class="cl-entra" data-pas-manda="' + clEsc(c.id) + '"' + (pasPronto(q) ? '' : ' disabled') + '>' + (primo ? (q.a && !lib ? 'Chiedi' : 'Parte da qui') : (lib ? 'Cambia' : 'Chiedi il cambio')) + '</button></div>'
        + '</div>';
   }
+  return h;
+}
+/* scelta la destinazione: perché le red flag la stringono, e le regole da tenere lì */
+function pasRfRighe(c, p){
+  var l = rfLivello(c, p), h = '', per = rfPerche(c, p);
+  if(per) h += '<div class="pas-rf">' + clEsc(per) + '</div>';
+  rfAccese(c).filter(function(id){ return RF_PROTO[p] && RF_PROTO[p][id] === 'g'; }).forEach(function(id){
+    h += '<div class="pas-rf g"><b>' + clEsc(rfNomeId(id)) + '</b> ' + clEsc(RF_REGOLA[id]) + '</div>';
+  });
   return h;
 }
 /* i clic dentro l'elenco che riguardano i passaggi: true = fatto */
@@ -12098,16 +12169,12 @@ window.addEventListener('load', function(){
    attenzione, r = no. Sono scelte di Paolo (23 nov 2026), non misure.
    Post-malattia non ha semaforo: il cliente resta nel suo protocollo e si sta
    attenti ai carichi per due settimane dal rientro. Custom è da fare a parte. */
-var RFP_PROTO = ['Lift','Load','Self','Open','Move'];
-var RFP_MATCH = {
-  'beta-bloccanti': 'vvvvv',
-  'statine':        'raggv',
-  'diabete':        'aaggv',
-  'ipertensione':   'rraav',
-  'osteoporosi':    'ggggv',
-  'asma':           'vvggv'
-};
-var RFP_PAROLA = {v:'sì', g:'attenzione', a:'molta attenzione', r:'no'};
+/* 7/12: il semaforo non è più scritto qui. Si legge da RF_PROTO (accanto alle regole dei passaggi), che è quella che il programma usa. */
+var RFP_CHIAVI = ['lift','load','self','open','move','grid'];
+var RFP_PROTO = RFP_CHIAVI.map(function(p){ return CL_NOME[p]; });
+var RFP_MATCH = {};
+RF_VALUTATE.forEach(function(id){ RFP_MATCH[id] = RFP_CHIAVI.map(function(p){ return (RF_PROTO[p] || {})[id] || 'r'; }).join(''); });
+var RFP_PAROLA = RF_PAROLA;
 var RFP_PEGGIO = {v:0, g:1, a:2, r:3};
 function rfpLuci(codice){
   return '<span class="rfp-luci">' + codice.split('').map(function(k, i){
@@ -12116,7 +12183,7 @@ function rfpLuci(codice){
 }
 /* per un cliente: in ogni protocollo vale il colore peggiore tra i suoi red flag */
 function rfpCodiceCliente(c){
-  var out = ['v','v','v','v','v'];
+  var out = RFP_CHIAVI.map(function(){ return 'v'; });
   Object.keys(RFP_MATCH).forEach(function(id){
     if(!rfpHa(c, id)) return;
     RFP_MATCH[id].split('').forEach(function(k, i){ if(RFP_PEGGIO[k] > RFP_PEGGIO[out[i]]) out[i] = k; });
@@ -12200,7 +12267,8 @@ function rfpDisegna(){
       if(m){
         mh = '<div class="rfp-match">' + m.split('').map(function(k, i){
           return '<div class="rfp-sem-'+k+'"><b>'+RFP_PROTO[i]+'</b><span>'+RFP_PAROLA[k]+'</span></div>';
-        }).join('') + '</div>';
+        }).join('') + '</div>'
+          + (RF_REGOLA[f.id] ? '<div class="rfp-match-nota"><b>Con regole:</b> ' + rfpEsc(RF_REGOLA[f.id]) + ' <span class="rfp-agg-a">Approvazione: il passaggio verso quel protocollo passa dall\u2019Admin.</span></div>' : '');
       } else if(f.id === 'post-malattia'){
         mh = '<div class="rfp-match-nota">Resta nel suo protocollo. Attenzione ai carichi per due settimane dal rientro.</div>';
       }
@@ -12819,6 +12887,13 @@ header > #breadcrumb, header > .bc{margin-right:auto!important;}
 .pas-verso .pas-c b{font-weight:400;font-size:13px;letter-spacing:1px;}
 .pas-verso .pas-c i{font-style:normal;font-size:8.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:rgba(190,204,218,.6);}
 .pas-verso .pas-c.richiesta i{color:#E4B85A;}
+/* la red flag stringe il passaggio: un segno rosso piccolo sulla destinazione, e sotto la riga che spiega */
+.pas-verso .pas-c.rf{position:relative;}
+.pas-verso .pas-c.rf::after{content:'';position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:rgba(229,100,100,.9);}
+.pas-rf{margin-top:8px;padding:6px 10px;border-left:2px solid rgba(229,100,100,.85);font-size:11.5px;line-height:1.4;color:rgba(235,190,190,.95);}
+.pas-rf.g{border-left-color:rgba(230,199,90,.8);color:rgba(218,228,238,.88);}
+.pas-rf b{font-weight:600;letter-spacing:.5px;color:#f0ebdc;margin-right:4px;}
+.rfp-agg-a{display:block;margin-top:5px;font-size:10.5px;color:rgba(190,204,218,.65);}
 .pas-verso .pas-c.no{cursor:default;border-style:dashed;opacity:.45;}
 
 .pas-verso .pas-c.no:hover{border-color:rgba(180,195,210,.25);}
@@ -14800,13 +14875,16 @@ var _ncProto = '', _ncConferma = false;
 function ncProtoDisegna(){
   var box = document.getElementById('nc-proto'), dopo = document.getElementById('nc-dopo'), tasti = document.getElementById('nc-tasti');
   if(!box) return;
-  box.innerHTML = PAS_PROTO.map(function(p){ return '<button type="button" class="nc-p' + (_ncProto === p ? ' si' : '') + '" data-ncp="' + p + '" style="--lc:' + CL_COLORE[p] + '"' + (_ncConferma ? ' disabled' : '') + '>' + CL_NOME[p] + '</button>'; }).join('');
+  var finto = {state:{redFlags:{flags:{}}}}; Object.keys(_ncRf || {}).forEach(function(k){ if(_ncRf[k]) finto.state.redFlags.flags[k] = {attivo:true}; });
+  if(_ncProto && pasRegola(finto, 'nuovo', _ncProto) === 'no') _ncProto = '';
+  box.innerHTML = PAS_PROTO.map(function(p){ var no = pasRegola(finto, 'nuovo', p) === 'no', per = rfPerche(finto, p); return '<button type="button" class="nc-p' + (_ncProto === p ? ' si' : '') + '" data-ncp="' + p + '" style="--lc:' + CL_COLORE[p] + '"' + (_ncConferma || no ? ' disabled' : '') + (per ? ' title="' + clEsc(per) + '"' : '') + '>' + CL_NOME[p] + '</button>'; }).join('');
   var righe = _ncProto ? pasDopo(_ncProto) : [], grid = _ncProto === 'grid';
   dopo.className = 'si';
   /* prima di scegliere si vede lo schema con accesa la riga "Cliente nuovo": dove si può partire. Scelto il protocollo, si accende la sua riga: dove si potrà andare dopo. */
   dopo.innerHTML = !_ncProto ? '<div class="nc-dopo-t">Regole dei passaggi</div><div class="nc-schema">' + pasSchema(['nuovo'], false, false) + '</div>' : '<div class="nc-dopo-t">Regole dei passaggi</div>'
                  + '<div class="nc-schema">' + pasSchema(_ncProto === 'open' ? ['openMeta','openFinita'] : [_ncProto], false, false) + '</div>'
-                 + (grid ? '<div class="nc-dopo-r att">Grid: serve l\u2019approvazione dell\u2019Admin.</div>' : '');
+                 + (grid ? '<div class="nc-dopo-r att">Grid: serve l\u2019approvazione dell\u2019Admin.</div>' : '')
+                 + (_ncProto && !grid && rfPerche(finto, _ncProto) ? '<div class="nc-dopo-r att">' + clEsc(rfPerche(finto, _ncProto)) + ': serve l\u2019approvazione dell\u2019Admin.</div>' : '');
   var nome = ncControlla();
   if(!_ncConferma){
     tasti.innerHTML = '<button type="button" class="nc-b" onclick="ncChiudi()">Annulla</button><button type="button" class="nc-b nc-ok" id="nc-ok" onclick="ncSalva()"' + (nome && _ncProto ? '' : ' disabled') + '>Crea cliente</button>';
@@ -14858,7 +14936,7 @@ function ncSalva(){
     /* il primo protocollo è il primo passaggio del cliente: resta scritto nella sua storia, con chi l'ha scelto.
        In Grid è una richiesta: finché l'Admin non approva il cliente resta "nuovo". */
     if(!c.state) c.state = {};
-    var ora = Date.now(), lib = PAS_REGOLE.nuovo[primo] === 'L';
+    var ora = Date.now(), lib = pasRegola(c, 'nuovo', primo) === 'libero';
     c.state.passaggi = [{id:'p' + ora.toString(36), da:'nuovo', a:primo, motivo:'nota', nota:'Primo protocollo', pt:(typeof _currentPT !== 'undefined' && _currentPT) || '', ts:ora, punto:'Cliente nuovo', controllo:'', stato:(lib ? 'libero' : 'attesa'), visto:false}];
     if(lib) c.state.passaggi[0].fatto = ora;
     _csList.push(c);

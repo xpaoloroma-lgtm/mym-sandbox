@@ -223,3 +223,44 @@ def test_cliente_nuovo_regole_e_dati_demo(sandbox):
     assert v.count('fermo') == 3 and v.count('uscito') == 2 and v.count('nuovo') >= 3 and v.count('pronto') >= 2
     assert any(st[c] == 'nuovo' and pg.js("rfActiveFlagsForClient(%s).length" % json.dumps(c)) for c in st), 'un nuovo con red flag'
     pg.nessun_errore()
+
+
+# ── RED FLAG E PROTOCOLLI (7/12) ──
+def test_ogni_protocollo_e_categorizzato_sulle_red_flag(sandbox):
+    """Un protocollo senza la sua riga red flag non si può usare: qui si controlla che tutti ce l'abbiano."""
+    pg = sandbox(960)
+    assert pg.js("PAS_PROTO.filter(function(p){return !rfValutato(p)})") == []
+    fuori = pg.js("(window.RF_DATA||[]).map(function(f){return f.id}).filter(function(id){return RF_VALUTATE.indexOf(id)<0})")
+    assert fuori == ['post-malattia'], 'solo post-malattia resta fuori, per scelta'
+
+
+def test_red_flag_stringono_i_passaggi(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    pg.js("var c=_csList.filter(function(c){return c.id==='Nadia Conti'})[0]; c.state.redFlags={flags:{ipertensione:{attivo:true,dal:Date.now()}}}")
+    assert pg.js("pasRegola(_csList.filter(function(c){return c.id==='Nadia Conti'})[0],'nuovo','load')") == 'richiesta'
+    assert pg.js("pasRegola(_csList.filter(function(c){return c.id==='Nadia Conti'})[0],'nuovo','open')") == 'libero'
+    pg.js("_clAperto='Nadia Conti'; clDisegna()"); pg.aspetta(400)
+    assert 'richiesta' in pg.js("document.querySelector('#cl-scheda [data-pas-a=\"load\"]').textContent.toLowerCase()")
+    pg.p.click('#cl-scheda [data-pas-a="load"]'); pg.aspetta(300)
+    assert 'approvato' in pg.js("document.querySelector('#cl-scheda .pas-rf').textContent")
+    pg.p.click('#cl-scheda [data-pas-a="open"]'); pg.aspetta(300)
+    assert 'respira' in pg.js("document.querySelector('#cl-scheda .pas-rf.g').textContent")
+    pg.nessun_errore()
+
+
+def test_protocollo_senza_valutazione_non_e_possibile(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    pg.js("delete RF_PROTO.move")
+    assert pg.js("pasRegola(_csList.filter(function(c){return c.id==='Nadia Conti'})[0],'nuovo','move')") == 'no'
+    assert 'manca la valutazione' in pg.js("rfPerche({state:{}},'move')")
+
+
+def test_pagina_red_flag_legge_la_tabella(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    pg.js("rfpOpen(); _rfpSel='ipertensione'; if(typeof rfpDisegna==='function') rfpDisegna()"); pg.aspetta(500)
+    assert pg.js("RFP_MATCH['ipertensione']") == pg.js("['lift','load','self','open','move','grid'].map(function(p){return RF_PROTO[p].ipertensione}).join('')")
+    assert pg.js("RFP_PROTO.length") == 6
+    pg.nessun_errore()

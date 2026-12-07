@@ -10931,7 +10931,7 @@ body:not(.nv-dentro) .header-right > :not(.nv-sempre){display:none !important;}
 .rfp-match b{display:block;font-size:13px;font-weight:400;letter-spacing:4px;text-indent:4px;text-transform:uppercase;color:#f0ebdc;}
 .rfp-match span{display:block;margin-top:5px;font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--sc);}
 .rfp-match-nota{margin:14px 0 6px;padding:11px 14px;border-left:3px solid rgba(200,150,80,0.85);background:rgba(0,0,0,0.22);font-size:12px;line-height:1.5;color:rgba(218,228,238,0.9);}
-.rfp-legenda{display:flex;gap:18px;margin:0 0 16px;font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:rgba(190,204,218,0.72);}
+.rfp-legenda{display:flex;gap:18px;margin:14px 0 18px;font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:rgba(190,204,218,0.72);}
 .rfp-legenda span{display:flex;align-items:center;gap:6px;}
 .rfp-legenda i{width:8px;height:8px;border-radius:50%;background:var(--sc);}
 .rfp-colonne{display:flex;justify-content:flex-end;gap:0;margin-top:18px;font-size:8px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:rgba(190,204,218,0.6);}
@@ -10960,7 +10960,6 @@ body:not(.nv-dentro) .header-right > :not(.nv-sempre){display:none !important;}
   <div class="rfp-wrap">
     <div class="rfp-a">
       <div class="rfp-tit">Red Flags</div>
-      <div class="rfp-sub">Le 7 condizioni che il certificato medico non filtra.</div>
       <div class="rfp-legenda"><span class="rfp-sem-v"><i></i>sì</span><span class="rfp-sem-g"><i></i>con regole</span><span class="rfp-sem-a"><i></i>approvazione</span><span class="rfp-sem-r"><i></i>non è possibile</span></div>
       <button type="button" class="rfp-tutti" id="rfp-tutti" onclick="rfpScegli(null)"><span>Tutti</span><span class="rfp-n" id="rfp-tutti-n"></span></button>
       <div id="rfp-carte"></div>
@@ -11130,11 +11129,11 @@ function clSegni(c){
 function clGiu(c, proto){
   var sto = clStato(c), k = sto.k;
   /* una riga che dice dove sta il cliente, quando non si vede dalla timeline */
-  var riga = k === 'nuovo' ? 'Nessun protocollo: scegli da dove parte.'
-           : k === 'attesa' ? 'Il primo protocollo aspetta l\u2019approvazione dell\u2019Admin.'
-           : k === 'pronto' ? CL_NOME[proto] + ' scelto: la prima seduta \u00e8 da fare.'
-           : k === 'fermo' ? 'Fermo da ' + sto.n + ' giorni.'
-           : k === 'uscito' ? 'Uscito il ' + pasQuando(Date.parse(sto.quando)) + '. Non compare nell\u2019elenco.' : '';
+  var riga = k === 'nuovo' ? 'Nessun protocollo'
+           : k === 'attesa' ? 'Primo protocollo in attesa di approvazione'
+           : k === 'pronto' ? CL_NOME[proto] + ', nessuna seduta'
+           : k === 'fermo' ? 'Fermo da ' + sto.n + ' giorni'
+           : k === 'uscito' ? 'Uscito il ' + pasQuando(Date.parse(sto.quando)) : '';
   /* il cliente nuovo non ha una storia: niente timeline vuota, si apre subito la scelta del protocollo */
   if(k === 'nuovo' && c.state && !(_pasApre && _pasApre.id === c.id)) _pasApre = {id:c.id, a:'', motivo:'', nota:''};
   var h = (riga ? '<div class="cl-stato st-' + k + '">' + riga + '</div>' : '')
@@ -11596,15 +11595,6 @@ var RF_PROTO = {
      Le red flag non la chiudono mai. L'ingresso passa sempre dall'Admin per le regole dei passaggi (si vuole usata il meno possibile). */
   grid: {'beta-bloccanti':'v', statine:'v', diabete:'v', ipertensione:'v', osteoporosi:'v', asma:'v'}
 };
-/* cosa vuol dire "con le regole": una riga per red flag, uguale in tutti i protocolli */
-var RF_REGOLA = {
-  'beta-bloccanti': 'La frequenza cardiaca non serve: si regola a sensazione.',
-  statine:          'Poco eccentrico pesante e niente cedimento. Dolori muscolari nuovi, crampi o debolezza: si scala e si avvisa.',
-  diabete:          'Se usa insulina o farmaci che abbassano lo zucchero: carboidrati a portata, si ferma ai primi segni di ipoglicemia. Niente apnea sotto sforzo.',
-  ipertensione:     'Si respira sempre, niente apnea (Valsalva) e niente cedimento. Carichi medi, più ripetizioni.',
-  osteoporosi:      'Niente flessione della colonna caricata, niente torsioni sotto carico. Il rischio sta nei singoli esercizi.',
-  asma:             'Riscaldamento a intervalli prima delle parti intense. Inalatore a portata se prescritto.'
-};
 var RF_PAROLA = {v:'sì', g:'con regole', a:'approvazione', r:'non è possibile'};
 var RF_PESO = {v:0, g:1, a:2, r:3};
 var RF_SOMMA_APPROVA = 2, RF_SOMMA_NO = 3;
@@ -11794,9 +11784,6 @@ function pasNellaFinestra(c, proto){
 function pasRfRighe(c, p){
   var l = rfLivello(c, p), h = '', per = rfPerche(c, p);
   if(per) h += '<div class="pas-rf">' + clEsc(per) + '</div>';
-  rfAccese(c).filter(function(id){ return RF_PROTO[p] && RF_PROTO[p][id] === 'g'; }).forEach(function(id){
-    h += '<div class="pas-rf g"><b>' + clEsc(rfNomeId(id)) + '</b> ' + clEsc(RF_REGOLA[id]) + '</div>';
-  });
   return h;
 }
 /* i clic dentro l'elenco che riguardano i passaggi: true = fatto */
@@ -12281,15 +12268,15 @@ function rfpDisegna(){
         mh = '<div class="rfp-match">' + m.split('').map(function(k, i){
           return '<div class="rfp-sem-'+k+'"><b>'+RFP_PROTO[i]+'</b><span>'+RFP_PAROLA[k]+'</span></div>';
         }).join('') + '</div>'
-          + (RF_REGOLA[f.id] ? '<div class="rfp-match-nota"><b>Con regole:</b> ' + rfpEsc(RF_REGOLA[f.id]) + ' <span class="rfp-agg-a">Approvazione: il passaggio verso quel protocollo passa dall\u2019Admin.</span></div>' : '');
+          + '';
       } else if(f.id === 'post-malattia'){
         mh = '<div class="rfp-match-nota">Resta nel suo protocollo. Attenzione ai carichi per due settimane dal rientro.</div>';
       }
       h += '<div class="rf-card-body">' + mh
-         +   '<div class="rf-detail"><div class="rf-detail-label">Come lo riconosci</div><div class="rf-detail-text">'+f.trigger+'</div></div>'
-         +   '<div class="rf-detail"><div class="rf-detail-label">Perché ti riguarda</div><div class="rf-detail-text">'+f.whyMatters+'</div></div>'
+         +   '<div class="rf-detail"><div class="rf-detail-label">Indicatori</div><div class="rf-detail-text">'+f.trigger+'</div></div>'
+         +   '<div class="rf-detail"><div class="rf-detail-label">Meccanismo</div><div class="rf-detail-text">'+f.whyMatters+'</div></div>'
          +   '<div class="rf-detail cosafai"><div class="rf-detail-label">Cosa fai</div><div class="rf-detail-text">'+f.whatYouDo+'</div></div>'
-         +   '<div class="rf-detail pattern"><div class="rf-detail-label">Pattern a rischio</div><div class="rf-detail-text">'+f.patterns+'</div></div>'
+         +   '<div class="rf-detail pattern"><div class="rf-detail-label">A rischio</div><div class="rf-detail-text">'+f.patterns+'</div></div>'
          + '</div>';
     }
     h += '</div>';
@@ -12434,7 +12421,7 @@ function cdPrima(c){
   var attivi = [];
   (window.RF_DATA || []).forEach(function(f){
     var x = rf.flags && rf.flags[f.id];
-    if(x && x.attivo) attivi.push({nome:f.name, colore:f.color, dal:x.dal, nota:x.note || '', fai:f.id === 'post-malattia' ? 'Resta nel suo protocollo. Attenzione ai carichi per due settimane dal rientro.' : f.shortDo});
+    if(x && x.attivo) attivi.push({nome:f.name, colore:f.color, dal:x.dal, nota:x.note || '', fai:f.id === 'post-malattia' ? 'Stesso protocollo, carichi ridotti per 2 settimane dal rientro' : f.shortDo});
   });
   if(rf.custom && rf.custom.attivo) attivi.push({nome:rf.custom.nome || 'Custom', colore:'#e8c878', dal:rf.custom.dal, nota:rf.custom.descrizione || '', fai:rf.custom.cosaFare || '', custom:true});
   h += '<div class="cd-tit">Red Flags <button type="button" class="cd-rf-elenco" onclick="rfpOpen()">tutte le red flag</button></div>';
@@ -14897,7 +14884,7 @@ function ncProtoDisegna(){
   dopo.innerHTML = !_ncProto ? '<div class="nc-dopo-t">Regole dei passaggi</div><div class="nc-schema">' + pasSchema(['nuovo'], false, false) + '</div>' : '<div class="nc-dopo-t">Regole dei passaggi</div>'
                  + '<div class="nc-schema">' + pasSchema(_ncProto === 'open' ? ['openMeta','openFinita'] : [_ncProto], false, false) + '</div>'
                  + (grid ? '<div class="nc-dopo-r att">Grid: serve l\u2019approvazione dell\u2019Admin.</div>' : '')
-                 + (_ncProto && !grid && rfPerche(finto, _ncProto) ? '<div class="nc-dopo-r att">' + clEsc(rfPerche(finto, _ncProto)) + ': serve l\u2019approvazione dell\u2019Admin.</div>' : '');
+                 + (_ncProto && !grid && rfPerche(finto, _ncProto) ? '<div class="nc-dopo-r att">' + clEsc(rfPerche(finto, _ncProto)) + '</div>' : '');
   var nome = ncControlla();
   if(!_ncConferma){
     tasti.innerHTML = '<button type="button" class="nc-b" onclick="ncChiudi()">Annulla</button><button type="button" class="nc-b nc-ok" id="nc-ok" onclick="ncSalva()"' + (nome && _ncProto ? '' : ' disabled') + '>Crea cliente</button>';
@@ -27827,7 +27814,7 @@ function gridArchiveDeleteAuthorized(schedaId){
           <span id="rf-modal-title">Red Flags</span>
           <span id="rf-modal-client">—</span>
         </div>
-        <span id="rf-modal-sub">Le 7 condizioni che il certificato medico non filtra. Da rivedere prima del primo allenamento e prima di ogni cambio formato.</span>
+        <span id="rf-modal-sub"></span>
       </div>
       <button id="rf-close" onclick="rfClose()">chiudi &times;</button>
     </div>
@@ -27843,55 +27830,57 @@ function gridArchiveDeleteAuthorized(schedaId){
 // Le 7 condizioni standard. Sorgente: nodo "controindicazioni" del tool
 // Fisiologia (cella Red Flags), adattato per uso operativo.
 window.RF_DATA = [
-  {id:'beta-bloccanti', num:'01', name:'Beta-bloccanti', slug:'Limitano l\'accelerazione cardiaca',
+  /* 7/12/2026: testi per professionisti. Solo farmaci, soglie, meccanismi non scontati e segnali di stop.
+     Niente ovvietà del mestiere. Fonti nel documento del progetto "red-flag-protocolli". */
+  {id:'beta-bloccanti', num:'01', name:'Beta-bloccanti', slug:'FC sotto sforzo ridotta',
    color:'rgba(200,120,120,0.85)',
-   shortDo:'programma a sensazione, FC inaffidabile',
-   trigger:'Il cliente prende farmaci per la pressione o per il cuore (atenololo, bisoprololo, metoprololo, propranololo).',
-   whyMatters:'Questi farmaci mettono un tetto alla frequenza cardiaca. Tutte le zone FC che usi per programmare diventano inaffidabili: se programmi sulla FC rischi di farlo lavorare troppo pensando che stia facendo poco.',
-   whatYouDo:'Programmi interamente a sensazione e Talk Test. Ignori la frequenza cardiaca come strumento di programmazione.',
-   patterns:'Qualsiasi formato basato su zone FC o soglie cardiache'},
-  {id:'statine', num:'02', name:'Statine', slug:'Sensibilizzano il muscolo al danno',
+   shortDo:'FC inutilizzabile, intensità a RPE',
+   trigger:'Atenololo, bisoprololo, metoprololo, nebivololo, propranololo.',
+   whyMatters:'FC sotto sforzo e FC massima ridotte di 10-40 battiti, in modo non prevedibile.',
+   whatYouDo:'Intensità a RPE.',
+   patterns:'Lavoro su zone FC'},
+  {id:'statine', num:'02', name:'Statine', slug:'CK più alto con eccentrico e sforzo vigoroso',
    color:'rgba(220,180,80,0.85)',
-   shortDo:'volume dimezzato i primi 30 giorni, no formati competitivi',
-   trigger:'Il cliente prende farmaci per il colesterolo (atorvastatina, simvastatina, rosuvastatina) ed è sedentario.',
-   whyMatters:'In una persona decondizionata che fa movimenti nuovi e intensi, il rischio di danno muscolare serio (rabdomiolisi) è quasi triplo. Dolore sproporzionato 24-72h dopo, urine scure.',
-   whatYouDo:'Primo mese a metà volume. Zero formati competitivi. Progressione massima 10%/sett. Segnali rossi: dolore che non passa in 3 giorni, urine color tè scuro → medico subito.',
-   patterns:'AMRAP / For Time nelle prime 4-8 settimane, alto volume eccentrico'},
-  {id:'diabete', num:'03', name:'Diabete', slug:'Glicemia instabile sotto sforzo',
+   shortDo:'eccentrico pesante contenuto, no cedimento',
+   trigger:'Atorvastatina, simvastatina, rosuvastatina, pravastatina.',
+   whyMatters:'Con eccentrico o sforzo vigoroso il CK sale più che nei non trattati. Con sforzo moderato nessuna differenza.',
+   whatYouDo:'Eccentrico pesante contenuto, niente cedimento. Mialgie nuove, crampi, debolezza, urine scure: stop e medico.',
+   patterns:'Eccentrico pesante, serie a cedimento, alto volume su movimenti nuovi'},
+  {id:'diabete', num:'03', name:'Diabete', slug:'Ipoglicemia con insulina o secretagoghi',
    color:'rgba(200,160,100,0.85)',
-   shortDo:'glucometro pre/post, niente glicolitico se <90 mg/dL',
-   trigger:'Il cliente prende insulina, metformina, sulfaniluree o altri farmaci per la glicemia.',
-   whyMatters:'I circuiti glicolitici bruciano zucchero velocemente. Combinati col farmaco possono far crollare la glicemia durante o dopo la sessione. Sintomi senza preavviso: tremori, confusione, sudore freddo.',
-   whatYouDo:'Glucometro pre/post. Qualcosa di zuccherato a portata di mano. No circuiti glicolitici intensi se la glicemia pre-sessione è sotto 90 mg/dL.',
-   patterns:'Circuiti glicolitici senza monitoraggio, sessioni lunghe senza possibilità di fermarsi'},
-  {id:'ipertensione', num:'04', name:'Ipertensione', slug:'Picchi pressori sotto sforzo',
+   shortDo:'glicemia sotto 90 mg/dL: carboidrati prima',
+   trigger:'Insulina, sulfaniluree (gliclazide, glibenclamide), glinidi. La metformina da sola non dà ipoglicemia.',
+   whyMatters:'Con insulina o secretagoghi la glicemia può scendere durante la seduta e nelle ore dopo. Con retinopatia proliferante il carico pesante in apnea è controindicato.',
+   whatYouDo:'Carboidrati in sala. Sotto 90 mg/dL prima di iniziare: carboidrati prima. Tremori, sudore freddo, confusione: stop.',
+   patterns:'Sedute lunghe e dense, carichi massimali in apnea'},
+  {id:'ipertensione', num:'04', name:'Ipertensione', slug:'Risposta pressoria esagerata sotto carico',
    color:'rgba(200,100,100,0.85)',
-   shortDo:'no Valsalva, no cedimento, no isometrie prolungate',
-   trigger:'Il cliente ha la pressione alta, anche se controllata con farmaci.',
-   whyMatters:'Anche con farmaci, certi movimenti creano picchi enormi di pressione arteriosa. Sled push o cedimento → Valsalva → pressione pericolosa.',
-   whatYouDo:'Eviti il cedimento muscolare completo. Istruzioni precise sulla respirazione. Se arriva strano (mal di testa, ronzio, vertigini) non lo fai allenare.',
-   patterns:'Sled push massimale, carry pesanti a cedimento, isometriche prolungate sotto fatica'},
-  {id:'osteoporosi', num:'05', name:'Osteoporosi', slug:'Fragilità ossea agli impatti',
+   shortDo:'no Valsalva, no cedimento',
+   trigger:'Pressione alta, trattata o no.',
+   whyMatters:'Con Valsalva a carichi massimali la pressione supera 300 di massima. Negli ipertesi la risposta è più alta.',
+   whatYouDo:'Niente Valsalva, niente cedimento, carichi medi. Mal di testa, ronzii o vertigini all\'arrivo: non si allena.',
+   patterns:'Massimali, serie a cedimento, isometrie lunghe sotto fatica, slitta pesante'},
+  {id:'osteoporosi', num:'05', name:'Osteoporosi', slug:'Rischio di frattura vertebrale',
    color:'rgba(180,195,210,0.88)',
-   shortDo:'no impatti, no flessione spinale sotto carico',
-   trigger:'Diagnosi di osteoporosi (T-score ≤ -2.5) o uso prolungato di cortisone.',
-   whyMatters:'Le ossa non reggono le forze d\'impatto. La flessione spinale sotto carico può causare fratture vertebrali. Attenzione: osteopenia è diversa, lì l\'impatto controllato è benefico.',
-   whatYouDo:'Elimini impatto e flessione spinale sotto carico. Il resistance training è raccomandato. Post-menopausa o fratture recenti senza densitometria → medico prima.',
-   patterns:'Box jump, burpees, plyometria, atterraggi, flessione spinale sotto carico'},
-  {id:'asma', num:'06', name:'Asma da sforzo', slug:'Broncocostrizione post-esercizio',
+   shortDo:'no flessione del tronco caricata, impatto solo progressivo',
+   trigger:'T-score ≤ −2,5, frattura da fragilità, cortisone a lungo.',
+   whyMatters:'Senza fratture vertebrali, forza e impatto progressivo migliorano la densità ossea (LIFTMOR). Il rischio è nella flessione del tronco sotto carico.',
+   whatYouDo:'Forza sì. Impatto solo progressivo. Fratture vertebrali note: prima il medico.',
+   patterns:'Crunch e sit-up caricati, flessioni rapide del tronco, rotazioni caricate'},
+  {id:'asma', num:'06', name:'Asma da sforzo', slug:'Broncocostrizione dopo lo sforzo',
    color:'rgba(120,180,220,0.85)',
-   shortDo:'warm-up 10-15 min, inalatore a portata di mano',
-   trigger:'Fiato corto o sibili durante/dopo sforzo intenso. Colpisce il 10-50% della popolazione — molti non lo sanno.',
-   whyMatters:'La ventilazione alta secca i bronchi che si restringono. Il sibilo arriva 5-10 minuti dopo lo sforzo, non durante. Il cliente sembra ok nel circuito e si trova in difficoltà nel cooldown.',
-   whatYouDo:'Warm-up progressivo 10-15 min: terapeutico, crea il periodo refrattario. Se ha un inalatore deve averlo a portata di mano, non nello zaino.',
-   patterns:'Partenza a freddo con circuiti intensi, sessioni in ambienti freddi e secchi'},
-  {id:'post-malattia', num:'07', name:'Post-malattia', slug:'Rischio cardiologico nelle settimane al rientro',
+   shortDo:'riscaldamento a intervalli, inalatore in sala',
+   trigger:'Asma diagnosticata, o tosse e sibili dopo sforzo intenso.',
+   whyMatters:'Il picco arriva 5-10 minuti dopo lo sforzo intenso, non durante. Aria fredda e secca peggiora.',
+   whatYouDo:'Riscaldamento a intervalli prima della parte intensa: protezione per circa 2 ore. Inalatore in sala.',
+   patterns:'Cardio intenso a freddo, ambiente freddo e secco'},
+  {id:'post-malattia', num:'07', name:'Post-malattia', slug:'Rientro dopo infezione virale',
    color:'rgba(200,150,80,0.85)',
-   shortDo:'min 7 gg senza sintomi, no HIIT 2 settimane',
-   trigger:'Cliente stato male di recente — influenza, COVID, febbre, qualsiasi infezione virale.',
-   whyMatters:'Non la malattia in sé ma l\'infiammazione che può lasciare al cuore (miocardite). Si sente guarito, ma il cuore potrebbe essere ancora infiammato. HIIT in quella finestra è veramente rischioso.',
-   whatYouDo:'Minimo 7 giorni completamente senza sintomi. Al rientro: niente formati competitivi per almeno 2 settimane. Se durante la malattia ha avuto dolore al petto, palpitazioni o vertigini → ok medico prima.',
-   patterns:'Ritorno immediato a HIIT dopo malattia, formati competitivi nella prima settimana di rientro'}
+   shortDo:'stesso protocollo, carichi ridotti per 2 settimane',
+   trigger:'Influenza, COVID, febbre o altra infezione virale recente.',
+   whyMatters:'Rischio di miocardite nelle settimane dopo l\'infezione, anche senza sintomi.',
+   whatYouDo:'Rientro dopo almeno 7 giorni senza sintomi. Niente alta intensità per 2 settimane. Dolore al petto, palpitazioni o vertigini durante la malattia: prima il medico.',
+   patterns:'Alta intensità nella prima settimana di rientro'}
 ];
 
 // Stato in-memory per il cliente correntemente aperto nella modale RF.
@@ -27920,11 +27909,11 @@ function rfRender(){
        +   '</div>'
        +   '<div class="rf-card-body">'
        +     '<div class="rf-detail">'
-       +       '<div class="rf-detail-label">Come lo riconosci</div>'
+       +       '<div class="rf-detail-label">Indicatori</div>'
        +       '<div class="rf-detail-text">'+f.trigger+'</div>'
        +     '</div>'
        +     '<div class="rf-detail">'
-       +       '<div class="rf-detail-label">Perché ti riguarda</div>'
+       +       '<div class="rf-detail-label">Meccanismo</div>'
        +       '<div class="rf-detail-text">'+f.whyMatters+'</div>'
        +     '</div>'
        +     '<div class="rf-detail cosafai">'
@@ -27932,7 +27921,7 @@ function rfRender(){
        +       '<div class="rf-detail-text">'+f.whatYouDo+'</div>'
        +     '</div>'
        +     '<div class="rf-detail pattern">'
-       +       '<div class="rf-detail-label">Pattern a rischio</div>'
+       +       '<div class="rf-detail-label">A rischio</div>'
        +       '<div class="rf-detail-text">'+f.patterns+'</div>'
        +     '</div>'
        +     '<div class="rf-note-wrap">'

@@ -245,7 +245,7 @@ def test_red_flag_stringono_i_passaggi(sandbox):
     pg.p.click('#cl-scheda [data-pas-a="load"]'); pg.aspetta(300)
     assert 'approvato' in pg.js("document.querySelector('#cl-scheda .pas-rf').textContent")
     pg.p.click('#cl-scheda [data-pas-a="open"]'); pg.aspetta(300)
-    assert 'respira' in pg.js("document.querySelector('#cl-scheda .pas-rf.g').textContent")
+    assert not pg.js("document.querySelector('#cl-scheda .pas-rf')"), 'con regole: niente righe, le indicazioni stanno nella scheda della red flag'
     pg.nessun_errore()
 
 
@@ -298,3 +298,23 @@ def test_frasi_della_griglia(sandbox):
     for f in ('SRT', '2/week', '3/week', 'Riparte anche da affaticato', 'Ricorda da solo gli esercizi, nel dettaglio',
               'Con il trainer impara a dosarsi fino a fine ora', 'Prova, scopre, propone: il trainer assiste'):
         assert f in t, f
+
+
+# ── TESTI (7/12): sistema per professionisti, niente ovvietà né frasi enfatiche ──
+# Le frasi qui sotto sono già state bocciate da Paolo: non devono tornare. La lista si allunga a ogni bocciatura.
+BOCCIATE = ['il rischio sta', 'si respira sempre', 'non lo fai allenare', 'veramente', 'attenzione:', 'quasi triplo',
+            'certificato medico non filtra', 'perché ti riguarda', 'scegli da dove parte', 'lo assorbe al volo',
+            'parla la lingua del trainer', 'non nello zaino', 'a portata di mano']
+
+
+def test_testi_senza_frasi_bocciate(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    testi = pg.js("JSON.stringify(window.RF_DATA)") + pg.js("document.body.innerText")
+    pg.js("rfpOpen(); _rfpSel='ipertensione'; rfpDisegna()"); pg.aspetta(400)
+    testi += pg.js("document.body.innerText")
+    pg.js("rfpClose(); _clAperto='Nadia Conti'; clDisegna()"); pg.aspetta(400)
+    testi += pg.js("document.body.innerText")
+    basso = testi.lower()
+    trovate = [f for f in BOCCIATE if f in basso]
+    assert not trovate, trovate

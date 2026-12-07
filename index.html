@@ -11069,7 +11069,7 @@ function clRiga(c){
   var att = (typeof pasInAttesa === 'function') ? pasInAttesa(c) : null;
   return '<div class="cl-r st-' + sk + (fermo ? ' fermo' : '') + (aperta ? ' aperta' : '') + '" data-cl-id="' + clEsc(c.id) + '" data-psk="' + ((typeof pasChiave === 'function') ? pasChiave(c) : '') + '" data-clp="' + (proto || '') + '" data-clv="' + (att ? att.a : '') + '" style="--pc:' + pc + '">'
        + '<button type="button" class="cl-capo" data-cl="' + clEsc(c.id) + '">'
-       +   '<div class="cl-chi"><div class="cl-nome">' + clEsc(c.id) + (c.state && c.state.nick ? '<span class="cl-nick">' + clEsc(c.state.nick) + '</span>' : '') + '</div><div class="cl-sotto"><span class="cl-proto">' + (proto ? CL_NOME[proto] : 'nessun protocollo') + '</span>' + (att ? '<span class="cl-att" style="--vc:' + CL_COLORE[att.a] + '" title="Cambio di protocollo in attesa dell\u2019Admin">\u2192 ' + CL_NOME[att.a] + '</span>' : '') + chips + '</div></div>'
+       +   '<div class="cl-chi"><div class="cl-nome">' + clEsc(c.id) + (c.state && c.state.nick ? '<span class="cl-nick">' + clEsc(c.state.nick) + '</span>' : '') + '</div><div class="cl-sotto">' + (proto ? '<span class="cl-proto">' + CL_NOME[proto] + '</span>' : '') + (att ? '<span class="cl-att" style="--vc:' + CL_COLORE[att.a] + '" title="Cambio di protocollo in attesa dell\u2019Admin">\u2192 ' + CL_NOME[att.a] + '</span>' : '') + chips + '</div></div>'
        +   '<div class="cl-chiera">' + (chi ? '<b>' + clEsc(chi) + '</b>' : '') + '</div>'
        +   '<div class="cl-chiera">' + (chiScheda ? '<b>' + clEsc(chiScheda) + '</b>' : '') + '</div>'
        +   '<div class="cl-ultimo">' + ult + '</div>'
@@ -11562,7 +11562,7 @@ function pasRfNuova(c){
    - Open ha due righe: a progressione finita e a metà. A metà serve sempre la richiesta, perché si vuole sapere perché si cambia.
    - Grid non è collegato a niente: ci si arriva da qualunque protocollo e da Grid si va in qualunque protocollo, ma SEMPRE con l'approvazione,
      in entrata e in uscita.
-   - "nuovo" è il cliente appena inserito, che sceglie il primo protocollo: libero ovunque, tranne Grid che passa dall'Admin. */
+   - "nuovo" è il cliente appena inserito, che sceglie il primo protocollo: libero in Open, Move e Load; Self, Lift e Grid passano dall'Admin (Paolo, 7/12). */
 var PAS_REGOLE = {
   openMeta:   {self:'R', load:'R', lift:'X', move:'R', grid:'R'},
   openFinita: {self:'L', load:'L', lift:'X', move:'R', grid:'R'},
@@ -11571,7 +11571,7 @@ var PAS_REGOLE = {
   lift:       {load:'L', self:'L', open:'R', move:'R', grid:'R'},
   move:       {open:'L', self:'X', load:'X', lift:'X', grid:'R'},
   grid:       {open:'R', self:'R', load:'R', lift:'R', move:'R'},
-  nuovo:      {open:'L', self:'L', load:'L', lift:'L', move:'L', grid:'R'}
+  nuovo:      {open:'L', self:'R', load:'L', lift:'R', move:'L', grid:'R'}   /* 7/12: il nuovo parte libero solo in Open, Move, Load */
 };
 /* cosa si potrà fare partendo da un protocollo, detto in una riga (serve quando si sceglie il primo protocollo di un cliente) */
 function pasDopo(proto){
@@ -12033,6 +12033,8 @@ function demoGenera(){
     st.journal = (st.journal || []).filter(function(e){ return String(e.ts || '').slice(0, 10) < dal; });
     if(st.open) st.open.log = st.log;
     st.demoProto = dove;
+    /* 7/12: qualche seduta recente nel protocollo nuovo, se no risultano tutti fermi */
+    for(var g = tra(1, 6); g < fa; g += tra(4, 9)) st.journal.push({ts:ts(g, 18), kind:'session', proto:dove, pt:st.pt || uno(PT), detail:null});
     st.demoPercorso = (st.demoPercorso || []).filter(function(t){ return t.da < dal; }).concat([{proto:dove, da:dal, a:iso(0)}]);
   });
   /* I PASSAGGI dei clienti finti: ogni periodo passato fuori da Open ha il suo passaggio di andata (e di ritorno), con un motivo,
@@ -12052,9 +12054,25 @@ function demoGenera(){
   if(typeof pasDemoRimetti === 'function') pasDemoRimetti(out);
   /* STATI DEL CLIENTE (7/12): un cliente appena inserito, senza protocollo, e uno che non viene più (segnato come uscito).
      Solo i dati sono inventati: la logica che li mostra è quella vera. */
+  /* 7/12: pochi esempi di chi non viene più (3 fermi, 2 usciti), il resto dei fermi diventa casi caldi:
+     3 nuovi senza protocollo (alcuni con le loro red flag) e 2 con il protocollo scelto ma mai iniziato. Quelli in più si tolgono.
+     I numeri sono una scelta. Nessuna richiesta finta in attesa: Admin si accende solo per quello che si prova davvero. */
   out.push({id:'Nadia Conti', ts:Date.now(), state:{log:[], journal:[], passaggi:[]}});
-  var sp = out.filter(function(c){ return c.state && clSedute(c).length && clGiorniDa(clData(clSedute(c).slice(-1)[0].date)) > 30; })[0];
-  if(sp) sp.state.uscito = new Date(Date.now() - 12 * 864e5).toISOString();
+  var fermi = out.filter(function(c){ var st = c.state; if(!st || st.demoProto || csCurrentProto(c) !== 'open') return false; var s = clSedute(c); return s.length && clGiorniDa(clData(s[s.length - 1].date)) > 30; });
+  var via = {};
+  fermi.forEach(function(c, i){
+    var st = c.state;
+    if(i < 3) return;
+    if(i < 5){ st.uscito = new Date(Date.now() - (i === 3 ? 12 : 40) * 864e5).toISOString(); return; }
+    if(i < 7){ st.log = []; if(st.open) st.open.log = []; st.journal = (st.journal || []).filter(function(e){ return e.kind !== 'session'; }); st.passaggi = []; st.demoPercorso = []; return; }
+    via[c.id] = true;
+  });
+  /* altri due nuovi, inseriti negli ultimi giorni, con le loro red flag: il caso più caldo */
+  function nuovoRf(nome, fa, rf){ var f = {}; rf.forEach(function(k){ f[k] = {attivo:true, note:'', dal:giorno(fa).getTime()}; });
+    out.push({id:nome, ts:giorno(fa).getTime(), state:{log:[], journal:[], passaggi:[], redFlags:{flags:f, custom:null, ultimoAggiornamento:giorno(fa).getTime()}}}); }
+  nuovoRf('Marco Pellegrini', 1, ['beta-bloccanti']);
+  nuovoRf('Sara Galli', 3, ['osteoporosi']);
+  out = out.filter(function(c){ return !via[c.id]; });
   window._demoStat = STAT;
   return out;
 }

@@ -41,7 +41,7 @@ def _vis(pg):
 
 def _demo(pg):
     pg.js("window.MYM_DEMO=true; _csList=demoGenera(); ingressoClose(); csOpen()"); pg.aspetta(800)
-    return pg.js("_csList.filter(function(c){return rfActiveFlagsForClient(c.id).length && ((c.state&&csCurrentProto(c))||'open')==='open'})[0].id")
+    return pg.js("_csList.filter(function(c){return rfActiveFlagsForClient(c.id).length && c.state && csCurrentProto(c)==='open' && clSedute(c).length && !c.state.uscito})[0].id")
 
 
 @pytest.mark.parametrize('larghezza', (1920, 960))
@@ -155,7 +155,8 @@ def test_stati_e_ordine_dell_elenco(sandbox):
     assert st['Nadia Conti'] == 'nuovo'
     assert 'uscito' in st.values() and 'pronto' in st.values() and 'fermo' in st.values()
     r = _righe(pg)
-    assert r[0] == 'Nadia Conti', 'chi è da impostare sta in cima'
+    n = sum(1 for c in r if st[c] == 'nuovo')
+    assert n >= 3 and all(st[c] == 'nuovo' for c in r[:n]), 'chi è da impostare sta in cima'
     pronti = [i for i, c in enumerate(r) if st[c] == 'pronto']
     assert pronti and max(pronti) < min(i for i, c in enumerate(r) if st[c] in ('attivo', 'fermo'))
     usc = [c for c, k in st.items() if k == 'uscito'][0]
@@ -205,4 +206,20 @@ def test_non_viene_piu_e_rientra(sandbox):
     assert pg.js("document.querySelector('#cl-scheda [data-entra]').disabled")
     pg.p.click('#cl-scheda [data-rientra]'); pg.aspetta(400)
     assert _stati(pg)[cid] == 'attivo'
+    pg.nessun_errore()
+
+
+def test_cliente_nuovo_regole_e_dati_demo(sandbox):
+    """7/12: il nuovo parte libero in Open, Move, Load; Self, Lift, Grid su richiesta. Demo: pochi fermi e usciti, più casi caldi."""
+    pg = sandbox(960)
+    _demo(pg)
+    assert pg.js("JSON.stringify(PAS_REGOLE.nuovo)") == '{"open":"L","self":"R","load":"L","lift":"R","move":"L","grid":"R"}'
+    pg.js("_clAperto='Nadia Conti'; clDisegna()"); pg.aspetta(400)
+    for a, lib in (('open', True), ('move', True), ('load', True), ('self', False), ('lift', False), ('grid', False)):
+        t = pg.js("document.querySelector('#cl-scheda [data-pas-a=\"%s\"]').textContent.toLowerCase()" % a)
+        assert ('libero' in t) == lib, (a, t)
+    st = _stati(pg)
+    v = list(st.values())
+    assert v.count('fermo') == 3 and v.count('uscito') == 2 and v.count('nuovo') >= 3 and v.count('pronto') >= 2
+    assert any(st[c] == 'nuovo' and pg.js("rfActiveFlagsForClient(%s).length" % json.dumps(c)) for c in st), 'un nuovo con red flag'
     pg.nessun_errore()

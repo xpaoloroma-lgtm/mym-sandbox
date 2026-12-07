@@ -11193,6 +11193,13 @@ function clGiu(c, proto){
            : k === 'pronto' ? CL_NOME[proto] + ', nessuna seduta'
            : k === 'fermo' ? 'Fermo da ' + sto.n + ' giorni'
            : k === 'uscito' ? 'Uscito il ' + pasQuando(Date.parse(sto.quando)) : '';
+  /* 7/12: quello che il trainer deve sapere prima di entrare, anche quando il cliente è attivo */
+  if(!riga && c.state){
+    var inAtt = pasInAttesa(c), oo = c.state.open || c.state;
+    if(inAtt && k !== 'attesa') riga = 'Richiesta in attesa: ' + pasNome(inAtt.da) + ' \u2192 ' + CL_NOME[inAtt.a] + ', dal ' + pasQuando(inAtt.ts);
+    else if(proto === 'open' && !(oo.type || c.state.type)) riga = 'Nessuna progressione in corso: entrando si sceglie il focus';
+    else if(proto === 'open' && pasOpenFinita(c)) riga = 'Progressione finita, la prossima non è scelta';
+  }
   /* il cliente nuovo non ha una storia: niente timeline vuota, si apre subito la scelta del protocollo */
   /* 7/12: il cliente nuovo sceglie il protocollo qui sotto e poi un tasto solo, quello di sempre:
      Entra (libero: segna il primo protocollo ed entra) oppure Chiedi (serve l'Admin). Niente riquadro del cambio. */
@@ -12235,8 +12242,59 @@ function demoGenera(){
   nuovoRf('Marco Pellegrini', 1, ['beta-bloccanti']);
   nuovoRf('Sara Galli', 3, ['osteoporosi']);
   out = out.filter(function(c){ return !via[c.id]; });
+  demoCasi(out, giorno);
   window._demoStat = STAT;
   return out;
+}
+/* ══ I CASI DA PROVARE (7/12/2026) ══ un cliente per ogni situazione che il sistema deve gestire, così si guarda tutto con i clienti finti.
+   I dati sono inventati, la logica è quella vera: le funzioni sono le stesse che usa il trainer (archiviaOpen, pasPunto, pasControllo, sedute nel diario).
+   Ilaria Conte      richiesta di cambio in attesa (Open a metà → Load)
+   Mirko Bertoli     cambio rifiutato dall'Admin (Open → Move): resta in Open
+   Giorgia Ferrara   progressione chiusa oggi per sbaglio: in Open c'è "Riprendi"
+   Simone Arena      in Load, ipertensione accesa 3 giorni fa: Load va approvato
+   Laura Moretti     in Open, terza red flag accesa ieri: Open non è possibile
+   Pietro Rinaldi    tre anni di storia, tanti passaggi, nick, nota lunga, red flag custom
+   Emma Valli        passata ieri da Load a Open (libero): avviso non ancora visto in Admin
+   Ivo Mancini       progressione Open finita, la prossima non è ancora scelta
+   Sofia Neri        in Open, post-malattia accesa 5 giorni fa */
+function demoCasi(out, giorno){
+  var giro = 0;   /* ogni caso parte da un cliente diverso, così le storie non sono tutte uguali */
+  function base(filtro){ var l = out.filter(function(x){ return x.state && !x.state.demoProto && !x.state.uscito && x.state.type && csCurrentProto(x) === 'open' && clStato(x).k === 'attivo' && !rfAccese(x).length && filtro(x.state); }); var c = l.length ? l[(giro++) % l.length] : null; return c ? JSON.parse(JSON.stringify(c.state)) : null; }
+  function aperta(st){ return st.type && SEQUENCES[st.type] && (st.current || 0) < SEQUENCES[st.type].steps.length; }
+  function metti(id, st){ out.push({id:id, ts:Date.now(), state:st}); return out[out.length - 1]; }
+  function rf(st, ids, fa){ st.redFlags = st.redFlags || {flags:{}, custom:null}; st.redFlags.flags = st.redFlags.flags || {}; ids.forEach(function(k){ st.redFlags.flags[k] = {attivo:true, note:'', dal:giorno(fa).getTime()}; }); }
+  function passaggio(c, da, a, motivo, stato, fa){
+    var t = giorno(fa).getTime(), p = {id:'pd' + t.toString(36) + a, da:da, a:a, motivo:motivo, nota:'', pt:'Ale', ts:t, punto:pasPunto(c, da), controllo:pasControllo(c, da, motivo), stato:stato};
+    if(stato === 'libero'){ p.fatto = t; p.visto = false; }
+    if(stato === 'rifiutato'){ p.deciso = t + 3600000; c.state.journal.push({ts:new Date(p.deciso).toISOString(), kind:'protocol_change_refused', proto:da, pt:'Ale', detail:CL_NOME[da] + ' → ' + CL_NOME[a] + ' · rifiutato'}); }
+    c.state.passaggi = c.state.passaggi || []; c.state.passaggi.push(p); return p;
+  }
+  var st, c;
+  if((st = base(aperta))){ c = metti('Ilaria Conte', st); c.state.passaggi = []; passaggio(c, 'open', 'load', 'obiettivo', 'attesa', 1); }
+  if((st = base(aperta))){ c = metti('Mirko Bertoli', st); c.state.passaggi = []; passaggio(c, 'open', 'move', 'infortunio', 'rifiutato', 4); }
+  if((st = base(aperta))){ c = metti('Giorgia Ferrara', st); c.state.passaggi = [];
+    window._chiusuraMotivo = 'Infortunio o dolore'; archiviaOpen(c.state, 'interrotta'); window._chiusuraMotivo = '';
+    ['type','scheda','levels','current','calibration','notes','pt','startDate','completedAt'].forEach(function(k){ c.state[k] = null; if(c.state.open) c.state.open[k] = null; });
+    c.state.log = []; if(c.state.open) c.state.open.log = []; }
+  var ld = out.filter(function(x){ return x.state && x.state.demoProto === 'load' && !rfAccese(x).length && !x.state.uscito; })[0];
+  if(ld){ st = JSON.parse(JSON.stringify(ld.state)); rf(st, ['ipertensione'], 3); metti('Simone Arena', st); }
+  if((st = base(aperta))){ rf(st, ['statine'], 200); rf(st, ['diabete'], 120); rf(st, ['ipertensione'], 1); c = metti('Laura Moretti', st); c.state.passaggi = []; }
+  if((st = base(function(){ return true; }))){
+    c = metti('Pietro Rinaldi', st); c.state.nick = 'Pietro R.';
+    c.state.notaCliente = 'Lavora su turni, il martedì arriva stanco. Menisco destro operato nel 2023. Preferisce non andare a terra.';
+    c.state.redFlags = {flags:{}, custom:{attivo:true, nome:'Protesi anca destra', cosaFare:'niente flessione oltre 90 gradi', dal:giorno(700).getTime()}};
+    rf(c.state, ['beta-bloccanti'], 400);
+    var tappe = ['open','load','open','self','open','move','open'], fa = 1050;
+    c.state.passaggi = [];
+    for(var i = 1; i < tappe.length; i++){ fa -= 150; var p = passaggio(c, tappe[i-1], tappe[i], ['obiettivo','infortunio','rientro','frequenza'][i % 4], i % 2 ? 'approvato' : 'libero', fa); p.fatto = p.ts; p.visto = true; }
+    for(var g = 1080; g > 2; g -= 5) c.state.journal.push({ts:giorno(g).toISOString(), kind:'session', proto:'open', pt:['Ale','Fil','PR'][g % 3]});
+  }
+  if(ld){ st = JSON.parse(JSON.stringify(ld.state)); c = metti('Emma Valli', st); c.state.demoProto = 'open';
+    if(!c.state.type){ var b2 = base(aperta); if(b2){ ['type','scheda','levels','current','pt','startDate','log','open'].forEach(function(k){ c.state[k] = b2[k]; }); } }
+    passaggio(c, 'load', 'open', 'obiettivo', 'libero', 1); }
+  if((st = base(aperta))){ c = metti('Ivo Mancini', st); var q = SEQUENCES[c.state.type]; c.state.current = q.steps.length; c.state.completedAt = giorno(2).toISOString(); if(c.state.open){ c.state.open.current = c.state.current; c.state.open.completedAt = c.state.completedAt; }
+    c.state.journal.push({ts:c.state.completedAt, kind:'progression_complete', proto:'open', pt:'Ale', detail:q.label}); }
+  if((st = base(aperta))){ rf(st, ['post-malattia'], 5); metti('Sofia Neri', st); }
 }
 function demoCambia(){
   try{

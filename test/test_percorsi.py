@@ -120,3 +120,38 @@ def test_reset_sbagliato_si_riprende(open_cliente):
     assert pg.js("(%s.state.openArchive||[]).length" % _cli(pg, 'Giulia Santoro')) == n, 'la ✕ sparisce'
     assert not any(v.get('segno') == '✕' and 'Infortunio' in (v.get('dett2') or '') for v in pg.js("Storico.voci(%s)" % _cli(pg, 'Giulia Santoro')))
     pg.nessun_errore()
+
+
+CASI = {
+    'Ilaria Conte': 'Richiesta in attesa: Open → Load',
+    'Giorgia Ferrara': 'Nessuna progressione in corso',
+    'Simone Arena': 'Load va approvato',
+    'Laura Moretti': 'Open non è possibile',
+    'Ivo Mancini': 'Progressione finita, la prossima non è scelta',
+}
+
+
+def test_casi_demo_si_vedono_nel_quadro(sandbox):
+    """I clienti finti coprono i casi da provare: ognuno deve dire la sua situazione nel quadro."""
+    pg = sandbox(960)
+    _demo(pg)
+    for cid, atteso in CASI.items():
+        pg.js("_clAperto=%s; clDisegna()" % json.dumps(cid)); pg.aspetta(250)
+        testo = pg.js("[].map.call(document.querySelectorAll('#cl-scheda .cl-stato'),function(e){return e.textContent}).join(' | ')")
+        assert atteso in testo, (cid, testo)
+    st = pg.js("(function(){var c=%s; return [c.state.passaggi[0].stato, csCurrentProto(c)]})()" % _cli(pg, 'Mirko Bertoli'))
+    assert st == ['rifiutato', 'open'], 'rifiutato: resta dov\'era'
+    assert pg.js("pasClienti().some(function(c){return c.id==='Emma Valli' && pasLista(c).some(function(p){return p.stato==='libero' && !p.visto})})"), 'avviso da vedere in Admin'
+    assert pg.js("Storico.voci(%s).filter(function(v){return v.tipo==='passaggio'}).length" % _cli(pg, 'Pietro Rinaldi')) >= 6
+    pg.nessun_errore()
+
+
+def test_caso_riprendi_in_open(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    _entra(pg, 'Giorgia Ferrara'); pg.aspetta(8000)
+    fr = _cornice(pg, 'pannello=')
+    assert fr.evaluate("getComputedStyle(document.getElementById('chooser-riprendi')).display") != 'none'
+    fr.locator('#chooser-riprendi button').click(); pg.aspetta(2500)
+    assert fr.evaluate("!!(state && state.type)")
+    assert pg.js("(%s.state.openArchive||[]).filter(function(a){return a.motivo==='Infortunio o dolore'}).length" % _cli(pg, 'Giorgia Ferrara')) == 0

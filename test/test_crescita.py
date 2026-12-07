@@ -63,7 +63,7 @@ def test_admin_non_diventa_un_muro(sandbox):
     pg.js("adminOpen()"); pg.aspetta(800)
     assert pg.js("document.querySelectorAll('#pas-admin .pas-riga.attesa').length") == 8
     pg.js("document.querySelector('[data-pas-tutte]').click()"); pg.aspetta(300)
-    assert pg.js("document.querySelectorAll('#pas-admin .pas-riga.attesa').length") == 25
+    assert pg.js("document.querySelectorAll('#pas-admin .pas-riga.attesa').length") == 26   # +1: Ilaria Conte, richiesta in attesa tra i casi demo
     assert pg.js("document.querySelectorAll('#pas-admin .pas-riga:not(.attesa)').length") <= 5
     pg.nessun_errore()
 

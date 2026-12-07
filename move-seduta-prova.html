@@ -183,6 +183,7 @@ body.trascina{user-select:none;}
 <div id="ghost"><span class="nm"></span><span class="why">torna tra i blocchi</span></div>
 <div class="velo" id="velo-rf"><div class="fin" role="dialog" aria-modal="true"><div class="fin-su"><b>Red Flags</b><button class="fin-x" type="button" data-chiudi>Chiudi</button></div><div class="fin-b"><div class="rf-lista" id="rf-lista"></div></div></div></div>
 <script src="move-esempi.js"></script>
+<script src="rf-dati.js"></script>
 <script>
 /* i blocchi: gli stessi dell'editor (vedi move-esempi.js). Nella seduta non si segna "fatto": un blocco messo nella seduta è un blocco della seduta. */
 function righe(b){ return '<div class="bk-r"><i>1</i>' + (b.e[0] || '—') + '</div><div class="bk-r"><i>2</i>' + (b.e[1] || '—') + '</div><div class="bk-r"><i>Cardio</i>' + (b.cardio || '—') + '</div>'; }
@@ -313,57 +314,7 @@ document.getElementById('blocchi').addEventListener('click', function(e){
 disegna();
 /* ═══ RED FLAGS ═══ Stesso elenco e stessi testi di Open e Load (RF_DATA copiato da Load). Stato per cliente: attivo + nota, più la Custom.
    Nella prova lo stato è in memoria con un esempio; nella pagina vera è state.redFlags del cliente aperto. */
-var RF_DATA = [
-  {id:'beta-bloccanti', num:'01', name:'Beta-bloccanti', slug:'Limitano l\'accelerazione cardiaca',
-   color:'rgba(200,120,120,0.85)',
-   shortDo:'programma a sensazione, FC inaffidabile',
-   trigger:'Il cliente prende farmaci per la pressione o per il cuore (atenololo, bisoprololo, metoprololo, propranololo).',
-   whyMatters:'Questi farmaci mettono un tetto alla frequenza cardiaca. Tutte le zone FC che usi per programmare diventano inaffidabili: se programmi sulla FC rischi di farlo lavorare troppo pensando che stia facendo poco.',
-   whatYouDo:'Programmi interamente a sensazione e Talk Test. Ignori la frequenza cardiaca come strumento di programmazione.',
-   patterns:'Qualsiasi formato basato su zone FC o soglie cardiache'},
-  {id:'statine', num:'02', name:'Statine', slug:'Sensibilizzano il muscolo al danno',
-   color:'rgba(220,180,80,0.85)',
-   shortDo:'volume dimezzato i primi 30 giorni, no formati competitivi',
-   trigger:'Il cliente prende farmaci per il colesterolo (atorvastatina, simvastatina, rosuvastatina) ed è sedentario.',
-   whyMatters:'In una persona decondizionata che fa movimenti nuovi e intensi, il rischio di danno muscolare serio (rabdomiolisi) è quasi triplo. Dolore sproporzionato 24-72h dopo, urine scure.',
-   whatYouDo:'Primo mese a metà volume. Zero formati competitivi. Progressione massima 10%/sett. Segnali rossi: dolore che non passa in 3 giorni, urine color tè scuro → medico subito.',
-   patterns:'AMRAP / For Time nelle prime 4-8 settimane, alto volume eccentrico'},
-  {id:'diabete', num:'03', name:'Diabete', slug:'Glicemia instabile sotto sforzo',
-   color:'rgba(200,160,100,0.85)',
-   shortDo:'glucometro pre/post, niente glicolitico se <90 mg/dL',
-   trigger:'Il cliente prende insulina, metformina, sulfaniluree o altri farmaci per la glicemia.',
-   whyMatters:'I circuiti glicolitici bruciano zucchero velocemente. Combinati col farmaco possono far crollare la glicemia durante o dopo la sessione. Sintomi senza preavviso: tremori, confusione, sudore freddo.',
-   whatYouDo:'Glucometro pre/post. Qualcosa di zuccherato a portata di mano. No circuiti glicolitici intensi se la glicemia pre-sessione è sotto 90 mg/dL.',
-   patterns:'Circuiti glicolitici senza monitoraggio, sessioni lunghe senza possibilità di fermarsi'},
-  {id:'ipertensione', num:'04', name:'Ipertensione', slug:'Picchi pressori sotto sforzo',
-   color:'rgba(200,100,100,0.85)',
-   shortDo:'no Valsalva, no cedimento, no isometrie prolungate',
-   trigger:'Il cliente ha la pressione alta, anche se controllata con farmaci.',
-   whyMatters:'Anche con farmaci, certi movimenti creano picchi enormi di pressione arteriosa. Sled push o cedimento → Valsalva → pressione pericolosa.',
-   whatYouDo:'Eviti il cedimento muscolare completo. Istruzioni precise sulla respirazione. Se arriva strano (mal di testa, ronzio, vertigini) non lo fai allenare.',
-   patterns:'Sled push massimale, carry pesanti a cedimento, isometriche prolungate sotto fatica'},
-  {id:'osteoporosi', num:'05', name:'Osteoporosi', slug:'Fragilità ossea agli impatti',
-   color:'rgba(180,195,210,0.88)',
-   shortDo:'no impatti, no flessione spinale sotto carico',
-   trigger:'Diagnosi di osteoporosi (T-score ≤ -2.5) o uso prolungato di cortisone.',
-   whyMatters:'Le ossa non reggono le forze d\'impatto. La flessione spinale sotto carico può causare fratture vertebrali. Attenzione: osteopenia è diversa, lì l\'impatto controllato è benefico.',
-   whatYouDo:'Elimini impatto e flessione spinale sotto carico. Il resistance training è raccomandato. Post-menopausa o fratture recenti senza densitometria → medico prima.',
-   patterns:'Box jump, burpees, plyometria, atterraggi, flessione spinale sotto carico'},
-  {id:'asma', num:'06', name:'Asma da sforzo', slug:'Broncocostrizione post-esercizio',
-   color:'rgba(120,180,220,0.85)',
-   shortDo:'warm-up 10-15 min, inalatore a portata di mano',
-   trigger:'Fiato corto o sibili durante/dopo sforzo intenso. Colpisce il 10-50% della popolazione — molti non lo sanno.',
-   whyMatters:'La ventilazione alta secca i bronchi che si restringono. Il sibilo arriva 5-10 minuti dopo lo sforzo, non durante. Il cliente sembra ok nel circuito e si trova in difficoltà nel cooldown.',
-   whatYouDo:'Warm-up progressivo 10-15 min: terapeutico, crea il periodo refrattario. Se ha un inalatore deve averlo a portata di mano, non nello zaino.',
-   patterns:'Partenza a freddo con circuiti intensi, sessioni in ambienti freddi e secchi'},
-  {id:'post-malattia', num:'07', name:'Post-malattia', slug:'Rischio cardiologico nelle settimane al rientro',
-   color:'rgba(200,150,80,0.85)',
-   shortDo:'min 7 gg senza sintomi, no HIIT 2 settimane',
-   trigger:'Cliente stato male di recente — influenza, COVID, febbre, qualsiasi infezione virale.',
-   whyMatters:'Non la malattia in sé ma l\'infiammazione che può lasciare al cuore (miocardite). Si sente guarito, ma il cuore potrebbe essere ancora infiammato. HIIT in quella finestra è veramente rischioso.',
-   whatYouDo:'Minimo 7 giorni completamente senza sintomi. Al rientro: niente formati competitivi per almeno 2 settimane. Se durante la malattia ha avuto dolore al petto, palpitazioni o vertigini → ok medico prima.',
-   patterns:'Ritorno immediato a HIIT dopo malattia, formati competitivi nella prima settimana di rientro'}
-];
+var RF_DATA = window.RF_DATA;   /* le schede delle red flag stanno in rf-dati.js, una copia sola per tutta la Sandbox */
 var RF = { ipertensione:{attivo:true, note:'ramipril 5 mg'}, osteoporosi:{attivo:true, note:''}, __custom:{attivo:true, nome:'Protesi anca destra', cosaFare:'niente flessione oltre 90°'} };
 /* DENTRO LA SANDBOX. Se la pagina è aperta dalla Sandbox (SB) e nell'indirizzo c'è un cliente (#c=...), la seduta è di QUEL cliente:
    il nome e le red flag sono i suoi (state.redFlags), non l'esempio. Aperta da sola, o dalla mappa senza cliente, resta il cliente di esempio. */
@@ -503,5 +454,7 @@ document.querySelector('.barra').addEventListener('mousedown', function(e){
 });
 </script>
 <script src="ese-descr.js"></script>
+<script src="storico.js"></script>
+<script>/* 7/12: lo storico a scomparsa, lo stesso degli altri protocolli */ Storico.pannello('move');</script>
 <script>if(window.EseDescr) EseDescr.attacca('.bk-r');</script>
 </body></html>

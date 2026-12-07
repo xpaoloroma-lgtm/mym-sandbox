@@ -10605,6 +10605,8 @@ body #cd-screen{z-index:10003;}
 }
 </style>
 <script src="ombra-schermo.js"></script>
+<script src="storico.js"></script>
+<script src="rf-dati.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10840,8 +10842,24 @@ body:not(.nv-dentro) .header-right > :not(.nv-sempre){display:none !important;}
 #cd-corpo{padding:0 8px;}
 #cd-screen.off{display:none;}
 .cd-tasti{display:flex;gap:8px;}
-#cd-corpo{flex:1;min-height:0;display:flex;flex-direction:column;}
+#cd-corpo{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 !important;}
 #cd-corpo > #admin-client-detail-body{flex:1;min-height:0;overflow-y:auto;}
+.cd2{flex:1;min-height:0;overflow-y:auto;padding:22px 32px 40px;box-sizing:border-box;}
+.cd2-testa,.cd2-in{max-width:1240px;margin-left:auto;margin-right:auto;}   /* a tutto schermo le righe restano leggibili: data e trainer non finiscono ai due capi del monitor */
+.cd2-testa{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin-bottom:18px;}
+.cd2-nome{font-size:28px;font-weight:300;letter-spacing:4px;text-transform:uppercase;color:#f0ebdc;}
+.cd2-dove{display:flex;gap:12px;align-items:baseline;font-size:11px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;}
+.cd2-dove span{color:rgba(190,204,218,.65);font-weight:400;letter-spacing:1.5px;}
+.cd2-in{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 36px;align-items:start;}
+.cd2-sto{border:1px solid rgba(180,195,210,.12);background:rgba(0,0,0,.18);min-width:0;}
+.cd2-filtri{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px;border-bottom:1px solid rgba(180,195,210,.12);}
+.cd2-f{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:7px;padding:6px 12px;border:1px solid rgba(180,195,210,.18);border-radius:2px;
+  font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(225,232,240,.75);border-top:2px solid var(--pc,rgba(180,195,210,.4));}
+.cd2-f em{font-style:normal;font-weight:400;color:rgba(190,204,218,.55);letter-spacing:0;}
+.cd2-f.sel{background:rgba(212,168,74,.1);color:#f0ebdc;border-color:rgba(212,168,74,.6);border-top-color:var(--pc,#d4a84a);}
+.cd2-rf{border-left:1px solid rgba(180,195,210,0.10);padding-left:36px;}
+#cd-sto .sto-num{grid-template-columns:repeat(4,1fr);}
+@media (max-width:1180px){ .cd2-in{grid-template-columns:minmax(0,1fr);} .cd2-rf{border-left:0;padding-left:0;margin-top:28px;} .cd2{padding:18px 18px 40px;} }
 .cd-prima{padding:24px 32px 40px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 40px;align-items:start;}
 .cd-dx{border-left:1px solid rgba(180,195,210,0.10);padding-left:40px;}
 #cd-rf-carte .rf-card{margin-bottom:6px;}
@@ -12380,46 +12398,28 @@ function rfNomeScheda(id){
   var f = (window.RF_DATA || []).find(function(x){ return x.id === id; });
   return f ? f.name : id;
 }
-/* ── Pagina dettagli cliente ──
-   Riusa la bozza di Admin: il suo contenuto viene spostato qui dentro mentre
-   la pagina è aperta e rimesso al suo posto quando si chiude. */
-var _cdCliente = null, _cdCasa = null, _cdElencoPrima;
+/* ── PAGINA DETTAGLI CLIENTE (7/12/2026) ──
+   Dettagli = tutto quello che è successo al cliente, cioè gli storici. È lo stesso storico che c'è a destra in ogni protocollo
+   (storico.js), qui con tutti i protocolli insieme e la scelta del protocollo in alto. Il pannello in Protocolli resta la sintesi (timeline).
+   A destra le red flag: quelle accese e le schede per modificarle (con le password, come sempre). */
+var _cdCliente = null, _cdFiltro = '';
+function cdCli(){ return (_csList || []).find(function(z){ return z.id === _cdCliente; }); }
 function cdOpen(clientId){
-  var corpo = document.getElementById('cd-corpo'), bozza = document.getElementById('admin-client-detail-body');
-  if(!corpo || !bozza || typeof adminDetailRender !== 'function') return;
-  _cdCliente = clientId;
-  _cdElencoPrima = window._adminLastClients;
-  window._adminLastClients = (typeof _csList !== 'undefined' && Array.isArray(_csList)) ? _csList.filter(function(c){ return c && c.id && c.state; }) : [];
-  if(!_cdCasa){
-    _cdCasa = bozza.parentNode;
-    /* nella pagina del cliente la prima linguetta non è più la timeline vecchia */
-    var _vecchia = adminDetailRenderTimeline;
-    adminDetailRenderTimeline = function(st){
-      if(!_cdCliente) return _vecchia.apply(this, arguments);
-      var cc = (_csList || []).find(function(z){ return z.id === _cdCliente; });
-      return cc ? cdPrima(cc) : _vecchia.apply(this, arguments);
-    };
-  }
-  corpo.appendChild(bozza);
-  _adminDetailClient = clientId; _adminDetailProto = 'timeline';
-  /* i red flag di questo cliente si modificano qui, con le stesse schede e le
-     stesse regole della finestra: si carica il suo stato e si disegnano */
+  var corpo = document.getElementById('cd-corpo'); if(!corpo || !window.Storico) return;
+  _cdCliente = clientId; _cdFiltro = '';
+  corpo.innerHTML = '<div class="cd2"><div class="cd2-testa" id="cd-testa"></div><div class="cd2-in">'
+    + '<div class="cd2-sto"><div class="cd2-filtri" id="cd-filtri"></div><div id="cd-sto"></div></div>'
+    + '<div class="cd2-rf" id="cd-rf"></div></div></div>';
+  corpo.onclick = function(e){ var b = e.target.closest && e.target.closest('[data-cd-f]'); if(!b) return; _cdFiltro = b.getAttribute('data-cd-f'); cdDisegna(); };
+  /* le red flag di questo cliente si modificano qui, con le stesse schede e le stesse regole della finestra */
   window.RF_CURRENT_CLIENT = clientId;
-  rfLoadForClient(clientId);
-  if(!window._cdRfAgganciato){
+  if(typeof rfLoadForClient === 'function') rfLoadForClient(clientId);
+  if(!window._cdRfAgganciato && typeof rfRender === 'function'){
     window._cdRfAgganciato = true;
     var _rr = rfRender;
-    rfRender = function(){
-      _rr.apply(this, arguments);
-      /* dopo ogni modifica la pagina del cliente si ridisegna: schede, luci e riquadri */
-      if(_cdCliente && _adminDetailProto === 'timeline'){
-        var sc = document.getElementById('admin-client-detail-body'), su = sc ? sc.scrollTop : 0;
-        adminDetailRender();
-        if(sc) sc.scrollTop = su;
-      }
-    };
+    rfRender = function(){ _rr.apply(this, arguments); if(_cdCliente) cdDisegna(); };
   }
-  rfRender();
+  if(typeof rfRender === 'function') rfRender(); else cdDisegna();
   document.getElementById('cd-screen').classList.remove('off');
 }
 function cdGiorno(t){
@@ -12427,55 +12427,40 @@ function cdGiorno(t){
   var d = new Date(t);
   return d.getDate() + ' ' + CL_MESI[d.getMonth()] + ' ' + d.getFullYear();
 }
-/* Il contenuto della prima linguetta, in due colonne.
-   A sinistra quello che c'è da sapere: i red flag accesi, dove può stare, la
-   timeline. A destra dove si cambia: tutte le schede red flag, le stesse
-   della finestra, con interruttore, nota e spiegazioni. */
-function cdPrima(c){
-  var st = c.state || {}, rf = st.redFlags || {}, h = '';
-  var attivi = [];
-  (window.RF_DATA || []).forEach(function(f){
-    var x = rf.flags && rf.flags[f.id];
-    if(x && x.attivo) attivi.push({nome:f.name, colore:f.color, dal:x.dal, nota:x.note || '', fai:f.id === 'post-malattia' ? 'Stesso protocollo, carichi ridotti per 2 settimane dal rientro' : f.shortDo});
-  });
-  if(rf.custom && rf.custom.attivo) attivi.push({nome:rf.custom.nome || 'Custom', colore:'#e8c878', dal:rf.custom.dal, nota:rf.custom.descrizione || '', fai:rf.custom.cosaFare || '', custom:true});
-  h += '<div class="cd-tit">Red Flags <button type="button" class="cd-rf-elenco" onclick="rfpOpen()">tutte le red flag</button></div>';
-  if(!attivi.length){
-    h += '<div class="cd-niente">Nessun red flag acceso.</div>';
-  } else {
-    h += '<div class="cd-rf">' + attivi.map(function(a){
+function cdDisegna(){
+  var c = cdCli(); if(!c) return;
+  var st = c.state || {}, proto = c.state ? csCurrentProto(c) : null, k = (typeof clStato === 'function') ? clStato(c).k : '';
+  /* testa: nome, dove sta adesso, red flag accese */
+  var rf = st.redFlags || {}, accese = [];
+  (window.RF_DATA || []).forEach(function(f){ var x = rf.flags && rf.flags[f.id]; if(x && x.attivo) accese.push({nome:f.name, colore:f.color, dal:x.dal, nota:x.note || '', fai:f.shortDo}); });
+  if(rf.custom && rf.custom.attivo) accese.push({nome:rf.custom.nome || 'Custom', colore:'#e8c878', dal:rf.custom.dal, nota:rf.custom.descrizione || '', fai:rf.custom.cosaFare || '', custom:true});
+  var stato = k === 'uscito' ? 'non viene più' : k === 'fermo' ? 'fermo' : k === 'nuovo' ? 'nessun protocollo' : k === 'attesa' ? 'in attesa di approvazione' : k === 'pronto' ? 'nessuna seduta' : '';
+  document.getElementById('cd-testa').innerHTML = '<div class="cd2-nome">' + clEsc(c.id) + '</div>'
+    + '<div class="cd2-dove">' + (proto ? '<b style="color:' + CL_COLORE[proto] + '">' + CL_NOME[proto] + '</b>' : '') + (stato ? '<span>' + stato + '</span>' : '') + '</div>';
+  /* scelta del protocollo: Tutto e i protocolli che hanno qualcosa nello storico */
+  var voci = Storico.voci(c), conta = {};
+  voci.forEach(function(v){ if(v.proto && v.tipo === 'seduta') conta[v.proto] = (conta[v.proto] || 0) + 1; else if(v.proto && !conta[v.proto]) conta[v.proto] = 0; });
+  var ps = ['open','self','load','lift','move','grid'].filter(function(p){ return p in conta; });
+  if(_cdFiltro && ps.indexOf(_cdFiltro) < 0) _cdFiltro = '';
+  document.getElementById('cd-filtri').innerHTML = '<button type="button" class="cd2-f' + (!_cdFiltro ? ' sel' : '') + '" data-cd-f="">Tutto</button>'
+    + ps.map(function(p){ return '<button type="button" class="cd2-f' + (_cdFiltro === p ? ' sel' : '') + '" data-cd-f="' + p + '" style="--pc:' + CL_COLORE[p] + '">' + CL_NOME[p] + '<em>' + conta[p] + '</em></button>'; }).join('');
+  Storico.monta(document.getElementById('cd-sto'), c, {filtro:_cdFiltro || null, di:proto ? clChiScheda(c, proto) : '', vuoto:'Ancora niente'});
+  /* red flag: accese, poi le schede per modificarle */
+  var h = '<div class="cd-tit">Red flag <button type="button" class="cd-rf-elenco" onclick="rfpOpen()">tutte le red flag</button></div>';
+  h += accese.length ? '<div class="cd-rf">' + accese.map(function(a){
       return '<div class="cd-rf-uno' + (a.custom ? ' custom' : '') + '" style="--rf-color:' + a.colore + '">'
-           + '<div class="cd-rf-su"><span class="cd-rf-nome">' + clEsc(a.nome) + '</span>' + (a.custom ? '<span class="cd-rf-tipo">custom</span>' : '') + '</div>'
-           + '<div class="cd-rf-dal">' + (a.dal ? 'dal ' + cdGiorno(a.dal) : 'data non registrata') + '</div>'
-           + (a.nota ? '<div class="cd-rf-nota">' + clEsc(a.nota) + '</div>' : '')
-           + (a.fai ? '<div class="cd-rf-fai">' + clEsc(a.fai) + '</div>' : '')
-           + '</div>';
-    }).join('') + '</div>';
-  }
-  if(typeof rfpCodiceCliente === 'function'){
-    var cod = rfpCodiceCliente(c);
-    h += '<div class="cd-tit" style="margin-top:26px">Protocolli</div>'
-       + '<div class="rfp-match cd-match">' + cod.split('').map(function(k, i){
-      return '<div class="rfp-sem-' + k + '"><b>' + RFP_PROTO[i] + '</b><span>' + RFP_PAROLA[k] + '</span></div>';
-    }).join('') + '</div>';
-  }
-  /* la timeline, su tutta la storia del cliente */
-  var sedute = clSedute(c), primo = sedute.length ? clData(sedute[0].date) : null;
-  if(primo){ primo = new Date(primo); primo.setDate(primo.getDate() - 20); }
-  h += '<div class="cd-tit" style="margin-top:26px">Timeline</div>'
-     + '<div class="cd-tl">' + clTimeline(c, primo) + ((typeof pasStoria === 'function') ? pasStoria(c, 0) : '')
-     + '<div class="cl-piede"><div class="cl-legenda"><span><b>★</b>progressione finita</span><span><b>✕</b>interrotta</span></div></div></div>';
-  /* a destra: le schede vere, prese dalla finestra Red Flags. Gli interruttori
-     passano dalla password, come là. */
+        + '<div class="cd-rf-su"><span class="cd-rf-nome">' + clEsc(a.nome) + '</span>' + (a.custom ? '<span class="cd-rf-tipo">custom</span>' : '') + '</div>'
+        + '<div class="cd-rf-dal">' + (a.dal ? 'dal ' + cdGiorno(a.dal) : 'data non registrata') + '</div>'
+        + (a.nota ? '<div class="cd-rf-nota">' + clEsc(a.nota) + '</div>' : '')
+        + (a.fai ? '<div class="cd-rf-fai">' + clEsc(a.fai) + '</div>' : '') + '</div>';
+    }).join('') + '</div>' : '<div class="cd-niente">Nessuna</div>';
   var schede = document.getElementById('rf-cards-wrap');
-  var d = '<div class="cd-tit">Modifica red flag</div><div id="cd-rf-carte">' + (schede ? schede.innerHTML : '') + '</div>';
-  return '<div class="cd-prima"><div class="cd-sx">' + h + '</div><div class="cd-dx">' + d + '</div></div>';
+  h += '<div class="cd-tit" style="margin-top:26px">Modifica</div><div id="cd-rf-carte">' + (schede ? schede.innerHTML : '') + '</div>';
+  document.getElementById('cd-rf').innerHTML = h;
 }
 function cdClose(){
-  var bozza = document.getElementById('admin-client-detail-body');
-  if(bozza && _cdCasa) _cdCasa.appendChild(bozza);
-  window._adminLastClients = _cdElencoPrima;
-  _adminDetailClient = null; _cdCliente = null; window.RF_CURRENT_CLIENT = null;
+  _cdCliente = null; window.RF_CURRENT_CLIENT = null;
+  var corpo = document.getElementById('cd-corpo'); if(corpo) corpo.innerHTML = '';
   document.getElementById('cd-screen').classList.add('off');
 }
 function rfpOpen(){ _rfpSel = null; rfpDisegna(); document.getElementById('rfp-screen').classList.remove('off'); }
@@ -13380,7 +13365,7 @@ window.addEventListener('load', function(){
   }
   if(typeof prototipoOpen === 'function'){
     var _po = prototipoOpen;
-    prototipoOpen = function(file, nome){ _navProtoNome = nome || ''; _navProtoCliente = window._navCli || ''; window._navCli = ''; _po.apply(this, arguments); };
+    prototipoOpen = function(file, nome){ _navProtoNome = nome || ''; _navProtoCliente = window._navCli || ''; window._protoCliente = _navProtoCliente;   /* lo storico dentro il protocollo legge da qui il cliente */ window._navCli = ''; _po.apply(this, arguments); };
   }
   if(window.MutationObserver){
     var _no = new MutationObserver(navAggiorna);
@@ -18195,6 +18180,12 @@ function logSession(timeStr){
 }
 
 function renderTimeline(){
+  /* 7/12: lo storico è uno solo per tutta la Sandbox (storico.js). Qui: il cliente di questa colonna, le voci di Open più passaggi e red flag. */
+  var container = document.getElementById('tl-content'); if(!container || !window.Storico) return;
+  Storico.monta(container, {id:_csId, state:state || {}}, {proto:'open', vuoto:'Ancora niente in Open'});
+}
+function renderTimelineVecchio_non_usato(){ return; /* la versione di prima, tenuta solo come riferimento */
+
   var container = document.getElementById('tl-content');
   if(!state || !state.log || state.log.length === 0){
     container.innerHTML = '<div class="tl-empty">Nessuna sessione ancora.<br>La prima verrà registrata automaticamente.</div>';
@@ -26263,6 +26254,19 @@ function gridToggleHistory(){
   var p = document.getElementById('grid-tl-panel');
   if(p) p.classList.toggle('collapsed');
 }
+/* 7/12: come negli altri protocolli, lo storico di Grid si apre anche portando il mouse contro il bordo destro e si richiude allontanandosi */
+(function(){
+  var t = null;
+  document.addEventListener('mousemove', function(e){
+    var p = document.getElementById('grid-tl-panel'), g = document.getElementById('grid-layout');
+    if(!p || !g || !g.classList.contains('active')) return;
+    var r = g.getBoundingClientRect(); if(!r.width || e.clientY < r.top || e.clientY > r.bottom) return;
+    if(p.classList.contains('collapsed')){ if(e.clientX >= r.right - 18){ clearTimeout(t); t = null; p.classList.remove('collapsed'); p._dalMouse = true; } return; }
+    if(!p._dalMouse) return;
+    if(e.clientX >= r.right - p.offsetWidth - 30){ clearTimeout(t); t = null; }
+    else if(!t) t = setTimeout(function(){ t = null; p.classList.add('collapsed'); p._dalMouse = false; }, 280);
+  }, true);
+})();
 
 /* ── Wheel-to-snap: each wheel tick advances by exactly one scheda. ── */
 function gridPageNavInit(){
@@ -27717,6 +27721,8 @@ function gridArchiveDeleteAuthorized(schedaId){
   function refreshHistory(){
     var container = document.getElementById('grid-tl-content');
     if(!container) return;
+    /* 7/12: lo storico è uno solo per tutta la Sandbox (storico.js) */
+    if(window.Storico){ Storico.monta(container, {id:window._csId, state:(typeof state !== 'undefined' && state) || {}}, {proto:'grid', vuoto:'Ancora niente in Grid'}); return; }
     var log = (typeof state !== 'undefined' && state && state.grid && state.grid.log) ? state.grid.log : [];
     if(!log.length){
       container.innerHTML =
@@ -27818,59 +27824,7 @@ function gridArchiveDeleteAuthorized(schedaId){
 // ── RED FLAGS — data ──────────────────────────────────────────────
 // Le 7 condizioni standard. Sorgente: nodo "controindicazioni" del tool
 // Fisiologia (cella Red Flags), adattato per uso operativo.
-window.RF_DATA = [
-  /* 7/12/2026: testi per professionisti. Solo farmaci, soglie, meccanismi non scontati e segnali di stop.
-     Niente ovvietà del mestiere. Fonti nel documento del progetto "red-flag-protocolli". */
-  {id:'beta-bloccanti', num:'01', name:'Beta-bloccanti', slug:'FC sotto sforzo ridotta',
-   color:'rgba(200,120,120,0.85)',
-   shortDo:'FC inutilizzabile, intensità a RPE',
-   trigger:'Atenololo, bisoprololo, metoprololo, nebivololo, propranololo.',
-   whyMatters:'FC sotto sforzo e FC massima ridotte di 10-40 battiti, in modo non prevedibile.',
-   whatYouDo:'Intensità a RPE.',
-   patterns:'Lavoro su zone FC'},
-  {id:'statine', num:'02', name:'Statine', slug:'CK più alto con eccentrico e sforzo vigoroso',
-   color:'rgba(220,180,80,0.85)',
-   shortDo:'eccentrico pesante contenuto, no cedimento',
-   trigger:'Atorvastatina, simvastatina, rosuvastatina, pravastatina.',
-   whyMatters:'Con eccentrico o sforzo vigoroso il CK sale più che nei non trattati. Con sforzo moderato nessuna differenza.',
-   whatYouDo:'Eccentrico pesante contenuto, niente cedimento. Mialgie nuove, crampi, debolezza, urine scure: stop e medico.',
-   patterns:'Eccentrico pesante, serie a cedimento, alto volume su movimenti nuovi'},
-  {id:'diabete', num:'03', name:'Diabete', slug:'Ipoglicemia con insulina o secretagoghi',
-   color:'rgba(200,160,100,0.85)',
-   shortDo:'glicemia sotto 90 mg/dL: carboidrati prima',
-   trigger:'Insulina, sulfaniluree (gliclazide, glibenclamide), glinidi. La metformina da sola non dà ipoglicemia.',
-   whyMatters:'Con insulina o secretagoghi la glicemia può scendere durante la seduta e nelle ore dopo. Con retinopatia proliferante il carico pesante in apnea è controindicato.',
-   whatYouDo:'Carboidrati in sala. Sotto 90 mg/dL prima di iniziare: carboidrati prima. Tremori, sudore freddo, confusione: stop.',
-   patterns:'Sedute lunghe e dense, carichi massimali in apnea'},
-  {id:'ipertensione', num:'04', name:'Ipertensione', slug:'Risposta pressoria esagerata sotto carico',
-   color:'rgba(200,100,100,0.85)',
-   shortDo:'no Valsalva, no cedimento',
-   trigger:'Pressione alta, trattata o no.',
-   whyMatters:'Con Valsalva a carichi massimali la pressione supera 300 di massima. Negli ipertesi la risposta è più alta.',
-   whatYouDo:'Niente Valsalva, niente cedimento, carichi medi. Mal di testa, ronzii o vertigini all\'arrivo: non si allena.',
-   patterns:'Massimali, serie a cedimento, isometrie lunghe sotto fatica, slitta pesante'},
-  {id:'osteoporosi', num:'05', name:'Osteoporosi', slug:'Rischio di frattura vertebrale',
-   color:'rgba(180,195,210,0.88)',
-   shortDo:'no flessione del tronco caricata, impatto solo progressivo',
-   trigger:'T-score ≤ −2,5, frattura da fragilità, cortisone a lungo.',
-   whyMatters:'Senza fratture vertebrali, forza e impatto progressivo migliorano la densità ossea (LIFTMOR). Il rischio è nella flessione del tronco sotto carico.',
-   whatYouDo:'Forza sì. Impatto solo progressivo. Fratture vertebrali note: prima il medico.',
-   patterns:'Crunch e sit-up caricati, flessioni rapide del tronco, rotazioni caricate'},
-  {id:'asma', num:'06', name:'Asma da sforzo', slug:'Broncocostrizione dopo lo sforzo',
-   color:'rgba(120,180,220,0.85)',
-   shortDo:'riscaldamento a intervalli, inalatore in sala',
-   trigger:'Asma diagnosticata, o tosse e sibili dopo sforzo intenso.',
-   whyMatters:'Il picco arriva 5-10 minuti dopo lo sforzo intenso, non durante. Aria fredda e secca peggiora.',
-   whatYouDo:'Riscaldamento a intervalli prima della parte intensa: protezione per circa 2 ore. Inalatore in sala.',
-   patterns:'Cardio intenso a freddo, ambiente freddo e secco'},
-  {id:'post-malattia', num:'07', name:'Post-malattia', slug:'Rientro dopo infezione virale',
-   color:'rgba(200,150,80,0.85)',
-   shortDo:'stesso protocollo, carichi ridotti per 2 settimane',
-   trigger:'Influenza, COVID, febbre o altra infezione virale recente.',
-   whyMatters:'Rischio di miocardite nelle settimane dopo l\'infezione, anche senza sintomi.',
-   whatYouDo:'Rientro dopo almeno 7 giorni senza sintomi. Niente alta intensità per 2 settimane. Dolore al petto, palpitazioni o vertigini durante la malattia: prima il medico.',
-   patterns:'Alta intensità nella prima settimana di rientro'}
-];
+/* le schede delle red flag stanno in rf-dati.js, una copia sola per tutti i protocolli */
 
 // Stato in-memory per il cliente correntemente aperto nella modale RF.
 // Mappa: { flagId: {attivo, note, expanded}, __custom: {nome, descrizione, cosaFare, attivo, expanded} }

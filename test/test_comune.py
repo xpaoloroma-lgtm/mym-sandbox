@@ -325,7 +325,9 @@ BOCCIATE = ['il rischio sta', 'si respira sempre', 'non lo fai allenare', 'veram
 def test_testi_senza_frasi_bocciate(sandbox):
     pg = sandbox(960)
     _demo(pg)
-    testi = pg.js("JSON.stringify(window.RF_DATA)") + pg.js("document.body.innerText")
+    import os
+    testi = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rf-dati.js'), encoding='utf-8').read()
+    testi += pg.js("JSON.stringify(window.RF_DATA)") + pg.js("document.body.innerText")
     pg.js("rfpOpen(); _rfpSel='ipertensione'; rfpDisegna()"); pg.aspetta(400)
     testi += pg.js("document.body.innerText")
     pg.js("rfpClose(); _clAperto='Nadia Conti'; clDisegna()"); pg.aspetta(400)

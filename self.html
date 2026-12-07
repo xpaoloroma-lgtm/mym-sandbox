@@ -1186,6 +1186,7 @@ header .btn.gold{border-color:rgba(180,195,210,0.25) !important;color:var(--text
 @media (prefers-reduced-motion: reduce){ #cb .cb-r.acceso{animation:none;} }
 </style>
 <script src="ombra-schermo.js"></script>
+<script src="storico.js"></script>
 </head>
 <body>
 <header>
@@ -3068,6 +3069,8 @@ function buildLog(){
   return log;
 }
 function renderTimeline(){
+  /* 7/12: lo storico è uno solo per tutta la Sandbox (storico.js): quello del cliente, voci di Self più passaggi e red flag */
+  if(window.Storico){ Storico.pannello('self'); return; }
   if($('tl-count')) $('tl-count').textContent = S.sessions.length + (S.sess ? 1 : 0) || '';
   var container = $('tl-content'), log = buildLog();
   if(!log.length){ container.innerHTML = '<div class="tl-empty">Nessuna sessione ancora.<br>La prima si conta dallo splash, quando apri il cliente.</div>'; return; }

@@ -289,3 +289,12 @@ def test_clienti_finti_fattibili_con_le_red_flag(sandbox):
         if p in ('self', 'load', 'lift'):
             assert k in ('v', 'g'), (nome, p, k)
     assert [r[1] for r in righe if r[0] == 'Stefano Galli'] == ['move']
+
+
+def test_frasi_della_griglia(sandbox):
+    """Le frasi dei paletti decise il 7/12."""
+    pg = sandbox(960)
+    t = pg.js("[].map.call(document.querySelectorAll('.mp-e'),function(e){return e.textContent.trim()})")
+    for f in ('SRT', '2/week', '3/week', 'Riparte anche da affaticato', 'Ricorda da solo gli esercizi, nel dettaglio',
+              'Con il trainer impara a dosarsi fino a fine ora', 'Prova, scopre, propone: il trainer assiste'):
+        assert f in t, f

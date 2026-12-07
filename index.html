@@ -11592,8 +11592,9 @@ var RF_PROTO = {
   open: {'beta-bloccanti':'v', statine:'g', diabete:'g', ipertensione:'g', osteoporosi:'g', asma:'g'},
   /* Move: mobilità blanda, attivazioni, cardio molto blando, andare a terra */
   move: {'beta-bloccanti':'v', statine:'v', diabete:'v', ipertensione:'v', osteoporosi:'g', asma:'v'},
-  /* Grid: scrittura libera, il contenuto non si conosce: sempre l'Admin */
-  grid: {'beta-bloccanti':'a', statine:'a', diabete:'a', ipertensione:'a', osteoporosi:'a', asma:'a'}
+  /* Grid: foglio vuoto, ci può entrare chiunque ed è fatto apposta per chi ha tante red flag.
+     Le red flag non la chiudono mai. L'ingresso passa sempre dall'Admin per le regole dei passaggi (si vuole usata il meno possibile). */
+  grid: {'beta-bloccanti':'v', statine:'v', diabete:'v', ipertensione:'v', osteoporosi:'v', asma:'v'}
 };
 /* cosa vuol dire "con le regole": una riga per red flag, uguale in tutti i protocolli */
 var RF_REGOLA = {
@@ -11606,6 +11607,7 @@ var RF_REGOLA = {
 };
 var RF_PAROLA = {v:'sì', g:'con regole', a:'approvazione', r:'non è possibile'};
 var RF_PESO = {v:0, g:1, a:2, r:3};
+var RF_SOMMA_APPROVA = 2, RF_SOMMA_NO = 3;
 /* un protocollo è valutato se ha una riga con tutte le red flag */
 function rfValutato(p){ var riga = RF_PROTO[p]; return !!riga && RF_VALUTATE.every(function(id){ return !!RF_PESO.hasOwnProperty(riga[id]); }); }
 function rfAccese(c){
@@ -11617,6 +11619,11 @@ function rfLivello(c, p){
   if(!rfValutato(p)) return {k:'r', da:[], manca:true};
   var k = 'v', da = [];
   rfAccese(c).forEach(function(id){ var l = RF_PROTO[p][id]; if(RF_PESO[l] > RF_PESO[k]){ k = l; da = [id]; } else if(l === k && l !== 'v') da.push(id); });
+  /* LE RED FLAG SI SOMMANO: quelle che pesano su questo protocollo (non "sì") contano insieme.
+     2 → almeno l'approvazione, 3 o più → non è possibile. I numeri 2 e 3 sono una scelta, non una misura. */
+  var pesano = rfAccese(c).filter(function(id){ return RF_PROTO[p][id] !== 'v'; });
+  if(pesano.length >= RF_SOMMA_NO) return {k:'r', da:pesano, somma:true};
+  if(pesano.length >= RF_SOMMA_APPROVA && RF_PESO[k] < RF_PESO.a) return {k:'a', da:pesano, somma:true};
   return {k:k, da:da};
 }
 function rfNomeId(id){ var d = (window.RF_DATA || []).filter(function(x){ return x.id === id; })[0]; return d ? d.name : id; }
@@ -12096,8 +12103,14 @@ function demoGenera(){
      Quali clienti (uno ogni nove) e da quanti giorni sono scelte. */
   /* CLIENTI FINTI IN SELF E IN LOAD (27/11): stessa cosa, per poter aprire Self e Load da un cliente. Quattro e quattro: quali sono è una scelta. */
   var DEMO_SELF = [5, 9, 18, 27], DEMO_LOAD = [2, 8, 23, 30];
+  /* 7/12: i clienti finti devono essere FATTIBILI con le loro red flag (RF_PROTO). Chi non può stare dove lo mette la lista
+     va in Move; chi non potrebbe stare nemmeno in Open (troppe red flag) va in Move anche lui. Grid resta per i "cambia". */
+  function fattibile(c, p){ var k = rfLivello(c, p).k; return k === 'v' || k === 'g'; }
   out.forEach(function(c, i){
     var dove = i % 9 === 4 ? 'move' : DEMO_SELF.indexOf(i) !== -1 ? 'self' : DEMO_LOAD.indexOf(i) !== -1 ? 'load' : '';
+    var inGrid = PERCORSI[i] === 'cambia';
+    if(dove && !fattibile(c, dove)) dove = rfLivello(c, 'open').k !== 'r' && !inGrid ? '' : 'move';
+    if(!dove && !inGrid && rfLivello(c, 'open').k === 'r') dove = 'move';   /* in Open con approvazione ci può stare: è il punto di partenza */
     if(!dove) return;
     var st = c.state, fa = tra(25, 70), dal = iso(fa);
     st.log = (st.log || []).filter(function(e){ return String(e.date || '') < dal; });

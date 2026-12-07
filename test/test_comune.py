@@ -264,3 +264,28 @@ def test_pagina_red_flag_legge_la_tabella(sandbox):
     assert pg.js("RFP_MATCH['ipertensione']") == pg.js("['lift','load','self','open','move','grid'].map(function(p){return RF_PROTO[p].ipertensione}).join('')")
     assert pg.js("RFP_PROTO.length") == 6
     pg.nessun_errore()
+
+
+def test_red_flag_si_sommano_e_grid_resta_aperta(sandbox):
+    """2 red flag che pesano sullo stesso protocollo = approvazione, 3 = non è possibile. Grid non la chiude nessuna red flag."""
+    pg = sandbox(960)
+    f = "{state:{redFlags:{flags:{statine:{attivo:true},diabete:{attivo:true},ipertensione:{attivo:true}}}}}"
+    assert pg.js("rfLivello(%s,'self').k" % f) == 'r'
+    assert pg.js("rfLivello(%s,'open').k" % f) == 'r'
+    assert pg.js("rfLivello(%s,'move').k" % f) == 'v'
+    assert pg.js("rfLivello(%s,'grid').k" % f) == 'v'
+    due = "{state:{redFlags:{flags:{osteoporosi:{attivo:true},asma:{attivo:true}}}}}"
+    assert pg.js("rfLivello(%s,'open').k" % due) == 'a'
+    assert pg.js("rfLivello(%s,'load').k" % due) == 'g', 'asma non pesa su Load: resta una sola'
+    assert pg.js("pasRegola(%s,'open','grid')" % f) == 'richiesta', 'in Grid si entra sempre con la richiesta'
+
+
+def test_clienti_finti_fattibili_con_le_red_flag(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    righe = pg.js("_csList.filter(function(c){return c.state&&csCurrentProto(c)}).map(function(c){var p=csCurrentProto(c);return [c.id,p,rfLivello(c,p).k]})")
+    for nome, p, k in righe:
+        assert k != 'r', (nome, p)
+        if p in ('self', 'load', 'lift'):
+            assert k in ('v', 'g'), (nome, p, k)
+    assert [r[1] for r in righe if r[0] == 'Stefano Galli'] == ['move']

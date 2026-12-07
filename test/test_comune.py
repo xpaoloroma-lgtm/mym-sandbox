@@ -103,7 +103,7 @@ def test_dettagli_del_cliente_dalla_barra(sandbox):
 def test_barra_dentro_self_load_move(sandbox, proto, quale):
     pg = sandbox(960)
     _demo(pg)
-    cid = pg.js("_csList.filter(function(c){return c.state&&csCurrentProto(c)===%s})[0].id" % json.dumps(proto))
+    cid = pg.js("_csList.filter(function(c){return c.state&&csCurrentProto(c)===%s&&clStato(c).k!=='uscito'})[0].id" % json.dumps(proto))
     pg.js("_clPtScelto={id:%s,pt:'PR'}; _clAperto=%s; clEntra(%s)" % (json.dumps(cid), json.dumps(cid), json.dumps(cid))); pg.aspetta(2500)
     assert _vis(pg) == ['nv-cli', 'nv-ese', 'nv-adm', 'demo-btn']
     pg.p.click('.nv-cli-b'); pg.aspetta(600)
@@ -136,4 +136,73 @@ def test_protocolli_scheda_cliente_sotto_la_griglia(sandbox, larghezza):
     assert abs(c[0] - m[0]) < 2 and abs(c[1] - m[1]) < 2, 'larga quanto la griglia'
     if larghezza == 1920:
         assert c[3] <= 1000, 'a schermo intero ci sta tutta senza scorrere'
+    pg.nessun_errore()
+
+
+# ── STATO DEL CLIENTE IN PROTOCOLLI (7/12) ──
+def _stati(pg):
+    return pg.js("(function(){var o={};_csList.forEach(function(c){o[c.id]=clStato(c).k});return o})()")
+
+
+def _righe(pg):
+    return pg.js("[].map.call(document.querySelectorAll('#cl-lista .cl-r'),function(r){return r.getAttribute('data-cl-id')})")
+
+
+def test_stati_e_ordine_dell_elenco(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    st = _stati(pg)
+    assert st['Nadia Conti'] == 'nuovo'
+    assert 'uscito' in st.values() and 'pronto' in st.values() and 'fermo' in st.values()
+    r = _righe(pg)
+    assert r[0] == 'Nadia Conti', 'chi è da impostare sta in cima'
+    pronti = [i for i, c in enumerate(r) if st[c] == 'pronto']
+    assert pronti and max(pronti) < min(i for i, c in enumerate(r) if st[c] in ('attivo', 'fermo'))
+    usc = [c for c, k in st.items() if k == 'uscito'][0]
+    assert usc not in r, 'gli usciti non si vedono'
+    assert 'da impostare' in pg.js("document.querySelector('.cl-r[data-cl-id=\"Nadia Conti\"] .cl-ultimo').textContent").lower()
+    pg.nessun_errore()
+
+
+def test_filtro_stato(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    st = _stati(pg)
+    for v, atteso in (('st:uscito', 'uscito'), ('st:fermo', 'fermo'), ('st:nuovo', 'nuovo')):
+        pg.p.select_option('#cl-f-rf', v); pg.aspetta(300)
+        r = _righe(pg); assert r and all(st[c] == atteso for c in r)
+    pg.p.select_option('#cl-f-rf', ''); pg.aspetta(300)
+    assert not any(st[c] == 'uscito' for c in _righe(pg))
+
+
+def test_cliente_nuovo_sceglie_il_protocollo_e_non_entra_in_open(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    pg.js("_clAperto='Nadia Conti'; _clPtScelto={id:'Nadia Conti',pt:'PR'}; clDisegna()"); pg.aspetta(500)
+    assert pg.js("!!document.querySelector('#cl-scheda .cl-tl')") is False, 'niente timeline vuota'
+    assert pg.js("!!document.querySelector('#cl-scheda .pas-box')"), 'si apre subito la scelta del protocollo'
+    assert pg.js("!!document.querySelector('#cl-scheda .pas-motivi')") is False, 'il primo protocollo non chiede un motivo'
+    assert pg.js("document.querySelector('#cl-scheda [data-entra]').disabled")
+    pg.js("clEntra('Nadia Conti')"); pg.aspetta(800)
+    assert pg.js("document.getElementById('duo-screen').classList.contains('off') || getComputedStyle(document.getElementById('duo-screen')).display==='none'"), 'non entra in Open di nascosto'
+    pg.p.click('#cl-scheda [data-pas-a="open"]'); pg.aspetta(300)
+    pg.p.click('#cl-scheda [data-pas-manda]'); pg.aspetta(500)
+    assert _stati(pg)['Nadia Conti'] == 'pronto', 'scelto Open: da iniziare'
+    assert not pg.js("document.querySelector('#cl-scheda [data-entra]').disabled")
+    pg.nessun_errore()
+
+
+def test_non_viene_piu_e_rientra(sandbox):
+    pg = sandbox(960)
+    _demo(pg)
+    pg.p.on('dialog', lambda d: d.accept())
+    cid = pg.js("_csList.filter(function(c){return clStato(c).k==='attivo'})[0].id")
+    pg.js("_clAperto=%s; clDisegna()" % json.dumps(cid)); pg.aspetta(400)
+    pg.p.click('#cl-scheda [data-esce]'); pg.aspetta(400)
+    assert _stati(pg)[cid] == 'uscito' and cid not in _righe(pg)
+    pg.p.select_option('#cl-f-rf', 'st:uscito'); pg.aspetta(300)
+    pg.js("_clAperto=%s; clDisegna()" % json.dumps(cid)); pg.aspetta(400)
+    assert pg.js("document.querySelector('#cl-scheda [data-entra]').disabled")
+    pg.p.click('#cl-scheda [data-rientra]'); pg.aspetta(400)
+    assert _stati(pg)[cid] == 'attivo'
     pg.nessun_errore()

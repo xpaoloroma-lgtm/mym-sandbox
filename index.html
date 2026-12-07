@@ -10521,6 +10521,24 @@ tr.ore-scala td{border-top:1px solid var(--border);}
 })();
 </script>
 
+<style id="stato-cliente-css">
+/* ═══ STATO DEL CLIENTE (7/12) ═══ */
+.cl-r.st-nuovo .cl-ultimo,.cl-r.st-attesa .cl-ultimo{background:rgba(212,168,74,0.10);}
+.cl-r.st-nuovo .cl-ultimo b,.cl-r.st-attesa .cl-ultimo b{font-size:15px !important;letter-spacing:2px;text-transform:uppercase;color:rgba(240,215,150,1);font-weight:500;}
+.cl-r.st-nuovo .cl-ultimo span,.cl-r.st-attesa .cl-ultimo span{color:rgba(232,200,120,.85);}
+.cl-r.st-pronto .cl-ultimo{background:rgba(110,160,90,0.10);}
+.cl-r.st-pronto .cl-ultimo span{color:#93ba7c;}
+.cl-r.st-uscito{opacity:.55;}
+.cl-r.st-nuovo .cl-proto,.cl-r.st-attesa .cl-proto{color:rgba(232,200,120,.8);letter-spacing:2px;}
+.cl-stato{font-size:13px;color:#e8dcc0;margin:0 0 8px;padding-left:10px;border-left:2px solid rgba(212,168,74,.7);}
+.cl-stato.st-pronto{border-color:#93ba7c;} .cl-stato.st-fermo{border-color:rgba(240,138,138,.8);} .cl-stato.st-uscito{border-color:rgba(180,195,210,.4);color:rgba(200,212,224,.7);}
+.cl-uscita{display:flex;justify-content:flex-end;margin-top:8px;}
+#cl-scheda .cl-giu > .cl-uscita{grid-column:1 / -1;}
+#cl-scheda .cl-giu > .cl-stato{grid-column:1 / -1;}
+.cl-usc{all:unset;cursor:pointer;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:rgba(190,204,218,.5);border-bottom:1px solid rgba(190,204,218,.2);}
+.cl-usc:hover{color:rgba(240,160,160,.95);border-color:rgba(240,160,160,.5);}
+.cl-usc[data-rientra]:hover{color:#93ba7c;border-color:#93ba7c;}
+</style>
 <style id="barra-destra-css">
 /* ═══ BARRA IN ALTO, ZONA DI DESTRA (6/12) ═══
    Sempre, in fondo: gli strumenti che servono da qualunque pagina (Esercizi, Admin).
@@ -11008,6 +11026,25 @@ function clChiScheda(c, proto){
   for(var i = j.length - 1; i >= 0; i--){ if(j[i] && j[i].kind === 'progression_start' && j[i].proto === proto && j[i].pt) return j[i].pt; }
   var b = st[proto]; return (b && b.pt) || '';
 }
+/* ═══ LO STATO DEL CLIENTE (7/12) ═══ uno solo, sempre leggibile nell'elenco e filtrabile:
+   nuovo   = nessun protocollo: va scelto (Entra non porta più in Open di nascosto)
+   attesa  = nuovo, il primo protocollo aspetta l'Admin
+   pronto  = protocollo scelto, nessuna seduta ancora fatta (in Open: focus ed esercizi magari già scelti)
+   attivo  = si allena
+   fermo   = nessuna seduta da più di 30 giorni (soglia già usata dalla Sandbox: è una scelta, non una misura)
+   uscito  = non viene più: lo segna il trainer (più avanti lo dirà il gestionale). Non si vede nell'elenco, salvo col filtro. */
+var CL_STATI = { nuovo:'da impostare', attesa:'in attesa', pronto:'da iniziare', attivo:'attivi', fermo:'fermi', uscito:'usciti' };
+var _clStato = '';
+function clStato(c){
+  var st = c.state || {};
+  if(st.uscito) return {k:'uscito', quando:st.uscito};
+  var proto = c.state ? csCurrentProto(c) : null;
+  if(!proto) return {k:(typeof pasInAttesa === 'function' && pasInAttesa(c)) ? 'attesa' : 'nuovo'};
+  var storia = c.state ? clSedute(c) : [];
+  if(!storia.length) return {k:'pronto'};
+  var n = clGiorniDa(clData(storia[storia.length - 1].date));
+  return {k: n > 30 ? 'fermo' : 'attivo', n:n};
+}
 function clRiga(c){
   if(c.state && typeof migrateStateShape === 'function') migrateStateShape(c.state);
   var storia = c.state ? clSedute(c).reverse() : [];
@@ -11019,16 +11056,20 @@ function clRiga(c){
   var chi = storia.length ? (storia[0].pt || '') : '';
   var chiScheda = clChiScheda(c, proto);
   var n = storia.length ? clGiorniDa(clData(storia[0].date)) : null;
-  var ult = n === null ? '<b>—</b><span>mai allenato</span>'
+  var sk = clStato(c).k;
+  var ult = sk === 'uscito' ? '<b>\u2014</b><span>uscito</span>'
+          : sk === 'nuovo' ? '<b>nuovo</b><span>da impostare</span>'
+          : sk === 'attesa' ? '<b>nuovo</b><span>in attesa</span>'
+          : n === null ? '<b>\u2014</b><span>da iniziare</span>'
           : n <= 0 ? '<b>oggi</b><span>&nbsp;</span>'
           : '<b>' + n + '</b><span>' + (n === 1 ? 'giorno fa' : 'giorni fa') + '</span>';
   /* "fermo" = nessuna seduta da più di 30 giorni: la stessa soglia che Sandbox
      usa già per dire se un cliente è attivo. È una scelta, non una misura. */
   var fermo = n !== null && n > 30, aperta = (_clAperto === c.id);
   var att = (typeof pasInAttesa === 'function') ? pasInAttesa(c) : null;
-  return '<div class="cl-r' + (fermo ? ' fermo' : '') + (aperta ? ' aperta' : '') + '" data-cl-id="' + clEsc(c.id) + '" data-psk="' + ((typeof pasChiave === 'function') ? pasChiave(c) : '') + '" data-clp="' + (proto || '') + '" data-clv="' + (att ? att.a : '') + '" style="--pc:' + pc + '">'
+  return '<div class="cl-r st-' + sk + (fermo ? ' fermo' : '') + (aperta ? ' aperta' : '') + '" data-cl-id="' + clEsc(c.id) + '" data-psk="' + ((typeof pasChiave === 'function') ? pasChiave(c) : '') + '" data-clp="' + (proto || '') + '" data-clv="' + (att ? att.a : '') + '" style="--pc:' + pc + '">'
        + '<button type="button" class="cl-capo" data-cl="' + clEsc(c.id) + '">'
-       +   '<div class="cl-chi"><div class="cl-nome">' + clEsc(c.id) + (c.state && c.state.nick ? '<span class="cl-nick">' + clEsc(c.state.nick) + '</span>' : '') + '</div><div class="cl-sotto"><span class="cl-proto">' + (proto ? CL_NOME[proto] : 'nuovo') + '</span>' + (att ? '<span class="cl-att" style="--vc:' + CL_COLORE[att.a] + '" title="Cambio di protocollo in attesa dell\u2019Admin">\u2192 ' + CL_NOME[att.a] + '</span>' : '') + chips + '</div></div>'
+       +   '<div class="cl-chi"><div class="cl-nome">' + clEsc(c.id) + (c.state && c.state.nick ? '<span class="cl-nick">' + clEsc(c.state.nick) + '</span>' : '') + '</div><div class="cl-sotto"><span class="cl-proto">' + (proto ? CL_NOME[proto] : 'nessun protocollo') + '</span>' + (att ? '<span class="cl-att" style="--vc:' + CL_COLORE[att.a] + '" title="Cambio di protocollo in attesa dell\u2019Admin">\u2192 ' + CL_NOME[att.a] + '</span>' : '') + chips + '</div></div>'
        +   '<div class="cl-chiera">' + (chi ? '<b>' + clEsc(chi) + '</b>' : '') + '</div>'
        +   '<div class="cl-chiera">' + (chiScheda ? '<b>' + clEsc(chiScheda) + '</b>' : '') + '</div>'
        +   '<div class="cl-ultimo">' + ult + '</div>'
@@ -11087,17 +11128,32 @@ function clSegni(c){
   return segni;
 }
 function clGiu(c, proto){
-  var h = (c.state && c.state.notaCliente ? '<div class="cl-nota">' + clEsc(c.state.notaCliente) + '</div>' : '') + clTimeline(c, null);
+  var sto = clStato(c), k = sto.k;
+  /* una riga che dice dove sta il cliente, quando non si vede dalla timeline */
+  var riga = k === 'nuovo' ? 'Nessun protocollo: scegli da dove parte.'
+           : k === 'attesa' ? 'Il primo protocollo aspetta l\u2019approvazione dell\u2019Admin.'
+           : k === 'pronto' ? CL_NOME[proto] + ' scelto: la prima seduta \u00e8 da fare.'
+           : k === 'fermo' ? 'Fermo da ' + sto.n + ' giorni.'
+           : k === 'uscito' ? 'Uscito il ' + pasQuando(Date.parse(sto.quando)) + '. Non compare nell\u2019elenco.' : '';
+  /* il cliente nuovo non ha una storia: niente timeline vuota, si apre subito la scelta del protocollo */
+  if(k === 'nuovo' && c.state && !(_pasApre && _pasApre.id === c.id)) _pasApre = {id:c.id, a:'', motivo:'', nota:''};
+  var h = (riga ? '<div class="cl-stato st-' + k + '">' + riga + '</div>' : '')
+        + (c.state && c.state.notaCliente ? '<div class="cl-nota">' + clEsc(c.state.notaCliente) + '</div>' : '')
+        + (k === 'nuovo' || k === 'attesa' || !(c.state && clTratti(c).length) ? '' : clTimeline(c, null));   /* niente storia, niente timeline vuota */
   /* in fondo: i due simboli, poi chi sei e "Entra" */
   var ptScelto = clPt();
   var pts = (typeof PT_LIST !== 'undefined' && Array.isArray(PT_LIST)) ? PT_LIST : [];
-  h += pasNellaFinestra(c, proto);
-  h += '<div class="cl-piede"><div class="cl-legenda"><span><b>★</b>progressione finita</span><span><b>✕</b>interrotta</span></div>'
+  h += k === 'uscito' ? '' : pasNellaFinestra(c, proto);
+  var bloccato = k === 'nuovo' || k === 'attesa' || k === 'uscito';
+  h += '<div class="cl-piede">' + (k === 'nuovo' || k === 'attesa' ? '<div class="cl-legenda"></div>' : '<div class="cl-legenda"><span><b>★</b>progressione finita</span><span><b>✕</b>interrotta</span></div>')
      + ((proto || (c.state && pasLista(c).length)) && !pasInAttesa(c) ? '<button type="button" class="cl-entra cl-cambia' + (_pasApre && _pasApre.id === c.id ? ' sel' : '') + '" data-cambia="' + clEsc(c.id) + '"' + (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"') + '>Cambia protocollo</button>' : '')
      + '<div class="cl-azioni"><div class="cl-pts">'
      + pts.map(function(p){ return '<button type="button" class="cl-pt' + (p === ptScelto ? ' sel' : '') + '" data-pt="' + clEsc(p) + '">' + clEsc(ptNick(p)) + '</button>'; }).join('')
      + '</div><button type="button" class="cl-entra" data-dettagli="' + clEsc(c.id) + '">Dettagli</button>'
-     + '<button type="button" class="cl-entra" data-entra="' + clEsc(c.id) + '"' + (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"') + '>Entra →</button></div></div>';
+     + '<button type="button" class="cl-entra" data-entra="' + clEsc(c.id) + '"' + (bloccato ? ' disabled title="' + (k === 'uscito' ? 'Prima fallo rientrare' : 'Prima il protocollo') + '"' : (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"')) + '>Entra →</button></div></div>'
+     + '<div class="cl-uscita">' + (k === 'uscito'
+         ? '<button type="button" class="cl-usc" data-rientra="' + clEsc(c.id) + '">Rientra</button>'
+         : (k === 'nuovo' ? '' : '<button type="button" class="cl-usc" data-esce="' + clEsc(c.id) + '">Non viene pi\u00f9</button>')) + '</div>';
   return '<div class="cl-giu">' + h + '</div>';
 }
 /* La timeline di un cliente. Con dalGiorno = null va da un anno fa a un mese
@@ -11161,8 +11217,9 @@ function clEntra(clientId){
   var c = (_csList || []).find(function(z){ return z.id === clientId; });
   if(!pt || !c) return;
   if(c.state && !csCurrentProto(c) && typeof pasInAttesa === 'function' && pasInAttesa(c)) return;   /* nuovo, in attesa dell'approvazione: non ha ancora un protocollo */
-  var proto = (c.state && csCurrentProto(c)) || 'open';
-  if(proto === 'lift') return;
+  var proto = (c.state && csCurrentProto(c)) || (c.state ? null : 'open');   /* 7/12: senza protocollo non si entra (prima finiva in Open senza dirlo) */
+  if(!proto || proto === 'lift') return;
+  if(c.state && c.state.uscito) return;
   if(typeof pasEntrata === 'function') pasEntrata(c);   /* richiesta di cambio in attesa: l'entrata si conta, l'Admin la vede */
   if(proto === 'move'){ _currentPT = pt; _clAperto = null; window._navCli = clientId; moveSedutaApri(clientId); return; }
   /* Self e Load per adesso sono prototipi: si aprono quelli (non salvano). Lift non ha ancora una pagina. */
@@ -11219,7 +11276,7 @@ function clFiltri(tutti){
   tutti.forEach(function(c){ presenti[clProtoDi(c)] = true; });
   /* I FILTRI DEI PROTOCOLLI CI SONO SEMPRE TUTTI, anche quando un protocollo non ha ancora nessun cliente: Lift, Load, Self, Open, Move, Grid.
      (Skip, Pace e "nuovi" compaiono solo se qualcuno c'è davvero.) Scelto un protocollo vuoto, l'elenco dice che non c'è nessuno. */
-  var ordine = ['lift','load','self','open','move','grid'].concat(['nuovo'].filter(function(p){ return presenti[p]; }));
+  var ordine = ['lift','load','self','open','move','grid'];   /* i clienti senza protocollo si trovano col filtro di stato "da impostare" */
   function t(attr, val, testo, sel){ return '<button type="button" class="cl-f' + (sel ? ' sel' : '') + '" ' + attr + '="' + val + '">' + testo + '</button>'; }
   /* ogni filtro è un gruppo che non si spezza: il suo nome resta attaccato ai suoi tasti quando la riga va a capo */
   var h = '<span class="cl-fg">' + t('data-proto', '', 'tutti', !_clProto)
@@ -11230,8 +11287,17 @@ function clFiltri(tutti){
   opz.push(['__custom', 'Custom']);
   /* il menu delle red flag sta nella riga del cerca: così la riga sotto è tutta dei protocolli */
   var posto = document.getElementById('cl-rf-posto');
-  if(posto) posto.innerHTML = '<select class="cl-f' + (_clRf ? ' sel' : '') + '" id="cl-f-rf">'
-     + opz.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === _clRf ? ' selected' : '') + '>' + clEsc(o[1]) + '</option>'; }).join('') + '</select>';
+  /* lo stato: a filtro spento dice cos'è ("stato"); gli usciti si vedono solo scegliendoli */
+  var conta = {}; tutti.forEach(function(c){ var k = clStato(c).k; if(k === 'attesa') k = 'nuovo'; conta[k] = (conta[k] || 0) + 1; });
+  var ops = [['', _clStato ? 'tutti' : 'stato']].concat(['nuovo','pronto','attivo','fermo','uscito'].map(function(k){ return [k, CL_STATI[k] + (conta[k] ? ' \u00b7 ' + conta[k] : '')]; }));
+  /* stato e red flag in una tendina sola ("filtri"): a metà monitor due tendine schiacciavano il campo cerca.
+     Si sceglie una cosa alla volta; "tutti" toglie il filtro. */
+  var acceso = _clStato ? 'st:' + _clStato : (_clRf ? 'rf:' + _clRf : '');
+  var nomeAcc = _clStato ? CL_STATI[_clStato] : (_clRf ? ((opz.filter(function(o){ return o[0] === _clRf; })[0] || [0, _clRf])[1]) : '');
+  if(posto) posto.innerHTML = '<select class="cl-f' + (acceso ? ' sel' : '') + '" id="cl-f-rf">'
+     + '<option value="">' + (acceso ? 'tutti' : 'filtri') + '</option>'
+     + '<optgroup label="Stato">' + ops.slice(1).map(function(o){ return '<option value="st:' + o[0] + '"' + ('st:' + o[0] === acceso ? ' selected' : '') + '>' + clEsc(o[1]) + '</option>'; }).join('') + '</optgroup>'
+     + '<optgroup label="Red flag">' + opz.slice(1).map(function(o){ return '<option value="rf:' + o[0] + '"' + ('rf:' + o[0] === acceso ? ' selected' : '') + '>' + clEsc(o[1]) + '</option>'; }).join('') + '</optgroup></select>';
   box.innerHTML = h;
 }
 function clDisegna(){
@@ -11244,6 +11310,8 @@ function clDisegna(){
   var visti = tutti.filter(function(c){
     if(q && c.id.toLowerCase().indexOf(q) === -1) return false;
     if(_clProto && clProtoDi(c) !== _clProto) return false;
+    var sk = clStato(c).k;
+    if(_clStato ? (_clStato === 'nuovo' ? (sk !== 'nuovo' && sk !== 'attesa') : sk !== _clStato) : sk === 'uscito') return false;   /* gli usciti solo col loro filtro */
     if(_clRf){
       var rf = clRfDi(c);
       if(_clRf === 'si') return rf.length > 0;
@@ -11255,10 +11323,15 @@ function clDisegna(){
   function perNome(a, b){ return a.id.localeCompare(b.id, 'it', {sensitivity:'base'}); }
   if(_clOrd === 'az') visti.sort(perNome);
   else {
-    /* dall'ultimo allenamento fatto; chi non si è mai allenato va in fondo */
-    var ult = {};
+    /* in cima chi aspetta di partire (da impostare, in attesa, da iniziare): è il lavoro da fare; poi dall'ultimo allenamento */
+    var ult = {}, cima = {nuovo:0, attesa:1, pronto:2};
     visti.forEach(function(c){ ult[c.id] = clUltimaDi(c); });
-    visti.sort(function(a, b){ return ult[a.id] === ult[b.id] ? perNome(a, b) : (ult[a.id] > ult[b.id] ? -1 : 1); });
+    visti.sort(function(a, b){
+      var ca = cima[clStato(a).k], cb = cima[clStato(b).k];
+      ca = ca === undefined ? 9 : ca; cb = cb === undefined ? 9 : cb;
+      if(ca !== cb) return ca - cb;
+      return ult[a.id] === ult[b.id] ? perNome(a, b) : (ult[a.id] > ult[b.id] ? -1 : 1);
+    });
   }
   var h = visti.map(clRiga).join('');
   if(typeof window.mpFissa === 'function'){
@@ -11268,7 +11341,7 @@ function clDisegna(){
     if(typeof pasSchemaPagina === 'function') pasSchemaPagina(_clSchemaFisso);
   }
   if(!visti.length){
-    var filtrato = !!(_clProto || _clRf);
+    var filtrato = !!(_clProto || _clRf || _clStato);
     h = (q && !filtrato) ? '<div class="cl-vuoto">Nessun cliente trovato.</div><button type="button" class="cl-nuovo" data-nuovo="' + clEsc(inp.value.trim()) + '">+ aggiungi <b>' + clEsc(inp.value.trim()) + '</b> come nuovo cliente</button>'
                          : '<div class="cl-vuoto">Nessun cliente' + (_clProto && !q && !_clRf ? ' in ' + (CL_NOME[_clProto] || _clProto) : (q || filtrato ? ' con questi filtri' : '')) + '.</div>';
   }
@@ -11290,7 +11363,7 @@ function clScheda(){
   box.className = 'si'; box.setAttribute('data-cl', c.id); box.style.setProperty('--pc', pc);
   /* la scheda sta sotto la griglia: quando apri un cliente si porta in vista (solo quanto basta) */
   if(nuovo) setTimeout(function(){ try{ box.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){} }, 60);
-  box.innerHTML = '<div class="cs-testa"><span class="cs-nome">' + clEsc(c.id) + '</span><span class="cl-proto">' + (proto ? CL_NOME[proto] : 'nuovo') + '</span>'
+  box.innerHTML = '<div class="cs-testa"><span class="cs-nome">' + clEsc(c.id) + '</span><span class="cl-proto">' + (proto ? CL_NOME[proto] : 'nessun protocollo') + '</span>'
                 + rf.map(function(f){ return '<span class="cl-rf">' + clEsc(f.name) + '</span>'; }).join('')
                 + '</div>'
                 + clGiu(c, proto);
@@ -11322,7 +11395,10 @@ window.addEventListener('load', function(){
       if((e = ev.target.closest('[data-proto]'))){ _clProto = e.getAttribute('data-proto'); _clAperto = null; clDisegna(); lista.scrollTop = 0; }
     });
     document.getElementById('cl-su').addEventListener('change', function(ev){
-      if(ev.target && ev.target.id === 'cl-f-rf'){ _clRf = ev.target.value; _clAperto = null; clDisegna(); lista.scrollTop = 0; }
+      if(ev.target && ev.target.id === 'cl-f-rf'){
+        var v = ev.target.value; _clRf = v.indexOf('rf:') === 0 ? v.slice(3) : ''; _clStato = v.indexOf('st:') === 0 ? v.slice(3) : '';
+        _clAperto = null; clDisegna(); lista.scrollTop = 0;
+      }
     });
   }
   /* l'ordine dell'elenco si sceglie dalle intestazioni: "cliente" = A–Z, "ultimo" = dall'ultimo allenamento */
@@ -11330,6 +11406,15 @@ window.addEventListener('load', function(){
   if(testa) testa.addEventListener('click', function(ev){ var e = ev.target.closest('[data-ord]'); if(e){ _clOrd = e.getAttribute('data-ord'); clDisegna(); lista.scrollTop = 0; } });
   function clClic(ev){
     var t = ev.target, e;
+    if((e = t.closest('[data-esce], [data-rientra]'))){
+      var id = e.getAttribute('data-esce') || e.getAttribute('data-rientra'), cc = (_csList || []).filter(function(z){ return z.id === id; })[0];
+      if(!cc || !cc.state) return;
+      if(e.hasAttribute('data-esce')){
+        if(!window.confirm(id + ' non viene pi\u00f9?\n\nSparisce dall\u2019elenco (lo ritrovi col filtro "usciti"). La sua storia resta. Si fa rientrare quando vuoi.')) return;
+        cc.state.uscito = new Date().toISOString(); _clAperto = null;
+      } else { delete cc.state.uscito; }
+      pasSalva(cc); clDisegna(); return;
+    }
     if(pasClic(t)) return;
     if((e = t.closest('[data-pt]'))){ _clPtScelto = { id:_clAperto, pt:e.getAttribute('data-pt') }; clDisegna(); return; }
     if((e = t.closest('[data-entra]'))){ clEntra(e.getAttribute('data-entra')); return; }
@@ -11433,7 +11518,7 @@ function pasDaFineOpen(){
   clDisegna();
   var bx = document.querySelector('#cl-scheda .pas-box'); if(bx && bx.scrollIntoView) bx.scrollIntoView({block:'nearest'});
 }
-function pasMotivo(id){ var m = PAS_MOTIVI.filter(function(x){ return x.id === id; })[0]; return m ? m.nome : (id === 'nota' ? 'Nota' : ''); }
+function pasMotivo(id){ var m = PAS_MOTIVI.filter(function(x){ return x.id === id; })[0]; return m ? m.nome : (id === 'nota' ? 'Nota' : id === 'primo' ? 'Primo protocollo' : ''); }
 /* il motivo come si legge: la voce della lista, oppure la riga scritta */
 function pasMotivoDi(p){ return p.motivo === 'nota' ? (p.nota || 'Nota') : pasMotivo(p.motivo); }
 function pasPronto(q){ return !!(q && q.a && q.motivo && (q.motivo !== 'nota' || (q.nota || '').trim())); }
@@ -11607,11 +11692,13 @@ function pasStoria(c, quante){
 function pasNellaFinestra(c, proto){
   if(!c.state) return '';
   /* un cliente nuovo che ha già scelto (o chiesto) il primo protocollo si tratta come gli altri, partendo da "nuovo" */
-  if(!proto){ if(!pasLista(c).length) return ''; proto = 'nuovo'; }
+  if(!proto) proto = 'nuovo';
   var h = '', att = pasInAttesa(c);
   h += pasStoria(c, 4);
   if(!att && _pasApre && _pasApre.id === c.id){
     var q = _pasApre, lib = q.a ? pasLibero(c, proto, q.a) : false;
+    /* il primo protocollo di un cliente nuovo non ha un motivo da scegliere */
+    var primo = proto === 'nuovo'; if(primo) q.motivo = 'primo';
     if(lib && proto === 'open' && pasOpenFinita(c) && !q.motivo) q.motivo = 'finita';   /* a progressione finita il motivo è già quello (si può cambiare) */
     var esito = q.motivo ? pasControllo(c, proto, q.motivo) : '';
     /* in ordine: dov'è adesso, dove va, perché, e in fondo la riga che dice cosa succede con il tasto */
@@ -11623,13 +11710,13 @@ function pasNellaFinestra(c, proto){
            var rg = pasRegola(c, proto, p), no = rg === 'no';
            return '<button type="button" class="pas-c ' + rg + (q.a === p ? ' sel' : '') + '"' + (no ? ' disabled title="Da ' + pasNome(proto) + ' non si passa a ' + CL_NOME[p] + '"' : ' data-pas-a="' + p + '"') + ' style="--lc:' + CL_COLORE[p] + '"><b>' + CL_NOME[p] + '</b><i>' + (no ? 'non è possibile' : rg) + '</i></button>';
          }).join('') + '</div>'
-       + '<div class="pas-k">Motivo</div>'
+       + (primo ? '' : '<div class="pas-k">Motivo</div>'
        + '<div class="pas-g pas-motivi">' + PAS_MOTIVI.map(function(m){ return '<button type="button" class="pas-c' + (q.motivo === m.id ? ' sel' : '') + '" data-pas-m="' + m.id + '">' + clEsc(m.nome) + '</button>'; }).join('')
-         + '<button type="button" class="pas-c' + (q.motivo === 'nota' ? ' sel' : '') + '" data-pas-m="nota">Nota</button></div>'
+         + '<button type="button" class="pas-c' + (q.motivo === 'nota' ? ' sel' : '') + '" data-pas-m="nota">Nota</button></div>')
        + (esito ? '<div class="pas-esito">' + clEsc(esito) + '</div>' : '')
        + (q.motivo === 'nota' ? '<input id="pas-nota" spellcheck="false" autocomplete="off" value="' + clEsc(q.nota || '').replace(/"/g, '&quot;') + '">' : '')
        + '<div class="pas-giu"><span class="pas-esito">' + (q.a ? (lib ? 'libero \u00b7 avviso all\u2019Admin' : (proto === 'nuovo' ? 'resta senza protocollo' : 'resta in ' + CL_NOME[proto]) + ' fino all\u2019approvazione') : '') + '</span>'
-       + '<button type="button" class="cl-entra" data-pas-manda="' + clEsc(c.id) + '"' + (pasPronto(q) ? '' : ' disabled') + '>' + (lib ? 'Cambia' : 'Chiedi il cambio') + '</button></div>'
+       + '<button type="button" class="cl-entra" data-pas-manda="' + clEsc(c.id) + '"' + (pasPronto(q) ? '' : ' disabled') + '>' + (primo ? (q.a && !lib ? 'Chiedi' : 'Parte da qui') : (lib ? 'Cambia' : 'Chiedi il cambio')) + '</button></div>'
        + '</div>';
   }
   return h;
@@ -11963,6 +12050,11 @@ function demoGenera(){
     });
   });
   if(typeof pasDemoRimetti === 'function') pasDemoRimetti(out);
+  /* STATI DEL CLIENTE (7/12): un cliente appena inserito, senza protocollo, e uno che non viene più (segnato come uscito).
+     Solo i dati sono inventati: la logica che li mostra è quella vera. */
+  out.push({id:'Nadia Conti', ts:Date.now(), state:{log:[], journal:[], passaggi:[]}});
+  var sp = out.filter(function(c){ return c.state && clSedute(c).length && clGiorniDa(clData(clSedute(c).slice(-1)[0].date)) > 30; })[0];
+  if(sp) sp.state.uscito = new Date(Date.now() - 12 * 864e5).toISOString();
   window._demoStat = STAT;
   return out;
 }

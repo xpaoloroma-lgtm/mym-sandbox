@@ -1,21 +1,20 @@
-/* ══ LO STORICO ══ uno solo per tutta la Sandbox (7/12/2026).
-   Lo stesso file disegna lo storico a scomparsa di ogni protocollo (Open, Self, Load, Move) e la pagina Dettagli del cliente.
-   Una fonte sola: la scheda del cliente (c.state). Nessun protocollo ha uno storico suo.
+/* ══ LO STORICO ══ uno solo per tutta la Sandbox (7/12/2026, riorganizzato l'8/12/2026).
+   Una fonte sola: la scheda del cliente (c.state). Una lingua sola, la stessa del quadro e dei Dettagli:
 
-   Cosa ci va (le "voci"), dalla più recente:
-   - Seduta             : log di Open, log delle schede di Grid, journal (kind 'session') per gli altri protocolli
-   - Avanzamento        : Open, livello salito (e carico)
-   - Variazione         : Open, esercizio cambiato
-   - Progressione       : iniziata, finita, interrotta (journal)
-   - Passaggio          : da un protocollo all'altro, con motivo e stato (state.passaggi)
-   - Red flag           : accesa, con la data (redFlags.flags[id].dal)
-   - Non viene più      : state.uscito
+   IL PERIODO   una riga per ogni tratto passato in un protocollo (lo stesso tratto della timeline, stesso colore):
+                protocollo · dal → al · durata · sedute · con chi. Un clic lo apre e mostra i suoi fatti.
+                Il periodo di adesso è aperto, gli altri chiusi.
+   IL FATTO     una riga: data · cosa · dettaglio · trainer (Storico.riga, la stessa del quadro).
+   LE SEDUTE    non si elencano una per una: sono la linea della timeline e il numero del periodo.
 
-   Come si legge, uguale ovunque:
-   - in alto quattro numeri: Sedute · Ultima · Dal · Scheda di
-   - le voci per mese; i due mesi più recenti aperti, i più vecchi chiusi su una riga (mese · sedute · cambi), un clic li apre
-   - nello storico di un protocollo: le voci di quel protocollo, più passaggi e red flag (valgono per tutti)
-   - in Dettagli: tutte, con la scelta del protocollo in alto */
+   Cosa va dove:
+   - Quadro        la timeline dell'ultimo anno e gli ultimi fatti del percorso.
+   - Dettagli      tutta la timeline e tutti i periodi, di tutti i protocolli, con i fatti del PERCORSO:
+                   passaggi, progressioni (iniziata, ★ finita, ✕ chiusa col perché), red flag, decisioni dell'Admin, uscita.
+   - Storico di un protocollo (la colonna a scomparsa a destra, uguale in Open, Self, Load, Move, Grid):
+                   in cima il nome del cliente, che apre i Dettagli; sotto i periodi passati in QUEL protocollo,
+                   con i fatti del percorso e in più quelli del LAVORO di quel protocollo (Open: avanzamenti e variazioni).
+   Con tanti fatti un periodo ne mostra i più recenti (FATTI_MAX) e gli altri a richiesta. */
 (function(){
   if(window.Storico) return;
   var NOME   = {open:'Open', load:'Load', self:'Self', lift:'Lift', move:'Move', grid:'Grid'};
@@ -24,6 +23,10 @@
   var RF_NOME = {'beta-bloccanti':'Beta-bloccanti', statine:'Statine', diabete:'Diabete', ipertensione:'Ipertensione', osteoporosi:'Osteoporosi', asma:'Asma da sforzo', 'post-malattia':'Post-malattia'};
   var PAS_STATO = {libero:'', approvato:'approvato', attesa:'in attesa', rifiutato:'rifiutato'};
   var APERTI = 2;   /* mesi aperti in cima: una scelta, non una misura */
+  var FATTI_MAX = 10;   /* fatti mostrati per periodo prima di "altri N": una scelta, non una misura */
+  var PERCORSO = {passaggio:1, progressione:1, redflag:1, uscito:1};   /* i fatti del percorso: vanno ovunque */
+  var LAVORO = {avanzamento:1, variazione:1};                          /* i fatti del lavoro: solo nello storico del loro protocollo */
+  var MESI3 = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 
   function esc(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function giornoDi(v){
@@ -89,7 +92,7 @@
     pas.forEach(function(p){
       if(!p || !p.ts) return;
       var mot = p.motivo === 'primo' ? 'primo protocollo' : (p.nota || p.motivoNome || '');
-      if(!mot && typeof window.pasMotivoDi === 'function'){ try{ mot = window.pasMotivoDi(p); }catch(e){} }
+      if(!mot){ var md = F('pasMotivoDi'); if(md) try{ mot = md(p); }catch(e){} }   /* anche dentro le pagine dei protocolli: il motivo lo sa la Sandbox */
       /* 8/12: la decisione dell'Admin su un cliente fuori regola: un passaggio dal protocollo a se stesso */
       if(p.conferma){ metti({id:p.id, giorno:giornoDi(p.deciso || p.ts), ts:p.deciso || p.ts, proto:p.a, tipo:'passaggio', titolo:(p.stato === 'approvato' ? 'Resta in ' : 'Va cambiato ') + nomeP(p.a),
              dett:'red flag: ' + (p.nota || ''), dett2:p.stato === 'approvato' ? 'deciso dall\u2019Admin' : 'l\u2019Admin: va cambiato protocollo', pt:p.pt, tutti:true}); return; }
@@ -197,14 +200,23 @@
   function monta(el, c, opt){
     if(!el) return;
     opt = opt || {};
-    el._sto = {c:c, opt:opt, aperti:(el._sto && el._sto.aperti) || {}};
-    function disegna(){ var o = {}; for(var k in el._sto.opt) o[k] = el._sto.opt[k]; o.aperti = el._sto.aperti; el.innerHTML = html(el._sto.c, o); }
+    /* il cliente: quello della Sandbox con lo stesso nome, se c'è (la timeline e le sedute stanno lì); lo stato più fresco è quello passato */
+    var vecchio = el._sto && el._sto.c && c && el._sto.c.id === c.id;
+    el._sto = {c:c, opt:opt, aperti:(vecchio && el._sto.aperti) || {}, tutti:(vecchio && el._sto.tutti) || {}};
+    function disegna(){
+      if(el._sto.opt.proto){ el.innerHTML = protocollo(el._sto.c, el._sto.opt.proto, el._sto); return; }
+      var o = {}; for(var k in el._sto.opt) o[k] = el._sto.opt[k]; o.aperti = el._sto.aperti; el.innerHTML = html(el._sto.c, o);
+    }
     if(!el._stoClic){
       el._stoClic = true;
       el.addEventListener('click', function(e){
-        var b = e.target.closest && e.target.closest('.sto-mt'); if(!b) return;
-        var m = b.parentNode.getAttribute('data-sto-mese'), ora = b.parentNode.classList.contains('aperto');
-        el._sto.aperti[m] = !ora; disegna();
+        if(!e.target.closest) return;
+        if(e.target.closest('[data-sto-dettagli]')){ if(el._sto.c) apriDettagli(el._sto.c.id); return; }
+        var p = e.target.closest('[data-cd-per]'); if(p){ var k = p.getAttribute('data-cd-per'); var ora = p.parentNode.classList.contains('aperto'); el._sto.aperti[k] = !ora; disegna(); return; }
+        var tt = e.target.closest('[data-cd-tutti]'); if(tt){ var kk = tt.getAttribute('data-cd-tutti'); el._sto.tutti[kk] = !el._sto.tutti[kk]; disegna(); return; }
+        var b = e.target.closest('.sto-mt'); if(!b) return;
+        var m = b.parentNode.getAttribute('data-sto-mese'), ora2 = b.parentNode.classList.contains('aperto');
+        el._sto.aperti[m] = !ora2; disegna();
       });
     }
     disegna();
@@ -259,6 +271,39 @@
   + '.sto-corta .sto-x{min-width:0;}'
   + '.sto-pt{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(212,168,74,.8);padding-top:2px;padding-left:8px;}'
   + '.sto-pannello{display:flex;flex-direction:column;min-height:0;height:100%;overflow-y:auto;}'
+  /* 8/12 il periodo e il fatto: uguali in Dettagli e negli storici dei protocolli. Nella colonna stretta la riga va su due linee */
+  + '.sto-box{container-type:inline-size;}'
+  + '.cd3-p{border-top:1px solid rgba(180,195,210,0.1);}'
+  + '.cd3-p:last-child{border-bottom:1px solid rgba(180,195,210,0.1);}'
+  + '.cd3-ph{width:100%;box-sizing:border-box;display:grid;grid-template-columns:14px 70px 230px 100px 100px minmax(0,1fr) 70px;align-items:center;gap:12px;padding:11px 6px;background:none;border:0;cursor:pointer;text-align:left;font-family:inherit;color:rgba(220,228,236,.9);font-size:13px;}'
+  + '.cd3-ph:hover{background:rgba(255,255,255,0.03);}'
+  + '.cd3-ph i{width:10px;height:3px;background:var(--pc);border-radius:2px;}'
+  + '.cd3-ph b{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--pc);font-weight:600;}'
+  + '.cd3-ph .cd3-c{color:rgba(200,214,228,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+  + '.cd3-ph .cd3-d,.cd3-ph .cd3-f{color:rgba(200,214,228,.55);font-size:12px;}'
+  + '.cd3-ph .cd3-f{text-align:right;}'
+  + '.cd3-p.ora .cd3-ph{color:#f0ebdc;}'
+  + '.cd3-fatti{padding:0 6px 12px 32px;}'
+  + '.sto-altri{all:unset;cursor:pointer;display:block;margin:6px 0 0 32px;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(212,168,74,.85);}'
+  + '.sto-altri:hover{color:#E4B85A;}'
+  + '.sto-cli{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:baseline;gap:10px;width:100%;padding:12px 14px 4px;}'
+  + '.sto-cli b{font-size:15px;font-weight:400;color:#f0ebdc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+  + '.sto-cli span{margin-left:auto;flex:none;font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(212,168,74,.85);}'
+  + '.sto-cli:hover span,.sto-cli:hover b{color:#E4B85A;}'
+  + '.sto-di{padding:0 14px 10px;font-size:11px;color:rgba(180,195,210,.6);}'
+  + '@container (max-width:560px){'
+  +   '.cd3-ph{display:flex;flex-wrap:wrap;gap:3px 10px;padding:10px 8px;}'
+  +   '.cd3-ph i{align-self:center;}'
+  +   '.cd3-ph .cd3-q{flex:1 1 60%;font-size:12px;}'
+  +   '.cd3-ph .cd3-d{order:5;margin-left:20px;}'
+  +   '.cd3-ph .cd3-s{order:6;font-size:12px;color:rgba(200,214,228,.75);}'
+  +   '.cd3-ph .cd3-c{order:7;flex:1 1 auto;font-size:12px;}'
+  +   '.cd3-ph .cd3-f{display:none;}'
+  +   '.cd3-fatti{padding:0 4px 10px 10px;}'
+  +   '.sto-altri{margin-left:10px;}'
+  +   '.sto-corta{grid-template-columns:18px 40px minmax(0,1fr) auto;row-gap:1px;}'
+  +   '.sto-corta .sto-x{grid-column:3 / 5;grid-row:2;white-space:normal;font-size:11px;}'
+  + '}'
   /* la testata "Storico" uguale in tutti i protocolli */
   + '#tl-panel .tl-panel-header{height:auto!important;padding:16px 16px 12px!important;font-size:8px!important;font-weight:300!important;letter-spacing:4px!important;color:rgba(180,195,210,.6)!important;text-transform:uppercase;display:block!important;}'
   + '#tl-panel #tl-content{overflow-y:auto;}';
@@ -313,5 +358,81 @@
     try{ var P = window.parent, c = clienteDaSandbox(); if(c && P && typeof P.sedutaSegna === 'function') return P.sedutaSegna(c.id, proto, pt || P._currentPT); }catch(e){}
     return false;
   }
-  window.Storico = {seduta:seduta, voci:voci, html:html, monta:monta, riga:riga, segni:segni, testoSegno:testoSegno, pannello:pannello, stile:stile, cliente:clienteDaSandbox, NOME:NOME, COLORE:COLORE};
+  /* le funzioni della Sandbox (timeline, sedute, Dettagli): nella pagina stessa se c'è, sennò in quella di fuori */
+  function F(n){
+    if(typeof window[n] === 'function') return window[n];
+    try{ var P = window.parent; if(P && P !== window && typeof P[n] === 'function') return P[n]; }catch(e){}
+    return null;
+  }
+  /* i Dettagli si aprono sempre nella pagina più esterna, sopra tutto */
+  function apriDettagli(id){
+    var T = window;
+    try{ while(T.parent && T.parent !== T && typeof T.parent.cdOpen === 'function') T = T.parent; }catch(e){}
+    if(typeof window.stoImponi === 'function') try{ window.stoImponi(false); }catch(e){}
+    if(typeof T.cdOpen === 'function'){ T.cdOpen(id); try{ T.focus(); }catch(e){} }
+  }
+  /* dentro una cornice (un protocollo) Esc chiude anche le finestre della pagina di fuori (Dettagli aperti dallo storico) */
+  function topSandbox(){ var T = window; try{ while(T.parent && T.parent !== T && typeof T.parent.navChiudiUltima === 'function') T = T.parent; }catch(e){} return T; }
+  if(window.parent !== window) window.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape') return;
+    var T = topSandbox(); if(T === window) return;
+    try{ if(T.navPila && T.navPila().length && T.navChiudiUltima()){ e.stopImmediatePropagation(); e.preventDefault(); } }catch(x){}
+  }, true);
+  function giorno(t){ if(!t) return ''; var d = new Date(t); return d.getDate() + ' ' + MESI3[d.getMonth()] + ' ' + d.getFullYear(); }
+  function durata(da, a){
+    var g = Math.max(1, Math.round((a - da) / 864e5));
+    return g < 14 ? g + (g === 1 ? ' giorno' : ' giorni') : g < 61 ? Math.round(g / 7) + ' settimane' : g < 730 ? Math.round(g / 30.4) + ' mesi' : (Math.round(g / 36.5) / 10) + ' anni';
+  }
+  /* i periodi del cliente, dal più recente. lavoro = il protocollo di cui aggiungere i fatti del lavoro */
+  function periodi(c, lavoro){
+    var clTratti = F('clTratti'), clSedute = F('clSedute'), clOggi = F('clOggi'), clData = F('clData');
+    if(!c || !c.state || !clTratti || !clSedute) return [];
+    var tratti = clTratti(c), sed = clSedute(c), oggi = clOggi ? clOggi() : new Date();
+    var cd = clData || function(x){ return new Date(x); };
+    var fatti = voci(c).filter(function(v){ return PERCORSO[v.tipo] || (lavoro && LAVORO[v.tipo] && v.proto === lavoro); });
+    var per = tratti.map(function(t, i){
+      var ult = i === tratti.length - 1, fine = ult ? new Date(oggi.getTime() + 864e5) : t.a;
+      var dentro = sed.filter(function(s){ var d = cd(s.date); return s.proto === t.proto && d >= t.da && d < fine; });
+      var chi = {}; dentro.forEach(function(s){ if(s.pt) chi[s.pt] = (chi[s.pt] || 0) + 1; });
+      return {i:i, proto:t.proto, da:t.da, a:ult ? oggi : t.a, ultimo:ult, sedute:dentro.length,
+              chi:Object.keys(chi).sort(function(x, y){ return chi[y] - chi[x]; }).map(function(p){ return [p, chi[p]]; }), fatti:[]};
+    });
+    fatti.forEach(function(v){ var d = cd(v.giorno), dove = per[0]; per.forEach(function(p){ if(d >= p.da) dove = p; }); if(dove) dove.fatti.push(v); });
+    return per.reverse();
+  }
+  /* un periodo: la riga di testa e, se aperto, i suoi fatti. Uguale in Dettagli e negli storici dei protocolli */
+  function periodo(p, aperto, tutti, uscito){
+    var chi = p.chi.map(function(x){ return x[0] + ' ' + x[1]; }).join(', '), f = p.fatti;
+    var vis = tutti ? f : f.slice(0, FATTI_MAX);
+    return '<div class="cd3-p' + (aperto ? ' aperto' : '') + (p.ultimo ? ' ora' : '') + '" style="--pc:' + (COLORE[p.proto] || '#8f9aa5') + '">'
+      + '<button type="button" class="cd3-ph" data-cd-per="' + p.i + '"><i></i><b>' + esc(nomeP(p.proto)) + '</b>'
+      + '<span class="cd3-q">' + giorno(p.da) + ' \u2192 ' + (p.ultimo ? (uscito ? 'uscito' : 'oggi') : giorno(p.a)) + '</span>'
+      + '<span class="cd3-d">' + durata(p.da, p.a) + '</span>'
+      + '<span class="cd3-s">' + (p.sedute ? p.sedute + (p.sedute === 1 ? ' seduta' : ' sedute') : 'nessuna seduta') + '</span>'
+      + '<span class="cd3-c">' + esc(chi) + '</span>'
+      + '<span class="cd3-f">' + (f.length ? f.length + (f.length === 1 ? ' fatto' : ' fatti') : '') + '</span></button>'
+      + (aperto ? '<div class="cd3-fatti">' + (f.length ? vis.map(function(v){ return riga(v, false, null, true); }).join('')
+          + (f.length > FATTI_MAX ? '<button type="button" class="sto-altri" data-cd-tutti="' + p.i + '">' + (tutti ? 'solo i pi\u00f9 recenti' : 'altri ' + (f.length - FATTI_MAX)) + '</button>' : '')
+          : '<div class="sto-vuoto">Nessun fatto in questo periodo</div>') + '</div>' : '')
+      + '</div>';
+  }
+  /* lo storico di un protocollo: il cliente (apre i Dettagli) e i periodi in quel protocollo */
+  function protocollo(c, proto, stato){
+    stato = stato || {};
+    var uscito = !!(c && c.state && c.state.uscito);
+    var h = '<div class="sto-box">';
+    if(c && c.id){
+      var di = ''; try{ var cs = F('clChiScheda'); if(cs) di = cs(c, proto) || ''; }catch(e){}
+      h += '<button type="button" class="sto-cli" data-sto-dettagli title="Dettagli del cliente"><b>' + esc(c.id) + '</b><span>Dettagli \u203a</span></button>'
+        + (di ? '<div class="sto-di">scheda di ' + esc(di) + '</div>' : '');
+    }
+    var per = periodi(c, proto).filter(function(p){ return p.proto === proto; });
+    if(!per.length) return h + '<div class="sto-vuoto">' + esc(c ? 'Ancora niente in ' + nomeP(proto) : 'Nessun cliente') + '</div></div>';
+    h += per.map(function(p, n){
+      var ap = (p.i in (stato.aperti || {})) ? stato.aperti[p.i] : n === 0;
+      return periodo(p, ap, (stato.tutti || {})[p.i], uscito);
+    }).join('');
+    return h + '</div>';
+  }
+  window.Storico = {periodi:periodi, periodo:periodo, protocollo:protocollo, giorno:giorno, durata:durata, apriDettagli:apriDettagli, FATTI_MAX:FATTI_MAX, PERCORSO:PERCORSO, LAVORO:LAVORO, seduta:seduta, voci:voci, html:html, monta:monta, riga:riga, segni:segni, testoSegno:testoSegno, pannello:pannello, stile:stile, cliente:clienteDaSandbox, NOME:NOME, COLORE:COLORE};
 })();

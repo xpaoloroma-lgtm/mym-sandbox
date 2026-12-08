@@ -61,9 +61,8 @@ def test_barra_cliente_scelto_in_protocolli(sandbox):
     pg = sandbox(960)
     cid = _demo(pg)
     pg.js("_clAperto=%s; clDisegna()" % json.dumps(cid)); pg.aspetta(400)
-    assert _vis(pg)[0] == 'nv-cli'
-    t = pg.js("document.querySelector('.nv-cli-b').textContent")
-    assert cid in t, 'in Protocolli la zona dice di quale cliente si tratta'
+    # 8/12: in Protocolli cliente e red flag li dice il quadro; la barra non li ripete
+    assert pg.js("document.querySelectorAll('#nv-cli .nv-cli-b').length") == 0
 
 
 @pytest.mark.parametrize('larghezza', (1920, 960))
@@ -83,18 +82,19 @@ def test_barra_dentro_open_cliente_con_red_flag(sandbox, larghezza):
 
 
 def test_dettagli_del_cliente_dalla_barra(sandbox):
-    """Clic sulla zona del cliente: si aprono i suoi Dettagli sopra il protocollo; un altro clic richiude; da lì l'elenco delle red flag."""
+    """8/12: i Dettagli si aprono dal nome del cliente nello storico del protocollo, sopra il protocollo; Esc richiude; da lì l'elenco delle red flag."""
+    from test_storici import _storico
     pg = sandbox(960)
     cid = _demo(pg)
     pg.js("_clAperto=%s; _clPtScelto={id:%s,pt:'PR'}; clEntra(%s)" % (json.dumps(cid), json.dumps(cid), json.dumps(cid))); pg.aspetta(3000)
-    pg.p.click('.nv-cli-b'); pg.aspetta(600)
+    fr, dove = _storico(pg, 'open'); fr.click(dove + ' .sto-cli'); pg.aspetta(600)
     assert pg.js("!document.getElementById('cd-screen').classList.contains('off')")
     assert pg.js("document.elementFromPoint(480,400).closest('#cd-screen')!==null"), 'i Dettagli devono stare sopra Open'
     assert pg.js("document.querySelector('#breadcrumb .bc-active').textContent") == 'Dettagli'
     pg.p.click('.cd-rf-elenco'); pg.aspetta(500)
     assert pg.js("document.elementFromPoint(480,400).closest('#rfp-screen')!==null"), 'l\'elenco delle red flag si apre sopra i Dettagli'
     pg.js("rfpClose()"); pg.aspetta(200)
-    pg.p.click('.nv-cli-b'); pg.aspetta(400)
+    pg.p.keyboard.press('Escape'); pg.aspetta(400)
     assert pg.js("document.getElementById('cd-screen').classList.contains('off')")
     pg.nessun_errore()
 
@@ -105,8 +105,8 @@ def test_barra_dentro_self_load_move(sandbox, proto, quale):
     _demo(pg)
     cid = pg.js("_csList.filter(function(c){return c.state&&csCurrentProto(c)===%s&&clStato(c).k!=='uscito'})[0].id" % json.dumps(proto))
     pg.js("_clPtScelto={id:%s,pt:'PR'}; _clAperto=%s; clEntra(%s)" % (json.dumps(cid), json.dumps(cid), json.dumps(cid))); pg.aspetta(2500)
-    assert _vis(pg) == ['nv-cli', 'nv-ese', 'nv-adm', 'demo-btn']
-    pg.p.click('.nv-cli-b'); pg.aspetta(600)
+    from test_storici import _storico
+    fr, dove = _storico(pg, proto); fr.click(dove + ' .sto-cli'); pg.aspetta(600)
     assert pg.js("document.elementFromPoint(480,400).closest('#cd-screen')!==null"), 'i Dettagli devono stare sopra ' + quale
     pg.nessun_errore()
 

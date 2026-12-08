@@ -56,11 +56,10 @@ def test_barra_in_protocolli_con_le_finestre(sandbox):
     _demo(pg)
     _va(pg, P, adm=False)
     pg.p.click('.cl-r[data-cl-id="Laura Moretti"] .cl-capo')
-    _va(pg, P, cli='Laura Moretti')
+    _va(pg, P)
     # Dettagli, poi Red Flags sopra: due finestre, nell'ordine
     pg.p.click('#cl-scheda [data-dettagli]')
     _va(pg, P + ['Dettagli'])
-    assert pg.js("document.querySelector('.nv-cli-b').classList.contains('acceso')")
     pg.p.click('.cd-rf-elenco'); pg.aspetta(300)
     _va(pg, P + ['Dettagli', 'Red Flags'])
     # un clic su "Dettagli" nel percorso chiude Red Flags e resta sui Dettagli
@@ -68,7 +67,7 @@ def test_barra_in_protocolli_con_le_finestre(sandbox):
     _va(pg, P + ['Dettagli'])
     # Esc chiude l'ultima, una alla volta; il quadro resta aperto sotto
     pg.p.keyboard.press('Escape')
-    _va(pg, P, cli='Laura Moretti')
+    _va(pg, P)
     assert pg.js("_clAperto") == 'Laura Moretti'
     # grafico e regole: la stessa finestra, il nome cambia con la scheda
     pg.p.click('#pg-apri')
@@ -114,14 +113,15 @@ def test_barra_dentro_open_con_i_dettagli(sandbox):
     pg.p.click('#cl-scheda [data-pt="PR"]')
     pg.p.click('#cl-scheda [data-entra]'); pg.aspetta(2500)
     _va(pg, P + ['Open', 'Sofia Neri'])
-    pg.p.click('.nv-cli-b')
+    from test_storici import _storico
+    fr, dove = _storico(pg, 'open'); fr.click(dove + ' .sto-cli')
     _va(pg, P + ['Open', 'Sofia Neri', 'Dettagli'])
     # clic sul cliente (l'ultimo pezzo della pagina): si chiudono le finestre e si resta in Open
     pg.p.click('#breadcrumb #nv-l3')
     _va(pg, P + ['Open', 'Sofia Neri'])
     assert pg.js("!document.getElementById('duo-screen').classList.contains('off')")
     # Indietro del browser: prima chiude la finestra, poi esce da Open
-    pg.p.click('.nv-cli-b')
+    fr, dove = _storico(pg, 'open'); fr.click(dove + ' .sto-cli')
     _va(pg, P + ['Open', 'Sofia Neri', 'Dettagli'])
     pg.js("history.back()"); pg.aspetta(500)
     _va(pg, P + ['Open', 'Sofia Neri'])

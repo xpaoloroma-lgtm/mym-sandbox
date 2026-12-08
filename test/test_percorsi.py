@@ -63,7 +63,8 @@ def test_load_conferma_sessione_segna_la_seduta(sandbox):
     sedute = pg.js("clSedute(%s).filter(function(s){return s.proto==='load'}).map(function(s){return s.date})" % _cli(pg, cid))
     assert _oggi(pg) in sedute
     # e lo storico del protocollo la mostra
-    assert fr.evaluate("+document.querySelector('#tl-content .sto-num b').textContent") == len(sedute)
+    per = pg.js("Storico.periodi(%s)[0]" % _cli(pg, cid))
+    assert fr.evaluate("parseInt(document.querySelector('#tl-content .cd3-p.ora .cd3-s').textContent)") == per['sedute']
 
 
 def test_red_flag_in_load_chiede_la_password_della_sandbox(sandbox):

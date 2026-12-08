@@ -10567,7 +10567,7 @@ tr.ore-scala td{border-top:1px solid var(--border);}
 #nv-ese{order:20;} #nv-adm{order:21;} #demo-btn{order:30;}
 .nv-cli-pt{font-size:11px;letter-spacing:.5px;color:rgba(190,204,218,.6);white-space:nowrap;}
 .nv-cli-pt b{font-weight:600;letter-spacing:1px;color:rgba(232,220,192,.95);}
-.nv-cli-b{display:inline-flex !important;align-items:center;gap:7px;max-width:260px;white-space:nowrap;}
+.nv-cli-b{display:inline-flex !important;align-items:center;gap:7px;max-width:300px;white-space:nowrap;height:30px;box-sizing:border-box;padding:0 10px;border:1px solid rgba(220,100,100,.45);border-radius:3px;font-family:var(--font);font-size:9.5px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;cursor:default;}
 .nv-cli-b > span:last-child{overflow:hidden;text-overflow:ellipsis;}
 .nv-cli-b.rf{border-color:rgba(220,100,100,.5) !important;color:rgba(240,160,160,1) !important;letter-spacing:1.6px !important;}
 .nv-cli-rf{display:inline-flex;gap:3px;}
@@ -12709,14 +12709,14 @@ function sedutaSegna(clientId, proto, pt){
    Sotto la timeline il PERCORSO: una riga per ogni periodo passato in un protocollo, dal più recente, con lo stesso colore della linea.
    Ogni periodo dice quando, quanto, quante sedute e con chi; dentro ci sono i suoi fatti (come entrato, progressioni ★ ✕, red flag).
    Le sedute una per una non si elencano: sono la linea della timeline e il numero del periodo. Il dettaglio seduta per seduta sta nello storico di ogni protocollo. */
-var _cdCliente = null, _cdModifica = false, _cdAperti = null;
+var _cdCliente = null, _cdModifica = false, _cdAperti = null, _cdTutti = {};
 function cdCli(){ return (_csList || []).find(function(z){ return z.id === _cdCliente; }); }
 function cdOpen(clientId){
   var corpo = document.getElementById('cd-corpo'); if(!corpo || !window.Storico) return;
-  _cdCliente = clientId; _cdAperti = {}; _cdModifica = false;
+  _cdCliente = clientId; _cdAperti = {}; _cdTutti = {}; _cdModifica = false;
   corpo.innerHTML = '<div class="cd3"><div class="cd3-testa" id="cd-testa"></div>'
     + '<div class="cd3-su"><div class="cd3-nota"><div class="cd-tit">Note</div><textarea id="cd-nota" class="cd-nota" spellcheck="false" placeholder="Niente di scritto"></textarea></div><div class="cd3-rf" id="cd-rf"></div></div>'
-    + '<div id="cd-tl"></div><div class="cd-tit cd3-pt">Percorso</div><div id="cd-per"></div></div>';
+    + '<div id="cd-tl"></div><div class="cd-tit cd3-pt">Percorso</div><div id="cd-per" class="sto-box"></div></div>';
   var c0 = cdCli(); document.getElementById('cd-nota').value = (c0 && c0.state && c0.state.notaCliente) || '';
   /* la nota del cliente si salva mentre si scrive (un attimo dopo l'ultimo tasto) */
   corpo.oninput = function(e){ if(!e.target || e.target.id !== 'cd-nota') return; var c = cdCli(); if(!c) return; if(!c.state) c.state = {};
@@ -12725,6 +12725,7 @@ function cdOpen(clientId){
     var t = e.target; if(!t.closest) return;
     if(t.closest('[data-cd-chiudi]')){ cdClose(); return; }
     if(t.closest('[data-cd-mod]')){ _cdModifica = !_cdModifica; cdDisegna(); return; }
+    var tt = t.closest('[data-cd-tutti]'); if(tt){ var kk = tt.getAttribute('data-cd-tutti'); _cdTutti[kk] = !_cdTutti[kk]; cdDisegna(); return; }
     var p = t.closest('[data-cd-per]'); if(p){ var k = p.getAttribute('data-cd-per'); _cdAperti[k] = !_cdAperti[k]; cdDisegna(); return; }
   };
   /* passando sopra un periodo si accende il suo tratto sulla timeline */
@@ -12743,34 +12744,10 @@ function cdOpen(clientId){
 function cdAccendi(k){
   [].forEach.call(document.querySelectorAll('#cd-tl .cl-tl-linea'), function(l){ l.classList.toggle('spenta', k !== null && l.getAttribute('data-tr') !== k); });
 }
-function cdGiorno(t){
-  if(!t) return '';
-  var d = new Date(t);
-  return d.getDate() + ' ' + CL_MESI[d.getMonth()] + ' ' + d.getFullYear();
-}
-function cdDurata(da, a){
-  var g = Math.max(1, Math.round((a - da) / 864e5));
-  return g < 14 ? g + (g === 1 ? ' giorno' : ' giorni') : g < 61 ? Math.round(g / 7) + ' settimane' : g < 730 ? Math.round(g / 30.4) + ' mesi' : (Math.round(g / 36.5) / 10) + ' anni';
-}
-/* i periodi: i tratti della timeline, dal più recente. Ognuno con le sue sedute (quante e con chi) e i suoi fatti */
-function cdPeriodi(c){
-  var tratti = clTratti(c), sed = clSedute(c), oggi = clOggi();
-  var fatti = Storico.voci(c).filter(function(v){ return v.tipo === 'passaggio' || v.tipo === 'progressione' || v.tipo === 'redflag' || v.tipo === 'uscito'; });
-  var per = tratti.map(function(t, i){
-    var fine = i === tratti.length - 1 ? new Date(oggi.getTime() + 864e5) : t.a;
-    var dentro = sed.filter(function(s){ var d = clData(s.date); return s.proto === t.proto && d >= t.da && d < fine; });
-    var chi = {}; dentro.forEach(function(s){ if(s.pt) chi[s.pt] = (chi[s.pt] || 0) + 1; });
-    return {i:i, proto:t.proto, da:t.da, a:i === tratti.length - 1 ? oggi : t.a, ultimo:i === tratti.length - 1, sedute:dentro.length,
-            chi:Object.keys(chi).sort(function(x, y){ return chi[y] - chi[x]; }).map(function(p){ return [p, chi[p]]; }), fatti:[]};
-  });
-  /* ogni fatto va nel periodo in cui cade; quelli prima del primo periodo vanno nel primo */
-  fatti.forEach(function(v){
-    var d = clData(v.giorno), dove = per[0];
-    per.forEach(function(p){ if(d >= p.da) dove = p; });
-    if(dove) dove.fatti.push(v);
-  });
-  return per.reverse();
-}
+/* 8/12: periodi, date e durate stanno in storico.js: li usano anche gli storici dei protocolli */
+function cdGiorno(t){ return Storico.giorno(t); }
+function cdDurata(da, a){ return Storico.durata(da, a); }
+function cdPeriodi(c){ return Storico.periodi(c); }
 function cdDisegna(){
   var c = cdCli(); if(!c) return;
   var st = c.state || {}, proto = c.state ? csCurrentProto(c) : null, k = (typeof clStato === 'function') ? clStato(c).k : '';
@@ -12800,18 +12777,7 @@ function cdDisegna(){
   /* il percorso: il periodo di adesso aperto, gli altri chiusi (si aprono con un clic) */
   if(!per.length){ document.getElementById('cd-per').innerHTML = '<div class="cd-niente">Ancora niente</div>'; return; }
   document.getElementById('cd-per').innerHTML = per.map(function(p){
-    var aperto = (p.i in _cdAperti) ? _cdAperti[p.i] : p.ultimo;
-    var chi = p.chi.map(function(x){ return x[0] + ' ' + x[1]; }).join(', ');
-    var fatti = p.fatti;
-    return '<div class="cd3-p' + (aperto ? ' aperto' : '') + (p.ultimo ? ' ora' : '') + '" style="--pc:' + (CL_COLORE[p.proto] || '#8f9aa5') + '">'
-      + '<button type="button" class="cd3-ph" data-cd-per="' + p.i + '"><i></i><b>' + CL_NOME[p.proto] + '</b>'
-      + '<span class="cd3-q">' + cdGiorno(p.da) + ' → ' + (p.ultimo ? (k === 'uscito' ? 'uscito' : 'oggi') : cdGiorno(p.a)) + '</span>'
-      + '<span class="cd3-d">' + cdDurata(p.da, p.a) + '</span>'
-      + '<span class="cd3-s">' + (p.sedute ? p.sedute + (p.sedute === 1 ? ' seduta' : ' sedute') : 'nessuna seduta') + '</span>'
-      + '<span class="cd3-c">' + clEsc(chi) + '</span>'
-      + '<span class="cd3-f">' + (fatti.length ? fatti.length + (fatti.length === 1 ? ' fatto' : ' fatti') : '') + '</span></button>'
-      + (aperto ? '<div class="cd3-fatti">' + (fatti.length ? fatti.map(function(v){ return Storico.riga(v, false, null, true); }).join('') : '<div class="cd-niente">Nessun fatto in questo periodo</div>') + '</div>' : '')
-      + '</div>';
+    return Storico.periodo(p, (p.i in _cdAperti) ? _cdAperti[p.i] : p.ultimo, _cdTutti[p.i], k === 'uscito');
   }).join('');
 }
 window.addEventListener('load', function(){ var sc = document.getElementById('cd-screen'); if(sc) sc.addEventListener('click', function(e){ if(e.target === sc) cdClose(); }); });
@@ -12879,18 +12845,7 @@ window.addEventListener('load', function(){
   #cd-tl .cl-tl-linea{transition:opacity .15s;}
   #cd-tl .cl-tl-linea.spenta{opacity:.18;}
   .cd3-pt{margin:18px 0 8px !important;}
-  .cd3-p{border-top:1px solid rgba(180,195,210,0.1);}
-  .cd3-p:last-child{border-bottom:1px solid rgba(180,195,210,0.1);}
-  .cd3-ph{width:100%;display:grid;grid-template-columns:14px 70px 230px 100px 100px minmax(0,1fr) 70px;align-items:center;gap:12px;padding:11px 6px;background:none;border:0;cursor:pointer;text-align:left;font-family:var(--font);color:rgba(220,228,236,.9);font-size:13px;}
-  .cd3-ph:hover{background:rgba(255,255,255,0.03);}
-  .cd3-ph i{width:10px;height:3px;background:var(--pc);border-radius:2px;}
-  .cd3-ph b{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--pc);font-weight:600;}
-  .cd3-ph .cd3-c{color:rgba(200,214,228,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .cd3-ph .cd3-d,.cd3-ph .cd3-f{color:rgba(200,214,228,.55);font-size:12px;}
-  .cd3-ph .cd3-f{text-align:right;}
-  .cd3-p.ora .cd3-ph{color:#f0ebdc;}
-  .cd3-fatti{padding:0 6px 12px 32px;}
-  @media (max-width:1100px){ .cd3-ph{grid-template-columns:14px 60px 200px 90px minmax(0,1fr) 60px;} .cd3-ph .cd3-d{display:none;} }
+  @media (max-width:1100px){ #cd-per .cd3-ph{grid-template-columns:14px 60px 200px 90px minmax(0,1fr) 60px;} #cd-per .cd3-ph .cd3-d{display:none;} }
 }
 /* ══ 7/12 COLONNA DI DESTRA: barra + quadro ══ */
 @media (min-width:900px), (pointer:fine){
@@ -13286,6 +13241,8 @@ window.addEventListener('load', function(){
 #view-only-banner .view-only-text::before,#view-only-banner .vo-text::before{margin-right:0!important;}
 #view-only-banner .view-only-cta,#view-only-banner .vo-cta{padding:0 8px!important;letter-spacing:1.5px!important;}
 header > #breadcrumb, header > .bc{margin-right:auto!important;}
+/* 8/12: lo storico di Grid parte sotto la barra in alto come quello degli altri protocolli (prima partiva sotto gli strumenti di Grid) */
+@media (min-width:900px), (pointer:fine){ body #grid-tl-panel, body #grid-tl-panel.collapsed{position:fixed !important;top:57px !important;bottom:0 !important;z-index:60 !important;} }
 /* ══ LE COSE DI SISTEMA nella barra, e quelle di Open in Open (monitor) ══ */
 .nv-sis.acceso{border-color:rgba(212,168,74,.85) !important;color:#E4B85A !important;background:rgba(212,168,74,.08);}
 /* Admin: lampeggia = c'è un cambio da approvare; acceso fermo = c'è solo un avviso da vedere */
@@ -13787,25 +13744,24 @@ window.addEventListener('load', function(){
     if(!ids.length){ box.innerHTML = ''; box.classList.add('nv-no'); return; }
     var esc = function(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
     var due = ids.length > 1, h = pt ? '<span class="nv-cli-pt">con <b>' + esc(typeof ptNick === 'function' ? ptNick(pt) : pt) + '</b></span>' : '';
+    /* 8/12: la zona del cliente non è più il tasto dei Dettagli (si aprono dal nome del cliente nello storico di ogni protocollo e dal quadro).
+       Resta solo quello che il trainer deve vedere mentre lavora: le red flag del cliente. In Protocolli niente: il quadro le mostra già. */
+    if(d === 'protocolli') ids = [];
     ids.forEach(function(id){
       var rf = (typeof rfActiveFlagsForClient === 'function') ? rfActiveFlagsForClient(id) : [];
+      if(!rf.length) return;
       var nomi = rf.map(function(f){ return f.name; }), corti = nomi.join(' \u00b7 ');
       var punti = rf.slice(0, 4).map(function(f){ return '<i style="background:' + f.color + '"></i>'; }).join('');
       var testo = due ? esc(String(id).split(' ')[0]) : (rf.length && corti.length <= 30 ? esc(corti) : (rf.length ? rf.length + ' red flag' : 'Dettagli'));
       /* in Protocolli il nome del cliente non è nel percorso: lo dice la zona, sennò non si capisce di chi sono le red flag */
       if(d === 'protocolli') testo = esc(id) + (rf.length ? ' \u00b7 ' + (corti.length <= 22 ? esc(corti) : rf.length + ' red flag') : '');
-      var aperto = (typeof _cdCliente !== 'undefined' && _cdCliente === id && vis('cd-screen'));
-      h += '<button type="button" class="hdr-btn nv-cli-b' + (rf.length ? ' rf' : '') + (aperto ? ' acceso' : '') + '" data-cli="' + esc(id) + '" title="Dettagli di ' + esc(id) + (rf.length ? ' \u00b7 red flag: ' + esc(nomi.join(', ')) : '') + '">'
-        + (punti ? '<span class="nv-cli-rf">' + punti + '</span>' : '') + '<span>' + testo + '</span></button>';
+      if(due) testo = esc(String(id).split(' ')[0]) + ' \u00b7 ' + (corti.length <= 18 ? esc(corti) : rf.length + ' red flag');
+      h += '<span class="nv-cli-b rf" data-cli="' + esc(id) + '" title="' + esc(id) + ' \u00b7 red flag: ' + esc(nomi.join(', ')) + '">'
+        + '<span class="nv-cli-rf">' + punti + '</span><span>' + testo + '</span></span>';
     });
     box.innerHTML = h; box.classList.remove('nv-no');
   }
-  document.addEventListener('click', function(e){
-    var b = e.target.closest && e.target.closest('.nv-cli-b'); if(!b) return;
-    var id = b.getAttribute('data-cli'), cd = document.getElementById('cd-screen');
-    if(cd && !cd.classList.contains('off') && _cdCliente === id){ cdClose(); return; }   /* un altro clic richiude e sei dov'eri */
-    if(typeof cdOpen === 'function') cdOpen(id);
-  });
+
   function navChiudiFinestre(){
     navChiudiSopra(-1);
     if(vis('duo-screen') && typeof duoEsci === 'function') duoEsci();

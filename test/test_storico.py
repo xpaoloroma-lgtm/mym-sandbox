@@ -22,7 +22,7 @@ def _entra(pg, proto):
 def _cornice(pg):
     for fr in pg.p.frames:
         try:
-            if fr.evaluate("!!document.querySelector('#tl-content .sto-num')"):
+            if fr.evaluate("!!document.querySelector('#tl-content .sto-box')"):
                 return fr
         except Exception:
             pass
@@ -31,35 +31,6 @@ def _cornice(pg):
 
 def _sedute(pg, cid, proto):
     return pg.js("clSedute(_csList.filter(function(c){return c.id===%s})[0]).filter(function(s){return s.proto===%s}).length" % (json.dumps(cid), json.dumps(proto)))
-
-
-def test_open_usa_lo_storico_comune(open_cliente):
-    pg = open_cliente(960)
-    assert pg.js("!!document.querySelector('#tl-content .sto-num')")
-    assert pg.js("document.querySelectorAll('#tl-content .sto-mese').length") >= 1
-    pg.nessun_errore()
-
-
-def test_self_load_move_mostrano_lo_storico_del_cliente(sandbox):
-    for proto in ('self', 'load', 'move'):
-        pg = sandbox(960)
-        _demo(pg)
-        cid = _entra(pg, proto)
-        fr = _cornice(pg)
-        assert fr, 'nessuno storico in %s' % proto
-        n = fr.evaluate("document.querySelector('#tl-content .sto-num b').textContent")
-        assert int(n) == _sedute(pg, cid, proto), (proto, n)
-        assert 'Nessun cliente' not in fr.evaluate("document.getElementById('tl-content').textContent")
-        pg.nessun_errore()
-
-
-def test_mesi_vecchi_chiusi_e_si_aprono(open_cliente):
-    pg = open_cliente(960)
-    mesi = pg.js("document.querySelectorAll('#tl-content .sto-mese').length")
-    if mesi > 2:
-        assert pg.js("document.querySelectorAll('#tl-content .sto-mese.aperto').length") == 2
-        pg.js("document.querySelectorAll('#tl-content .sto-mese:not(.aperto) .sto-mt')[0].click()"); pg.aspetta(200)
-        assert pg.js("document.querySelectorAll('#tl-content .sto-mese.aperto').length") == 3
 
 
 def test_dettagli_finestra_con_timeline_e_percorso(sandbox):

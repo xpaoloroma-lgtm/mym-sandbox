@@ -151,7 +151,13 @@ def test_protocolli_finestra_grafico_e_regole(sandbox):
     assert pg.js("document.getElementById('mappa').getBoundingClientRect().height") > 300
     assert pg.js("!!document.querySelector('#ps-mappa #mappa')")
     assert pg.js("document.querySelector('#ps-box .ps-tabs .on').getAttribute('data-ps-tab')") == 'grafico'
+    # 8/12: nella finestra il grafico è pulito, niente acceso per il cliente aperto
+    assert pg.js("!document.getElementById('mappa').classList.contains('foco') && !document.querySelector('#mappa .dentro')")
+    g = pg.js("(function(){var r=document.getElementById('ps-box').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]})()")
     pg.js("document.querySelector('[data-ps-tab=regole]').click()"); pg.aspetta(300)
+    r = pg.js("(function(){var r=document.getElementById('ps-box').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]})()")
+    assert g == r, ('grafico e regole: la stessa finestra, la stessa grandezza', g, r)
+    assert pg.js("document.querySelector('#ps-box .pas-schema').getBoundingClientRect().width") > r[0] * 0.9, 'la tabella riempie la finestra'
     assert pg.js("document.getElementById('mappa').getBoundingClientRect().height") == 0
     assert pg.js("document.querySelector('#ps-box .ps-r.on span').textContent") == 'Move'
     # le red flag del cliente cambiano la sua riga: si vede dove e perché

@@ -12022,13 +12022,14 @@ function pasSchemaApri(tab){
               + '<button type="button" data-ps-tab="regole"' + (tab === 'regole' ? ' class="on"' : '') + '>Regole dei passaggi</button>'
               + dove + '<button type="button" class="ps-x" data-ps-chiudi="1" title="Chiudi (Esc)">\u00d7</button></div>'
               + (tab === 'grafico'
-                  ? '<div id="ps-mappa"></div><div class="ps-nota">' + (c ? 'Acceso: dove sta ' + clEsc(c.id) + ' adesso.' : '') + '</div>'
+                  ? '<div id="ps-mappa"></div>'
                   : pasSchema(c ? [pasChiave(c)] : [], true, false, c)
                     + '<div class="ps-leg"><span><i class="ps-L">libero</i> il trainer passa, l\u2019Admin riceve l\u2019avviso</span><span><i class="ps-R">richiesta</i> decide l\u2019Admin</span><span><i class="ps-X">non \u00e8 possibile</i></span>'
                     + (c ? '<span><i class="ps-R ps-rf">richiesta</i> cambiata dalle red flag del cliente</span>' : '') + '</div>'
                     + (c ? pasSchemaRf(c) : ''))
               + '</div>';
-  if(tab === 'grafico' && map) v.querySelector('#ps-mappa').appendChild(map);
+  /* 8/12: nella finestra il grafico è pulito, senza niente acceso: si accende solo quello che si indica col mouse */
+  if(tab === 'grafico' && map){ map.classList.remove('foco', 'lieve'); [].forEach.call(map.querySelectorAll('.dentro, .verso'), function(e){ e.classList.remove('dentro', 'verso'); }); v.querySelector('#ps-mappa').appendChild(map); }
   v.classList.add('si');
   if(window.navAggiorna) window.navAggiorna();   /* la barra in alto dice quale scheda è aperta */
 }
@@ -12891,8 +12892,15 @@ window.addEventListener('load', function(){
   #pr-dx:has(#cl-scheda.si) #cl-vuoto{display:none;}
   /* la finestra: due schede, grafico e regole */
   body #proto-select #pr-zona > #home-riga{display:none !important;}
-  #ps-box{width:min(920px, 94vw) !important;max-width:none !important;box-sizing:border-box;}
-  #ps-box.grafico{width:min(1240px, 94vw) !important;}
+  /* grafico e regole: la stessa finestra, della stessa grandezza */
+  #ps-box{width:min(1240px, 94vw) !important;max-width:none !important;height:min(700px, calc(100vh - 97px));box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;}
+  #ps-box .ps-tabs{flex:none;}
+  /* la tabella riempie la finestra come il grafico: righe più alte, celle più larghe */
+  #ps-box.regole .pas-schema{width:100%;max-width:none !important;gap:5px;}
+  #ps-box.regole .ps-r{grid-template-columns:150px repeat(6, minmax(0,1fr)) !important;gap:5px;}
+  #ps-box.regole .ps-r > i{min-height:min(52px, 6vh);font-size:10.5px;letter-spacing:1.5px;}
+  #ps-box.regole .ps-r > span{font-size:14px;}
+  #ps-box.regole .ps-testa span, #ps-box.regole .ps-testa b{font-size:12px;}
   #ps-box .ps-tabs{display:flex;align-items:center;gap:6px;margin:0 0 18px;border-bottom:1px solid rgba(180,195,210,0.14);}
   #ps-box .ps-tabs button[data-ps-tab]{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 14px;cursor:pointer;font-family:var(--font);font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:rgba(190,204,218,0.6);}
   #ps-box .ps-tabs button[data-ps-tab]:hover{color:#f0ebdc;}
@@ -12902,7 +12910,8 @@ window.addEventListener('load', function(){
   #ps-box .ps-x:hover{color:#f0ebdc;}
   #ps-box .ps-chi + .ps-x{margin-left:14px;}
   #ps-box .ps-tabs > .ps-x:nth-child(3){margin-left:auto;}
-  #ps-mappa #mappa{display:block !important;height:min(560px, 64vh) !important;width:100%;}
+  #ps-mappa{flex:1 1 auto;min-height:0;padding-bottom:40px;box-sizing:border-box;}
+  #ps-mappa #mappa{display:block !important;height:100% !important;width:100%;}
   #ps-box .ps-nota{min-height:16px;margin-top:6px;font-family:var(--font);font-size:12px;color:rgba(190,204,218,0.7);}
   #ps-box .ps-leg{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;font-family:var(--font);font-size:12px;color:rgba(200,214,228,0.8);align-items:center;}
   #ps-box .ps-leg i{display:inline-block;font-style:normal;margin-right:8px;padding:4px 10px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;border-radius:2px;}

@@ -11003,6 +11003,18 @@ h4 .pas-altre{margin:0 0 0 12px;vertical-align:middle;}
 .admin-pw-cosa{font-family:var(--font);font-size:13px;font-weight:500;letter-spacing:1.5px;color:rgba(235,170,170,0.98);margin:0;}
 .admin-pw-spiega{font-family:var(--font);font-size:12px;font-weight:300;line-height:1.55;color:rgba(200,214,228,0.88);margin:-6px 0 4px;}
 .admin-pw-cosa:empty,.admin-pw-spiega:empty{display:none;}
+.admin-pw-fuori{margin:10px 0 0;padding:8px 10px;border-left:2px solid #e07a7a;background:rgba(224,122,122,0.08);font-family:var(--font);font-size:13px;line-height:1.45;color:#f0d6d0;}
+.admin-pw-fuori:empty{display:none;}
+/* 8/12 fuori regola */
+.cl-proto.fuori{border:1px solid #e07a7a;padding:1px 5px;border-radius:2px;}
+.cl-entra.cl-cambia.urgente:not([disabled]){border-color:#e07a7a !important;color:#f0b4b4 !important;}
+.cl-tl-fuori{position:absolute;height:8px;background:repeating-linear-gradient(135deg, rgba(224,122,122,0.85) 0 3px, transparent 3px 7px);pointer-events:auto;}
+.cl-tl-fuori.a{opacity:.55;}
+.cl-tl-rf{position:absolute;width:8px;height:8px;border-radius:50%;background:#e07a7a;}
+#pas-admin h4.fr-tit{color:#e8a0a0;}
+#pas-admin .pas-riga.fuori{border-left:2px solid #e07a7a;}
+#pas-admin .pas-riga.fuori.a{border-left-color:rgba(224,122,122,0.5);}
+#pas-admin .pas-esito.no{color:#f0b4b4;}
 @media (max-width:899px) and (pointer:coarse){ #rfp-btn,#rfp-screen{display:none !important;} }
 @media (min-width:900px), (pointer:fine){
   body #rfp-screen{top:57px;}
@@ -11125,7 +11137,7 @@ function clRiga(c){
   var att = (typeof pasInAttesa === 'function') ? pasInAttesa(c) : null;
   return '<div class="cl-r st-' + sk + (fermo ? ' fermo' : '') + (aperta ? ' aperta' : '') + '" data-cl-id="' + clEsc(c.id) + '" data-psk="' + ((typeof pasChiave === 'function') ? pasChiave(c) : '') + '" data-clp="' + (proto || '') + '" data-clv="' + (att ? att.a : '') + '" style="--pc:' + pc + '">'
        + '<button type="button" class="cl-capo" data-cl="' + clEsc(c.id) + '">'
-       +   '<div class="cl-chi"><div class="cl-nome">' + clEsc(c.id) + (c.state && c.state.nick ? '<span class="cl-nick">' + clEsc(c.state.nick) + '</span>' : '') + '</div><div class="cl-sotto">' + (proto ? '<span class="cl-proto">' + CL_NOME[proto] + '</span>' : '') + (att ? '<span class="cl-att" style="--vc:' + CL_COLORE[att.a] + '" title="Cambio di protocollo in attesa dell\u2019Admin">\u2192 ' + CL_NOME[att.a] + '</span>' : '') + chips + '</div></div>'
+       +   '<div class="cl-chi"><div class="cl-nome">' + clEsc(c.id) + (c.state && c.state.nick ? '<span class="cl-nick">' + clEsc(c.state.nick) + '</span>' : '') + '</div><div class="cl-sotto">' + (proto ? '<span class="cl-proto' + (fuoriRegola(c) ? ' fuori' : '') + '"' + (fuoriRegola(c) ? ' title="' + clEsc(fuoriTesto(fuoriRegola(c))) + '"' : '') + '>' + CL_NOME[proto] + '</span>' : '') + (att ? '<span class="cl-att" style="--vc:' + CL_COLORE[att.a] + '" title="Cambio di protocollo in attesa dell\u2019Admin">\u2192 ' + CL_NOME[att.a] + '</span>' : '') + chips + '</div></div>'
        +   '<div class="cl-chiera">' + (chi ? '<b>' + clEsc(chi) + '</b>' : '') + '</div>'
        +   '<div class="cl-chiera">' + (chiScheda ? '<b>' + clEsc(chiScheda) + '</b>' : '') + '</div>'
        +   '<div class="cl-ultimo">' + ult + '</div>'
@@ -11205,7 +11217,7 @@ function clGiu(c, proto){
      Entra (libero: segna il primo protocollo ed entra) oppure Chiedi (serve l'Admin). Niente riquadro del cambio. */
   if(k === 'nuovo' && !(_clPrimo && _clPrimo.id === c.id)) _clPrimo = {id:c.id, a:''};
   var primoA = k === 'nuovo' ? _clPrimo.a : '', primoRg = primoA ? pasRegola(c, 'nuovo', primoA) : '';
-  var rfq = (proto && k !== 'nuovo' && k !== 'uscito') ? rfSulProtocollo(c, proto) : '';
+  var fr = (proto && k !== 'nuovo' && k !== 'uscito') ? fuoriRegola(c) : null, rfq = fuoriTesto(fr);
   var h = (riga ? '<div class="cl-stato st-' + k + '">' + riga + '</div>' : '')
         + (rfq ? '<div class="cl-stato st-rf">' + clEsc(rfq) + '</div>' : '')
         + (k === 'nuovo' ? '<div class="pas-g pas-verso cl-primo">' + PAS_PROTO.map(function(p){
@@ -11221,7 +11233,7 @@ function clGiu(c, proto){
   var bloccato = (k === 'nuovo' && !primoA) || k === 'attesa' || k === 'uscito';
   var chiedi = k === 'nuovo' && primoRg === 'richiesta';
   h += '<div class="cl-piede">' + (k === 'nuovo' || k === 'attesa' ? '<div class="cl-legenda"></div>' : '<div class="cl-legenda"><span><b>★</b>progressione finita</span><span><b>✕</b>progressione chiusa</span></div>')
-     + ((proto || (c.state && pasLista(c).length)) && !pasInAttesa(c) ? '<button type="button" class="cl-entra cl-cambia' + (_pasApre && _pasApre.id === c.id ? ' sel' : '') + '" data-cambia="' + clEsc(c.id) + '"' + (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"') + '>Cambia protocollo</button>' : '')
+     + ((proto || (c.state && pasLista(c).length)) && !pasInAttesa(c) ? '<button type="button" class="cl-entra cl-cambia' + (_pasApre && _pasApre.id === c.id ? ' sel' : '') + (fr && (fr.k === 'r' || fr.vaCambiato) ? ' urgente' : '') + '" data-cambia="' + clEsc(c.id) + '"' + (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"') + '>Cambia protocollo</button>' : '')
      + '<div class="cl-azioni"><div class="cl-pts">'
      + pts.map(function(p){ return '<button type="button" class="cl-pt' + (p === ptScelto ? ' sel' : '') + '" data-pt="' + clEsc(p) + '">' + clEsc(ptNick(p)) + '</button>'; }).join('')
      + '</div><button type="button" class="cl-entra" data-dettagli="' + clEsc(c.id) + '">Dettagli</button>'
@@ -11272,6 +11284,13 @@ function clTimeline(c, dalGiorno){
     }
     prec = t;
   });
+  /* 8/12: da quando è fuori regola, sulla riga del protocollo di adesso il tratto è tratteggiato di rosso fino a oggi */
+  var frt = c.state ? fuoriRegola(c) : null;
+  if(frt && corsie.indexOf(frt.proto) !== -1){
+    var fa0 = Math.max(x(new Date(frt.dal || inizio)), 0), fb0 = x(oggi);
+    if(fb0 > fa0) h += '<div class="cl-tl-fuori ' + frt.k + '" style="left:' + fa0 + '%;width:' + (fb0 - fa0) + '%;top:' + (yy(frt.proto) - 4) + 'px" title="' + clEsc(fuoriTesto(frt)) + '"></div>';
+    if(frt.causa === 'rf') h += '<div class="cl-tl-rf" style="left:calc(' + fa0 + '% - 4px);top:' + (yy(frt.proto) - 4) + 'px"></div>';
+  }
   /* dove c'è stato un passaggio di protocollo: un punto sul salto. Toccandolo si legge perché, chi e quando */
   if(c.state && typeof pasFatti === 'function') pasFatti(c).forEach(function(p){
     var d = clData(pasGiorno(p.fatto)); if(d <= inizio) return;
@@ -11503,7 +11522,7 @@ window.addEventListener('load', function(){
       if(e.hasAttribute('data-esce')){
         if(!window.confirm(id + ' non viene pi\u00f9?\n\nSparisce dall\u2019elenco (lo ritrovi col filtro "usciti"). La sua storia resta. Si fa rientrare quando vuoi.')) return;
         cc.state.uscito = new Date().toISOString(); _clAperto = null;
-      } else { delete cc.state.uscito; }
+      } else { delete cc.state.uscito; var frr = fuoriRegola(cc); if(frr && frr.k === 'r'){ _clAperto = id; _pasApre = {id:id, a:'', motivo:'redflag', nota:''}; } }
       pasSalva(cc); clDisegna(); return;
     }
     if(pasClic(t)) return;
@@ -11622,7 +11641,7 @@ function pasPronto(q){ return !!(q && q.a && q.motivo && (q.motivo !== 'nota' ||
 function pasQuando(ts){ var d = new Date(ts); return d.getDate() + ' ' + CL_MESI[d.getMonth()] + ' ' + d.getFullYear(); }
 function pasClienti(){ return (typeof _csList !== 'undefined' && Array.isArray(_csList)) ? _csList.filter(function(c){ return c && c.id && c.state; }) : []; }
 /* quello che aspetta l'Admin: le richieste da approvare (il suo lavoro) e gli avvisi di cambi liberi non ancora visti (solo una notifica) */
-function pasDaApprovare(){ var n = 0; pasClienti().forEach(function(c){ pasLista(c).forEach(function(p){ if(p.stato === 'attesa') n++; }); }); return n; }
+function pasDaApprovare(){ var n = 0; pasClienti().forEach(function(c){ pasLista(c).forEach(function(p){ if(p.stato === 'attesa') n++; }); if(typeof fuoriDaDecidere === 'function' && fuoriDaDecidere(c)) n++; }); return n; }
 function pasAvvisi(){ var n = 0; pasClienti().forEach(function(c){ pasLista(c).forEach(function(p){ if(p.stato === 'libero' && !p.visto) n++; }); }); return n; }
 function pasDaVedere(){ return pasDaApprovare() + pasAvvisi(); }
 /* Open: finita una progressione se ne apre un'altra. Non è un cambio di protocollo ed è libero, ma l'Admin riceve l'avviso. */
@@ -11802,7 +11821,8 @@ function pasDecidi(clientId, id, come){
   if(come === 'visto'){ p.visto = true; }
   else if(p.stato === 'attesa'){
     p.deciso = Date.now();
-    if(come === 'si'){ p.stato = 'approvato'; pasEsegui(c, p); }
+    if(come === 'si'){ if(pasRegola(c, p.da, p.a) === 'no') return;   /* 8/12: nel frattempo è diventato impossibile (red flag accese dopo la richiesta) */
+      p.stato = 'approvato'; pasEsegui(c, p); }
     else {
       p.stato = 'rifiutato';
       if(!Array.isArray(c.state.journal)) c.state.journal = [];
@@ -11903,6 +11923,7 @@ function pasClic(t){
 }
 /* in cima al pannello Admin */
 var _pasAdminTutte = false;
+var _frTutti = false;
 function pasAdmin(){
   var body = document.getElementById('admin-body'); if(!body) return;
   var box = document.getElementById('pas-admin');
@@ -11910,11 +11931,22 @@ function pasAdmin(){
   var att = [], avv = [];
   pasClienti().forEach(function(c){ pasLista(c).forEach(function(p){ if(p.stato === 'attesa') att.push([c, p]); else if(p.stato === 'libero' && !p.visto) avv.push([c, p]); }); });
   att.sort(function(a, b){ return a[1].ts - b[1].ts; }); avv.sort(function(a, b){ return a[1].ts - b[1].ts; });
-  var h = '<h4>Cambi di protocollo da approvare' + (att.length ? ' · ' + att.length : '') + '</h4>';
+  var fuori = pasClienti().filter(function(c){ return fuoriRegola(c); });
+  fuori.sort(function(a, b){ return (fuoriDaDecidere(b) - fuoriDaDecidere(a)) || (fuoriRegola(b).dal - fuoriRegola(a).dal); });
+  var h = '';
+  /* come le richieste: con tanti clienti l'Admin vede i primi 5 (prima quelli da decidere), gli altri a richiesta. 5 è una scelta, non una misura */
+  var F_MAX = 5, fuoriVis = _frTutti ? fuori : fuori.slice(0, F_MAX);
+  if(fuori.length) h += '<h4 class="fr-tit">Fuori regola · ' + fuori.length + '</h4>' + fuoriVis.map(function(c){
+      var fr = fuoriRegola(c);
+      return '<div class="pas-riga fuori ' + fr.k + '"><b>' + clEsc(c.id) + '</b><span>' + clEsc(fuoriTesto(fr)) + '</span>'
+           + (fuoriDaDecidere(c) ? '<span class="pas-fa"><button type="button" class="si" data-fr-resta="' + clEsc(c.id) + '">Resta in ' + CL_NOME[fr.proto] + '</button><button type="button" class="no" data-fr-cambia="' + clEsc(c.id) + '">Va cambiato</button></span>' : '')
+           + '</div>';
+    }).join('') + (fuori.length > F_MAX ? '<button type="button" class="pas-altre" data-fr-tutti>' + (_frTutti ? 'mostra i primi ' + F_MAX : 'altri ' + (fuori.length - F_MAX)) + '</button>' : '');
+  h += '<h4' + (fuori.length ? ' style="margin-top:18px"' : '') + '>Cambi di protocollo da approvare' + (att.length ? ' · ' + att.length : '') + '</h4>';
   /* 7/12: con tante richieste l'Admin non diventa un muro: le 8 più vecchie (le prime da decidere), le altre a richiesta.
      Gli avvisi (solo da leggere) sono al massimo 5, con "tutti visti" per svuotarli in un colpo. Sono scelte, non misure. */
   var A_MAX = 8, V_MAX = 5, attVis = _pasAdminTutte ? att : att.slice(0, A_MAX);
-  h += att.length ? attVis.map(function(x){ return '<div class="pas-riga attesa">' + pasRigaTesto(x[0], x[1], true) + '<span class="pas-fa"><button type="button" class="si" data-pas-si="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Approva</button><button type="button" data-pas-no="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Rifiuta</button></span></div>'; }).join('')
+  h += att.length ? attVis.map(function(x){ var imp = pasRegola(x[0], x[1].da, x[1].a) === 'no'; return '<div class="pas-riga attesa">' + pasRigaTesto(x[0], x[1], true) + (imp ? '<span class="pas-esito no">' + clEsc(rfPerche(x[0], x[1].a) || 'non \u00e8 pi\u00f9 possibile') + '</span>' : '') + '<span class="pas-fa">' + (imp ? '' : '<button type="button" class="si" data-pas-si="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Approva</button>') + '<button type="button" data-pas-no="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Rifiuta</button></span></div>'; }).join('')
        + (att.length > A_MAX ? '<button type="button" class="pas-altre" data-pas-tutte>' + (_pasAdminTutte ? 'mostra le prime ' + A_MAX : 'altre ' + (att.length - A_MAX)) + '</button>' : '')
        : '<div class="pas-vuoto">Nessuna richiesta.</div>';
   if(avv.length){
@@ -12012,6 +12044,9 @@ window.addEventListener('load', function(){
     var e, t = ev.target;
     if(t.closest('[data-pas-tutte]')){ _pasAdminTutte = !_pasAdminTutte; pasAdmin(); return; }
     if(t.closest('[data-pas-tuttivisti]')){ pasClienti().forEach(function(c){ var cambiato = false; pasLista(c).forEach(function(p){ if(p.stato === 'libero' && !p.visto){ p.visto = true; cambiato = true; } }); if(cambiato) pasSalva(c); }); pasAdmin(); if(window.avvBadge) window.avvBadge(); return; }
+    if(t.closest('[data-fr-tutti]')){ _frTutti = !_frTutti; pasAdmin(); return; }
+    if((e = t.closest('[data-fr-resta]'))){ fuoriDecidi(e.getAttribute('data-fr-resta'), true); return; }
+    if((e = t.closest('[data-fr-cambia]'))){ fuoriDecidi(e.getAttribute('data-fr-cambia'), false); return; }
     if((e = t.closest('[data-pas-si]'))) pasDecidi(e.getAttribute('data-pas-cl'), e.getAttribute('data-pas-si'), 'si');
     else if((e = t.closest('[data-pas-no]'))) pasDecidi(e.getAttribute('data-pas-cl'), e.getAttribute('data-pas-no'), 'no');
     else if((e = t.closest('[data-pas-ok]'))) pasDecidi(e.getAttribute('data-pas-cl'), e.getAttribute('data-pas-ok'), 'visto');
@@ -12290,6 +12325,17 @@ function demoGenera(){
   nuovoRf('Sara Galli', 3, ['osteoporosi']);
   out = out.filter(function(c){ return !via[c.id]; });
   demoCasi(out, giorno);
+  /* 8/12: i passaggi finti passano dalle stesse regole del sistema. Un passaggio "libero" verso un protocollo che,
+     con le red flag accese a quella data, andava approvato, diventa approvato. */
+  out.forEach(function(c){
+    var fl = (c.state && c.state.redFlags && c.state.redFlags.flags) || {};
+    pasLista(c).forEach(function(p){
+      if(p.stato !== 'libero' || !p.fatto || !rfValutato(p.a)) return;
+      var ff = {}; Object.keys(fl).forEach(function(k){ if(fl[k].attivo && (+fl[k].dal || 0) <= p.fatto) ff[k] = fl[k]; });
+      var lv = rfLivello({id:c.id, state:{redFlags:{flags:ff}}}, p.a).k;
+      if(lv === 'a' || lv === 'r'){ p.stato = 'approvato'; p.deciso = p.fatto; p.visto = true; }
+    });
+  });
   window._demoStat = STAT;
   return out;
 }
@@ -12325,7 +12371,10 @@ function demoCasi(out, giorno){
     c.state.log = []; if(c.state.open) c.state.open.log = []; }
   var ld = out.filter(function(x){ return x.state && x.state.demoProto === 'load' && !rfAccese(x).length && !x.state.uscito; })[0];
   if(ld){ st = JSON.parse(JSON.stringify(ld.state)); rf(st, ['ipertensione'], 3); metti('Simone Arena', st); }
-  if((st = base(aperta))){ rf(st, ['statine'], 200); rf(st, ['diabete'], 120); rf(st, ['ipertensione'], 1); c = metti('Laura Moretti', st); c.state.passaggi = []; }
+  if((st = base(aperta))){ rf(st, ['statine'], 200); rf(st, ['diabete'], 120); rf(st, ['ipertensione'], 1); c = metti('Laura Moretti', st); c.state.passaggi = [];
+    /* 8/12: con statine e diabete Open andava approvato: l'ingresso è passato dall'Admin. Poi ieri l'ipertensione: non è più possibile */
+    var s0 = clSedute(c)[0], fa0 = s0 ? Math.max(1, Math.round((Date.now() - clData(s0.date).getTime()) / 864e5) + 1) : 30;
+    var p0 = passaggio(c, 'nuovo', 'open', 'primo', 'approvato', fa0); p0.fatto = p0.ts; p0.deciso = p0.ts; }
   if((st = base(function(){ return true; }))){
     c = metti('Pietro Rinaldi', st); c.state.nick = 'Pietro R.';
     c.state.notaCliente = 'Lavora su turni, il martedì arriva stanco. Menisco destro operato nel 2023. Preferisce non andare a terra.';
@@ -12546,10 +12595,23 @@ function rfpCerca(){
    Per TOGLIERLO serve la password admin.
    Le note si scrivono liberamente. Vale nella finestra del cliente e nella
    pagina Red Flags. È un freno contro gli errori, non una cassaforte. */
+/* "cosa" è sempre "Nome red flag · Cliente": da lì si ricava chi e quale, per dire prima di accendere cosa succede al protocollo di adesso */
+function rfConseguenza(cosa){
+  var parti = String(cosa || '').split(' \u00b7 '); if(parti.length < 2) return '';
+  var cid = parti[parti.length - 1], nome = parti.slice(0, -1).join(' \u00b7 ');
+  var c = (_csList || []).filter(function(z){ return z && z.id === cid; })[0], d = (window.RF_DATA || []).filter(function(x){ return x.name === nome; })[0];
+  if(!c || !c.state || !d || c.state.uscito) return '';
+  var proto = csCurrentProto(c); if(!proto || !rfValutato(proto)) return '';
+  var fl = JSON.parse(JSON.stringify((c.state.redFlags && c.state.redFlags.flags) || {})); fl[d.id] = {attivo:true, dal:Date.now()};
+  var finto = {id:c.id, state:{redFlags:{flags:fl}}};
+  var prima = rfLivello(c, proto).k, dopo = rfLivello(finto, proto).k;
+  if(RF_PESO[dopo] <= RF_PESO[prima] || (dopo !== 'a' && dopo !== 'r')) return '';
+  return 'Con questa red flag ' + CL_NOME[proto] + (dopo === 'r' ? ' non \u00e8 possibile per ' + cid + ': andr\u00e0 cambiato protocollo.' : ' va approvato dall\u2019Admin per ' + cid + '.');
+}
 function rfChiedi(accendi, poi, cosa){
   adminPwOpen(accendi
     ? {type:'rf-accesso', label:'Accendere un red flag', conferma:'Conferma', cosa:cosa || '', ok:poi,
-       spiega:'Serve la password di accesso.'}
+       spiega:'Serve la password di accesso.', fuori:rfConseguenza(cosa)}
     : {type:'rf-admin', label:'Togliere un red flag', conferma:'Conferma', cosa:cosa || '', ok:poi,
        spiega:'Serve la password admin.'});
 }
@@ -12561,16 +12623,55 @@ function rfNomeScheda(id){
 /* RED FLAG ACCESE QUANDO IL CLIENTE È GIÀ DENTRO UN PROTOCOLLO.
    Se con le sue red flag il protocollo di adesso "non è possibile", lo si dice sempre.
    Se servirebbe l'approvazione, lo si dice quando la red flag è stata accesa dopo l'ingresso nel protocollo (prima era già passata dall'Admin). */
-function rfSulProtocollo(c, proto){
-  var l = rfLivello(c, proto); if(l.k !== 'a' && l.k !== 'r') return '';
-  var nomi = function(ids){ return ids.map(rfNomeId).join(', '); };
-  if(l.k === 'r') return nomi(l.da) + ': ' + CL_NOME[proto] + ' non è possibile, va cambiato protocollo';
-  var f = (c.state && c.state.redFlags && c.state.redFlags.flags) || {};
-  var ing = (typeof pasFatti === 'function' ? pasFatti(c) : []).filter(function(p){ return p.a === proto; }).map(function(p){ return p.fatto; }).sort().slice(-1)[0];
+/* ══ FUORI REGOLA (8/12/2026) ══ un cliente sta in un protocollo che con le sue red flag "va approvato" o "non è possibile".
+   Una funzione sola: la leggono elenco, quadro, timeline, Admin, pagina Red Flags. Le cause sono tre, e il sistema non le può evitare:
+     rf      una red flag accesa dopo l'ingresso nel protocollo (l'unica attesa nel lavoro di tutti i giorni)
+     regole  le regole sono cambiate dopo l'ingresso (tabella red flag × protocolli)
+     prima   il cliente stava già nel protocollo prima che esistessero i passaggi (clienti vecchi del database)
+   "Va approvato" si chiude quando l'Admin dice "Resta" (o se l'ingresso era già approvato dopo quelle red flag).
+   "Non è possibile" resta finché il trainer non cambia protocollo: si entra lo stesso, il segno resta. */
+function fuoriRegola(c){
+  if(!c || !c.state || c.state.uscito) return null;
+  var proto = csCurrentProto(c); if(!proto || !rfValutato(proto)) return null;
+  var l = rfLivello(c, proto); if(l.k !== 'a' && l.k !== 'r') return null;
+  var f = (c.state.redFlags && c.state.redFlags.flags) || {};
+  function dal(id){ var x = f[id] && f[id].dal; return x ? (+x || new Date(x).getTime()) : 0; }
+  var dentro = pasFatti(c).filter(function(p){ return p.a === proto; });
+  var entrate = dentro.filter(function(p){ return p.da !== proto; });
+  var ing = entrate.length ? entrate[entrate.length - 1].fatto : 0;
   if(!ing){ var sd = clSedute(c).filter(function(s){ return s.proto === proto; })[0]; ing = sd ? clData(sd.date).getTime() : 0; }
-  var dopo = l.da.filter(function(id){ return f[id] && f[id].dal && +f[id].dal > ing; });
-  return dopo.length ? nomi(dopo) + ' accesa dopo l\u2019ingresso in ' + CL_NOME[proto] + ': con questa red flag ' + CL_NOME[proto] + ' va approvato' : '';
+  var ultima = Math.max.apply(null, [0].concat(l.da.map(dal)));
+  if(l.k === 'a' && dentro.some(function(p){ return p.stato === 'approvato' && p.fatto >= ultima; })) return null;
+  var dopo = l.da.filter(function(id){ return dal(id) > ing; });
+  var no = pasLista(c).filter(function(p){ return p.conferma && p.a === proto && p.stato === 'rifiutato' && (p.deciso || p.ts) >= ultima; }).length > 0;
+  return {k:l.k, proto:proto, causa:dopo.length ? 'rf' : (entrate.length ? 'regole' : 'prima'), da:l.da, dopo:dopo,
+          dal:dopo.length ? Math.max.apply(null, dopo.map(dal)) : ing, vaCambiato:no};
 }
+function fuoriTesto(fr){
+  if(!fr) return '';
+  var P = CL_NOME[fr.proto], nomi = function(ids){ return ids.map(rfNomeId).join(', '); };
+  var esito = fr.k === 'r' ? P + ' non è possibile, va cambiato protocollo'
+            : fr.vaCambiato ? 'l’Admin ha detto: va cambiato protocollo'
+            : P + ' va approvato dall’Admin';
+  if(fr.causa === 'rf') return 'Fuori regola dal ' + pasQuando(fr.dal) + ': ' + nomi(fr.dopo) + (fr.dopo.length > 1 ? ' accese' : ' accesa') + ' in ' + P + '. ' + esito;
+  if(fr.causa === 'regole') return 'Fuori regola con le regole di adesso (' + nomi(fr.da) + '). ' + esito;
+  return 'Fuori regola: in ' + P + ' da prima dei passaggi, con ' + nomi(fr.da) + '. ' + esito;
+}
+function fuoriDaDecidere(c){ var fr = fuoriRegola(c); return !!(fr && fr.k === 'a' && !fr.vaCambiato); }
+/* l'Admin decide su "va approvato": Resta (il cliente resta, la domanda si chiude) o Va cambiato (resta il segno finché il trainer cambia).
+   Si scrive come un passaggio dal protocollo a se stesso: così sta nello storico, con la data e le red flag di quel momento. */
+function fuoriDecidi(clientId, resta){
+  var c = pasClienti().filter(function(z){ return z.id === clientId; })[0], fr = fuoriRegola(c); if(!fr || fr.k !== 'a') return;
+  var t = Date.now();
+  c.state.passaggi = Array.isArray(c.state.passaggi) ? c.state.passaggi : [];
+  var p = {id:'p' + t.toString(36), da:fr.proto, a:fr.proto, motivo:'redflag', nota:fr.da.map(rfNomeId).join(', '), pt:'Admin', ts:t, deciso:t, conferma:true, stato:resta ? 'approvato' : 'rifiutato'};
+  if(resta){ p.fatto = t; p.visto = true; }
+  c.state.passaggi.push(p);
+  pasSalva(c); pasAdmin(); try{ clDisegna(); }catch(e){}
+  if(window.avvBadge) window.avvBadge();
+}
+/* rfSulProtocollo resta come nome vecchio: dice la riga del fuori regola */
+function rfSulProtocollo(c){ return fuoriTesto(fuoriRegola(c)); }
 /* ── LA SEDUTA SEGNATA DAI PROTOCOLLI IN CORNICE (Self, Load, Move) ──
    Il gesto che dice "allenamento fatto": Self la prima conferma del round, Load "Conferma sessione", Move il primo blocco messo nella seduta.
    Una seduta per protocollo e per giorno, nel diario del cliente: da lì la leggono lo storico, il quadro e Dettagli. */
@@ -15199,6 +15300,7 @@ document.getElementById('nc-rf').addEventListener('click', function(e){
     <div class="admin-pw-title">Accesso admin</div>
     <div class="admin-pw-cosa" id="admin-pw-cosa"></div>
     <div class="admin-pw-spiega" id="admin-pw-spiega"></div>
+    <div class="admin-pw-fuori" id="admin-pw-fuori"></div>
     <input spellcheck="false" type="password" id="admin-pw-inp" placeholder="password"
       onkeydown="if(event.key==='Enter'){adminPwConfirm();}">
     <div id="admin-pw-err">Password errata.</div>
@@ -24110,6 +24212,7 @@ function adminPwOpen(intent){
   var cosaEl = document.getElementById('admin-pw-cosa'), spiegaEl = document.getElementById('admin-pw-spiega');
   if(cosaEl) cosaEl.textContent = (intent && intent.cosa) || '';
   if(spiegaEl) spiegaEl.textContent = (intent && intent.spiega) || '';
+  var fuoriEl = document.getElementById('admin-pw-fuori'); if(fuoriEl) fuoriEl.textContent = (intent && intent.fuori) || '';
   var confBtn = document.querySelector('#admin-pw-modal .admin-pw-confirm');
   if(confBtn) confBtn.textContent = (intent && intent.conferma) || 'Entra';
   document.getElementById('admin-pw-modal').classList.add('open');

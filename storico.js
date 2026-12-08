@@ -90,6 +90,9 @@
       if(!p || !p.ts) return;
       var mot = p.motivo === 'primo' ? 'primo protocollo' : (p.nota || p.motivoNome || '');
       if(!mot && typeof window.pasMotivoDi === 'function'){ try{ mot = window.pasMotivoDi(p); }catch(e){} }
+      /* 8/12: la decisione dell'Admin su un cliente fuori regola: un passaggio dal protocollo a se stesso */
+      if(p.conferma){ metti({id:p.id, giorno:giornoDi(p.deciso || p.ts), ts:p.deciso || p.ts, proto:p.a, tipo:'passaggio', titolo:(p.stato === 'approvato' ? 'Resta in ' : 'Va cambiato ') + nomeP(p.a),
+             dett:'red flag: ' + (p.nota || ''), dett2:p.stato === 'approvato' ? 'deciso dall\u2019Admin' : 'l\u2019Admin: va cambiato protocollo', pt:p.pt, tutti:true}); return; }
       metti({id:p.id, giorno:giornoDi(p.fatto || p.ts), ts:p.fatto || p.ts, proto:p.a, tipo:'passaggio', titolo:(p.da === 'nuovo' ? 'Primo protocollo' : 'Passaggio'),
              dett:(p.da === 'nuovo' ? NOME[p.a] : nomeP(p.da) + ' → ' + nomeP(p.a)), dett2:[mot, PAS_STATO[p.stato] || ''].filter(Boolean).join(' · '), pt:p.pt, tutti:true});
     });

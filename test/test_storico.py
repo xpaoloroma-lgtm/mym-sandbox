@@ -62,27 +62,38 @@ def test_mesi_vecchi_chiusi_e_si_aprono(open_cliente):
         assert pg.js("document.querySelectorAll('#tl-content .sto-mese.aperto').length") == 3
 
 
-def test_dettagli_sono_lo_storico(sandbox):
-    pg = sandbox(960)
+def test_dettagli_finestra_con_timeline_e_percorso(sandbox):
+    """8/12: Dettagli è una finestra sopra la pagina. Stessa timeline del quadro (tutta la storia) e sotto il percorso:
+    un periodo per tratto, con sedute e trainer, e dentro i fatti. Nessuna seduta elencata una per una."""
+    pg = sandbox(1920)
     _demo(pg)
-    cid = pg.js("_csList.filter(function(c){return c.state&&clSedute(c).length>5&&!c.state.uscito})[0].id")
+    cid = 'Pietro Rinaldi'
+    c = "_csList.filter(function(c){return c.id===%s})[0]" % json.dumps(cid)
     pg.js("cdOpen(%s)" % json.dumps(cid)); pg.aspetta(800)
-    assert pg.js("!!document.querySelector('#cd-sto .sto-num')")
-    assert pg.js("document.querySelectorAll('#cd-sto .sto-mese').length") >= 1
-    tot = pg.js("+document.querySelector('#cd-sto .sto-num b').textContent")
-    assert tot == pg.js("clSedute(_csList.filter(function(c){return c.id===%s})[0]).length" % json.dumps(cid))
-    # niente timeline doppia (sta nel pannello di Protocolli)
-    assert pg.js("!!document.querySelector('#cd-screen .cl-tl')") is False
-    # le schede per modificare le red flag ci sono
-    assert pg.js("!!document.getElementById('cd-rf-carte')") is False, 'le schede per modificare stanno dietro "modifica"'
+    assert pg.js("!!document.querySelector('#cd-tl .cl-tl')")
+    per = pg.js("document.querySelectorAll('#cd-per .cd3-p').length")
+    assert per == pg.js("clTratti(%s).length" % c) and per >= 6
+    assert pg.js("document.querySelectorAll('#cd-per .cd3-p.aperto').length") == 1
+    assert pg.js("document.querySelector('#cd-per .cd3-p').classList.contains('ora')"), 'il periodo di adesso è il primo, aperto'
+    # tutte le sedute e tutti i fatti stanno in un periodo, nessuno si perde
+    assert pg.js("cdPeriodi(%s).reduce(function(n,p){return n+p.sedute},0)" % c) == pg.js("clSedute(%s).length" % c)
+    assert pg.js("cdPeriodi(%s).reduce(function(n,p){return n+p.fatti.length},0)" % c) == pg.js("Storico.voci(%s).filter(function(v){return /^(passaggio|progressione|redflag|uscito)$/.test(v.tipo)}).length" % c)
+    assert pg.js("!!document.querySelector('#cd-screen .sto-mese')") is False, 'niente elenco seduta per seduta'
+    # un clic apre un periodo; passandoci sopra si accende il suo tratto
+    pg.js("document.querySelectorAll('#cd-per .cd3-ph')[1].click()"); pg.aspetta(200)
+    assert pg.js("document.querySelectorAll('#cd-per .cd3-p.aperto').length") == 2
+    pg.p.hover('#cd-per .cd3-p:nth-child(2) .cd3-ph'); pg.aspetta(200)
+    assert pg.js("document.querySelectorAll('#cd-tl .cl-tl-linea.spenta').length") >= 3
+    # le schede per modificare le red flag stanno dietro "modifica"
+    assert pg.js("!!document.getElementById('cd-rf-carte')") is False
     pg.js("document.querySelector('[data-cd-mod]').click()"); pg.aspetta(300)
     assert pg.js("document.querySelectorAll('#cd-rf-carte .rf-card').length") >= 7
-    # scelta del protocollo
-    p = pg.js("document.querySelector('#cd-filtri [data-cd-f]:not([data-cd-f=\"\"])').getAttribute('data-cd-f')")
-    pg.js("document.querySelector('#cd-filtri [data-cd-f=\"%s\"]').click()" % p); pg.aspetta(300)
-    assert pg.js("document.querySelector('#cd-filtri .sel').getAttribute('data-cd-f')") == p
-    assert int(pg.js("document.querySelector('#cd-sto .sto-num b').textContent")) == _sedute(pg, cid, p)
-    pg.js("cdClose()"); pg.aspetta(200)
+    # si chiude con Esc e con un clic fuori
+    pg.p.keyboard.press('Escape'); pg.aspetta(200)
+    assert pg.js("document.getElementById('cd-screen').classList.contains('off')")
+    pg.js("cdOpen(%s)" % json.dumps(cid)); pg.aspetta(400)
+    pg.p.mouse.click(15, 500); pg.aspetta(200)
+    assert pg.js("document.getElementById('cd-screen').classList.contains('off')")
     pg.nessun_errore()
 
 

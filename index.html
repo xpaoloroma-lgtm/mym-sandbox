@@ -11174,7 +11174,10 @@ function clTratti(c){
     else out.push(t);
   });
   for(var i = 0; i < out.length - 1; i++) out[i].a = out[i + 1].da;
-  return out;
+  /* 8/12: due tratti di fila nello stesso protocollo sono un periodo solo (il passaggio e la prima seduta dello stesso giorno ne facevano due) */
+  var uniti = [];
+  out.forEach(function(t){ var u = uniti[uniti.length - 1]; if(u && u.proto === t.proto){ if(t.a > u.a) u.a = t.a; } else uniti.push({proto:t.proto, da:t.da, a:t.a, finto:t.finto}); });
+  return uniti;
 }
 /* dove una progressione Open è finita (★) o è stata interrotta (✕) */
 function clSegni(c){
@@ -11274,10 +11277,10 @@ function clTimeline(c, dalGiorno){
   corsie.forEach(function(p){ h += '<div class="cl-tl-riga" style="left:0;right:0;top:' + yy(p) + 'px"></div>'; });
   h += '<div class="cl-tl-oggi" style="left:' + x(oggi) + '%;height:' + (TOP + corsie.length * RH + 4) + 'px"><span>oggi</span></div>';
   var prec = null;
-  tratti.forEach(function(t){
+  tratti.forEach(function(t, ti){
     if(t.a <= inizio){ prec = t; return; }
     var xa = x(t.da), xb = x(t.a), col = CL_COLORE[t.proto] || '#8f9aa5';
-    if(xb - xa > 0) h += '<div class="cl-tl-linea" style="--lc:' + col + ';left:' + xa + '%;width:' + (xb - xa) + '%;top:' + (yy(t.proto) - 1) + 'px"></div>';
+    if(xb - xa > 0) h += '<div class="cl-tl-linea" data-tr="' + ti + '" style="--lc:' + col + ';left:' + xa + '%;width:' + (xb - xa) + '%;top:' + (yy(t.proto) - 1) + 'px"></div>';
     if(prec && prec.proto !== t.proto && t.da > inizio){
       var y0 = Math.min(yy(prec.proto), yy(t.proto)), y1 = Math.max(yy(prec.proto), yy(t.proto));
       h += '<div class="cl-tl-salto" style="left:' + xa + '%;top:' + y0 + 'px;height:' + (y1 - y0) + 'px"></div>';
@@ -12373,17 +12376,28 @@ function demoCasi(out, giorno){
   if(ld){ st = JSON.parse(JSON.stringify(ld.state)); rf(st, ['ipertensione'], 3); metti('Simone Arena', st); }
   if((st = base(aperta))){ rf(st, ['statine'], 200); rf(st, ['diabete'], 120); rf(st, ['ipertensione'], 1); c = metti('Laura Moretti', st); c.state.passaggi = [];
     /* 8/12: con statine e diabete Open andava approvato: l'ingresso è passato dall'Admin. Poi ieri l'ipertensione: non è più possibile */
-    var s0 = clSedute(c)[0], fa0 = s0 ? Math.max(1, Math.round((Date.now() - clData(s0.date).getTime()) / 864e5) + 1) : 30;
+    var s0 = clSedute(c)[0], t0 = s0 ? clData(s0.date).getTime() : Date.now() - 30 * 864e5;
+    (c.state.journal || []).forEach(function(j){ var tj = Date.parse(j.ts); if(tj && tj < t0) t0 = tj; });   /* l'ingresso viene prima di tutto quello che ha fatto in Open */
+    var fa0 = Math.max(1, Math.round((Date.now() - t0) / 864e5) + 1);
     var p0 = passaggio(c, 'nuovo', 'open', 'primo', 'approvato', fa0); p0.fatto = p0.ts; p0.deciso = p0.ts; }
   if((st = base(function(){ return true; }))){
     c = metti('Pietro Rinaldi', st); c.state.nick = 'Pietro R.';
+    /* 8/12: il cliente di partenza ha la sua storia; di quella resta solo l'ultimo periodo in Open (gli ultimi 150 giorni), il resto lo scrivono i passaggi qui sotto */
+    var lim = giorno(150), dopoLim = function(d){ return d && new Date(d) >= lim; };
+    c.state.demoPercorso = [];
+    if(Array.isArray(c.state.log)) c.state.log = c.state.log.filter(function(e){ return dopoLim(e.date || e.ts); });
+    if(c.state.open && Array.isArray(c.state.open.log)) c.state.open.log = c.state.open.log.filter(function(e){ return dopoLim(e.date || e.ts); });
+    if(Array.isArray(c.state.openArchive)) c.state.openArchive = c.state.openArchive.filter(function(a){ return dopoLim(a.endDate || a.archivedAt || a.startDate); });
+    c.state.journal = (c.state.journal || []).filter(function(j){ return dopoLim(j.ts); });
     c.state.notaCliente = 'Lavora su turni, il martedì arriva stanco. Menisco destro operato nel 2023. Preferisce non andare a terra.';
     c.state.redFlags = {flags:{}, custom:{attivo:true, nome:'Protesi anca destra', cosaFare:'niente flessione oltre 90 gradi', dal:giorno(700).getTime()}};
     rf(c.state, ['beta-bloccanti'], 400);
     var tappe = ['open','load','open','self','open','move','open'], fa = 1050;
     c.state.passaggi = [];
     for(var i = 1; i < tappe.length; i++){ fa -= 150; var p = passaggio(c, tappe[i-1], tappe[i], ['obiettivo','infortunio','rientro','frequenza'][i % 4], i % 2 ? 'approvato' : 'libero', fa); p.fatto = p.ts; p.visto = true; }
-    for(var g = 1080; g > 2; g -= 5) c.state.journal.push({ts:giorno(g).toISOString(), kind:'session', proto:'open', pt:['Ale','Fil','PR'][g % 3]});
+    /* 8/12: le sedute stanno nel protocollo di quel periodo (prima erano tutte Open: la timeline diceva Move e le sedute Open) */
+    for(var g = 1080; g > 2; g -= 5){ var pr = tappe[Math.max(0, Math.min(tappe.length - 1, Math.floor((1050 - g) / 150)))];
+      c.state.journal.push({ts:giorno(g).toISOString(), kind:'session', proto:pr, pt:['Ale','Fil','PR'][g % 3]}); }
   }
   if(ld){ st = JSON.parse(JSON.stringify(ld.state)); c = metti('Emma Valli', st); c.state.demoProto = 'open';
     if(!c.state.type){ var b2 = base(aperta); if(b2){ ['type','scheda','levels','current','pt','startDate','log','open'].forEach(function(k){ c.state[k] = b2[k]; }); } }
@@ -12689,20 +12703,31 @@ function sedutaSegna(clientId, proto, pt){
    Dettagli = tutto quello che è successo al cliente, cioè gli storici. È lo stesso storico che c'è a destra in ogni protocollo
    (storico.js), qui con tutti i protocolli insieme e la scelta del protocollo in alto. Il pannello in Protocolli resta la sintesi (timeline).
    A destra le red flag: quelle accese e le schede per modificarle (con le password, come sempre). */
-var _cdCliente = null, _cdFiltro = '', _cdModifica = false;
+/* ══ DETTAGLI (8/12/2026) ══ una finestra sopra la pagina (non una pagina nuova): si guarda e si torna dov'eri.
+   Parla la stessa lingua del quadro: la stessa timeline (qui tutta la storia, non solo l'ultimo anno) e gli stessi fatti.
+   Sotto la timeline il PERCORSO: una riga per ogni periodo passato in un protocollo, dal più recente, con lo stesso colore della linea.
+   Ogni periodo dice quando, quanto, quante sedute e con chi; dentro ci sono i suoi fatti (come entrato, progressioni ★ ✕, red flag).
+   Le sedute una per una non si elencano: sono la linea della timeline e il numero del periodo. Il dettaglio seduta per seduta sta nello storico di ogni protocollo. */
+var _cdCliente = null, _cdModifica = false, _cdAperti = null;
 function cdCli(){ return (_csList || []).find(function(z){ return z.id === _cdCliente; }); }
 function cdOpen(clientId){
   var corpo = document.getElementById('cd-corpo'); if(!corpo || !window.Storico) return;
-  _cdCliente = clientId; _cdFiltro = '';
-  corpo.innerHTML = '<div class="cd2"><div class="cd2-testa" id="cd-testa"></div><div class="cd2-in">'
-    + '<div class="cd2-sto"><div class="cd2-filtri" id="cd-filtri"></div><div id="cd-sto"></div></div>'
-    + '<div class="cd2-rf" id="cd-rf"></div></div></div>';
+  _cdCliente = clientId; _cdAperti = {}; _cdModifica = false;
+  corpo.innerHTML = '<div class="cd3"><div class="cd3-testa" id="cd-testa"></div>'
+    + '<div class="cd3-su"><div class="cd3-nota"><div class="cd-tit">Note</div><textarea id="cd-nota" class="cd-nota" spellcheck="false" placeholder="Niente di scritto"></textarea></div><div class="cd3-rf" id="cd-rf"></div></div>'
+    + '<div id="cd-tl"></div><div class="cd-tit cd3-pt">Percorso</div><div id="cd-per"></div></div>';
+  var c0 = cdCli(); document.getElementById('cd-nota').value = (c0 && c0.state && c0.state.notaCliente) || '';
   /* la nota del cliente si salva mentre si scrive (un attimo dopo l'ultimo tasto) */
   corpo.oninput = function(e){ if(!e.target || e.target.id !== 'cd-nota') return; var c = cdCli(); if(!c) return; if(!c.state) c.state = {};
     c.state.notaCliente = e.target.value; clearTimeout(window._cdNotaT); window._cdNotaT = setTimeout(function(){ if(typeof pasSalva === 'function') pasSalva(c); }, 600); };
-  _cdModifica = false;
-  corpo.onclick = function(e){ if(e.target.closest && e.target.closest('[data-cd-mod]')){ _cdModifica = !_cdModifica; cdDisegna(); return; }
-    var b = e.target.closest && e.target.closest('[data-cd-f]'); if(!b) return; _cdFiltro = b.getAttribute('data-cd-f'); cdDisegna(); };
+  corpo.onclick = function(e){
+    var t = e.target; if(!t.closest) return;
+    if(t.closest('[data-cd-chiudi]')){ cdClose(); return; }
+    if(t.closest('[data-cd-mod]')){ _cdModifica = !_cdModifica; cdDisegna(); return; }
+    var p = t.closest('[data-cd-per]'); if(p){ var k = p.getAttribute('data-cd-per'); _cdAperti[k] = !_cdAperti[k]; cdDisegna(); return; }
+  };
+  /* passando sopra un periodo si accende il suo tratto sulla timeline */
+  corpo.onmouseover = function(e){ var p = e.target.closest && e.target.closest('[data-cd-per]'); cdAccendi(p ? p.getAttribute('data-cd-per') : null); };
   /* le red flag di questo cliente si modificano qui, con le stesse schede e le stesse regole della finestra */
   window.RF_CURRENT_CLIENT = clientId;
   if(typeof rfLoadForClient === 'function') rfLoadForClient(clientId);
@@ -12714,46 +12739,82 @@ function cdOpen(clientId){
   if(typeof rfRender === 'function') rfRender(); else cdDisegna();
   document.getElementById('cd-screen').classList.remove('off');
 }
+function cdAccendi(k){
+  [].forEach.call(document.querySelectorAll('#cd-tl .cl-tl-linea'), function(l){ l.classList.toggle('spenta', k !== null && l.getAttribute('data-tr') !== k); });
+}
 function cdGiorno(t){
   if(!t) return '';
   var d = new Date(t);
   return d.getDate() + ' ' + CL_MESI[d.getMonth()] + ' ' + d.getFullYear();
 }
+function cdDurata(da, a){
+  var g = Math.max(1, Math.round((a - da) / 864e5));
+  return g < 14 ? g + (g === 1 ? ' giorno' : ' giorni') : g < 61 ? Math.round(g / 7) + ' settimane' : g < 730 ? Math.round(g / 30.4) + ' mesi' : (Math.round(g / 36.5) / 10) + ' anni';
+}
+/* i periodi: i tratti della timeline, dal più recente. Ognuno con le sue sedute (quante e con chi) e i suoi fatti */
+function cdPeriodi(c){
+  var tratti = clTratti(c), sed = clSedute(c), oggi = clOggi();
+  var fatti = Storico.voci(c).filter(function(v){ return v.tipo === 'passaggio' || v.tipo === 'progressione' || v.tipo === 'redflag' || v.tipo === 'uscito'; });
+  var per = tratti.map(function(t, i){
+    var fine = i === tratti.length - 1 ? new Date(oggi.getTime() + 864e5) : t.a;
+    var dentro = sed.filter(function(s){ var d = clData(s.date); return s.proto === t.proto && d >= t.da && d < fine; });
+    var chi = {}; dentro.forEach(function(s){ if(s.pt) chi[s.pt] = (chi[s.pt] || 0) + 1; });
+    return {i:i, proto:t.proto, da:t.da, a:i === tratti.length - 1 ? oggi : t.a, ultimo:i === tratti.length - 1, sedute:dentro.length,
+            chi:Object.keys(chi).sort(function(x, y){ return chi[y] - chi[x]; }).map(function(p){ return [p, chi[p]]; }), fatti:[]};
+  });
+  /* ogni fatto va nel periodo in cui cade; quelli prima del primo periodo vanno nel primo */
+  fatti.forEach(function(v){
+    var d = clData(v.giorno), dove = per[0];
+    per.forEach(function(p){ if(d >= p.da) dove = p; });
+    if(dove) dove.fatti.push(v);
+  });
+  return per.reverse();
+}
 function cdDisegna(){
   var c = cdCli(); if(!c) return;
   var st = c.state || {}, proto = c.state ? csCurrentProto(c) : null, k = (typeof clStato === 'function') ? clStato(c).k : '';
-  /* testa: nome, dove sta adesso, red flag accese */
+  var stato = k === 'uscito' ? 'non viene più' : k === 'fermo' ? 'fermo' : k === 'nuovo' ? 'nessun protocollo' : k === 'attesa' ? 'in attesa di approvazione' : k === 'pronto' ? 'nessuna seduta' : '';
+  var fr = (typeof fuoriRegola === 'function') ? fuoriRegola(c) : null;
+  document.getElementById('cd-testa').innerHTML = '<div class="cd2-nome">' + clEsc(c.id) + (st.nick ? '<em>' + clEsc(st.nick) + '</em>' : '') + '</div>'
+    + '<div class="cd2-dove">' + (proto ? '<b style="color:' + CL_COLORE[proto] + '">' + CL_NOME[proto] + '</b>' : '') + (stato ? '<span>' + stato + '</span>' : '') + '</div>'
+    + '<button type="button" class="cd3-x" data-cd-chiudi title="Chiudi (Esc)">×</button>'
+    + (fr ? '<div class="cd3-fuori">' + clEsc(fuoriTesto(fr)) + '</div>' : '');
+  /* red flag accese: una riga ciascuna (nome, da quando, cosa fai). Le schede per accendere e spegnere stanno dietro "modifica" */
   var rf = st.redFlags || {}, accese = [];
   (window.RF_DATA || []).forEach(function(f){ var x = rf.flags && rf.flags[f.id]; if(x && x.attivo) accese.push({nome:f.name, colore:f.color, dal:x.dal, nota:x.note || '', fai:f.shortDo}); });
   if(rf.custom && rf.custom.attivo) accese.push({nome:rf.custom.nome || 'Custom', colore:'#e8c878', dal:rf.custom.dal, nota:rf.custom.descrizione || '', fai:rf.custom.cosaFare || '', custom:true});
-  var stato = k === 'uscito' ? 'non viene più' : k === 'fermo' ? 'fermo' : k === 'nuovo' ? 'nessun protocollo' : k === 'attesa' ? 'in attesa di approvazione' : k === 'pronto' ? 'nessuna seduta' : '';
-  document.getElementById('cd-testa').innerHTML = '<div class="cd2-nome">' + clEsc(c.id) + '</div>'
-    + '<div class="cd2-dove">' + (proto ? '<b style="color:' + CL_COLORE[proto] + '">' + CL_NOME[proto] + '</b>' : '') + (stato ? '<span>' + stato + '</span>' : '') + '</div>';
-  /* scelta del protocollo: Tutto e i protocolli che hanno qualcosa nello storico */
-  var voci = Storico.voci(c), conta = {};
-  voci.forEach(function(v){ if(v.proto && v.tipo === 'seduta') conta[v.proto] = (conta[v.proto] || 0) + 1; else if(v.proto && !conta[v.proto]) conta[v.proto] = 0; });
-  var ps = ['open','self','load','lift','move','grid'].filter(function(p){ return p in conta; });
-  if(_cdFiltro && ps.indexOf(_cdFiltro) < 0) _cdFiltro = '';
-  document.getElementById('cd-filtri').innerHTML = '<button type="button" class="cd2-f' + (!_cdFiltro ? ' sel' : '') + '" data-cd-f="">Tutto</button>'
-    + ps.map(function(p){ return '<button type="button" class="cd2-f' + (_cdFiltro === p ? ' sel' : '') + '" data-cd-f="' + p + '" style="--pc:' + CL_COLORE[p] + '">' + CL_NOME[p] + '<em>' + conta[p] + '</em></button>'; }).join('');
-  Storico.monta(document.getElementById('cd-sto'), c, {corta:true, filtro:_cdFiltro || null, di:proto ? clChiScheda(c, proto) : '', vuoto:'Ancora niente'});
-  /* red flag: accese, poi le schede per modificarle */
-  /* le accese: una riga compatta ciascuna (nome, da quando, nota, cosa fai). Con 8 red flag la colonna resta leggibile.
-     Le schede per accendere e spegnere stanno dietro "Modifica": servono di rado, non devono allungare la pagina */
   var h = '<div class="cd-tit">Red flag <button type="button" class="cd-rf-elenco" onclick="rfpOpen()">tutte le red flag</button>'
         + '<button type="button" class="cd-rf-elenco" data-cd-mod>' + (_cdModifica ? 'chiudi' : 'modifica') + '</button></div>';
   h += accese.length ? '<div class="cd-rf2">' + accese.map(function(a){
-      return '<div class="cd-rf2-r" style="--rf-color:' + a.colore + '"><div class="cd-rf2-su"><b>' + clEsc(a.nome) + '</b><span>' + (a.dal ? 'dal ' + cdGiorno(a.dal) : 'data non registrata') + '</span></div>'
+      return '<div class="cd-rf2-r" style="--rf-color:' + a.colore + '" title="' + clEsc([a.nota, a.fai].filter(Boolean).join(' · ')) + '"><div class="cd-rf2-su"><b>' + clEsc(a.nome) + '</b><span>' + (a.dal ? 'dal ' + cdGiorno(a.dal) : 'data non registrata') + '</span></div>'
         + (a.nota ? '<div class="cd-rf2-n">' + clEsc(a.nota) + '</div>' : '')
         + (a.fai ? '<div class="cd-rf2-f">' + clEsc(a.fai) + '</div>' : '') + '</div>';
     }).join('') + '</div>' : '<div class="cd-niente">Nessuna</div>';
   var schede = document.getElementById('rf-cards-wrap');
-  h = '<div class="cd-tit">Note</div><textarea id="cd-nota" class="cd-nota" spellcheck="false">' + clEsc(st.notaCliente || '') + '</textarea>'
-    + '<div class="cd-tit" style="margin-top:26px">' + h.slice('<div class="cd-tit">'.length);
   if(_cdModifica) h += '<div id="cd-rf-carte" style="margin-top:14px">' + (schede ? schede.innerHTML : '') + '</div>';
-  var vecchia = document.getElementById('cd-nota'), fuoco = vecchia && document.activeElement === vecchia;
-  if(!fuoco) document.getElementById('cd-rf').innerHTML = h;   /* mentre si scrive la nota non si ridisegna */
+  document.getElementById('cd-rf').innerHTML = h;
+  /* la timeline: la stessa del quadro, da quando il cliente è arrivato */
+  var per = c.state ? cdPeriodi(c) : [], primo = per.length ? per[per.length - 1].da : null;
+  document.getElementById('cd-tl').innerHTML = per.length ? clTimeline(c, primo) : '';
+  /* il percorso: il periodo di adesso aperto, gli altri chiusi (si aprono con un clic) */
+  if(!per.length){ document.getElementById('cd-per').innerHTML = '<div class="cd-niente">Ancora niente</div>'; return; }
+  document.getElementById('cd-per').innerHTML = per.map(function(p){
+    var aperto = (p.i in _cdAperti) ? _cdAperti[p.i] : p.ultimo;
+    var chi = p.chi.map(function(x){ return x[0] + ' ' + x[1]; }).join(', ');
+    var fatti = p.fatti;
+    return '<div class="cd3-p' + (aperto ? ' aperto' : '') + (p.ultimo ? ' ora' : '') + '" style="--pc:' + (CL_COLORE[p.proto] || '#8f9aa5') + '">'
+      + '<button type="button" class="cd3-ph" data-cd-per="' + p.i + '"><i></i><b>' + CL_NOME[p.proto] + '</b>'
+      + '<span class="cd3-q">' + cdGiorno(p.da) + ' → ' + (p.ultimo ? (k === 'uscito' ? 'uscito' : 'oggi') : cdGiorno(p.a)) + '</span>'
+      + '<span class="cd3-d">' + cdDurata(p.da, p.a) + '</span>'
+      + '<span class="cd3-s">' + (p.sedute ? p.sedute + (p.sedute === 1 ? ' seduta' : ' sedute') : 'nessuna seduta') + '</span>'
+      + '<span class="cd3-c">' + clEsc(chi) + '</span>'
+      + '<span class="cd3-f">' + (fatti.length ? fatti.length + (fatti.length === 1 ? ' fatto' : ' fatti') : '') + '</span></button>'
+      + (aperto ? '<div class="cd3-fatti">' + (fatti.length ? fatti.map(function(v){ return Storico.riga(v, false, null, true); }).join('') : '<div class="cd-niente">Nessun fatto in questo periodo</div>') + '</div>' : '')
+      + '</div>';
+  }).join('');
 }
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && _cdCliente && !document.querySelector('#rfp-screen:not(.off)')) cdClose(); });
+window.addEventListener('load', function(){ var sc = document.getElementById('cd-screen'); if(sc) sc.addEventListener('click', function(e){ if(e.target === sc) cdClose(); }); });
 function cdClose(){
   _cdCliente = null; window.RF_CURRENT_CLIENT = null;
   var corpo = document.getElementById('cd-corpo'); if(corpo) corpo.innerHTML = '';
@@ -12790,6 +12851,42 @@ window.addEventListener('load', function(){
 });
 </script>
 <style>
+/* ══ 8/12 DETTAGLI: finestra sopra la pagina ══ */
+@media (min-width:900px), (pointer:fine){
+  body #cd-screen{top:57px !important;background:rgba(4,4,4,0.72);align-items:center;justify-content:center;padding:20px;box-sizing:border-box;}
+  body #cd-screen > #cd-corpo{flex:none !important;width:min(1240px, 96vw);max-height:calc(100vh - 57px - 40px);overflow-y:auto;background:var(--bg-panel, #121110);border:1px solid rgba(180,195,210,0.16);border-radius:4px;box-shadow:0 24px 80px rgba(0,0,0,.7);}
+  .cd3{padding:26px 30px 30px;font-family:var(--font);}
+  .cd3-testa{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin-bottom:20px;}
+  .cd3-testa .cd2-nome{font-size:26px;letter-spacing:3px;color:#f0ebdc;text-transform:uppercase;}
+  .cd3-testa .cd2-nome em{font-style:normal;font-size:13px;letter-spacing:1px;text-transform:none;color:rgba(200,214,228,.6);margin-left:12px;}
+  .cd3-testa .cd2-dove{display:flex;gap:12px;align-items:baseline;font-size:11px;letter-spacing:3px;text-transform:uppercase;}
+  .cd3-testa .cd2-dove span{color:rgba(200,214,228,.6);}
+  .cd3-x{margin-left:auto;background:none;border:0;cursor:pointer;font-size:26px;line-height:1;color:rgba(200,214,228,.7);padding:0 4px;}
+  .cd3-x:hover{color:#f0ebdc;}
+  .cd3-fuori{flex:1 1 100%;margin-top:4px;padding:6px 10px;border-left:2px solid #e07a7a;color:#f0c4bc;font-size:13px;}
+  .cd3-su{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-bottom:22px;}
+  .cd3-su .cd-nota{width:100%;box-sizing:border-box;min-height:62px;resize:vertical;}
+  .cd3-su .cd-tit,.cd3 .cd-tit{margin-top:0 !important;}
+  .cd3-rf .cd-rf2{display:flex;flex-direction:column;gap:6px;}
+  .cd3-rf .cd-rf2-r{padding:6px 10px;}
+  .cd3-rf .cd-rf2-n,.cd3-rf .cd-rf2-f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #cd-tl .cl-tl{margin:4px 0 8px;}
+  #cd-tl .cl-tl-linea{transition:opacity .15s;}
+  #cd-tl .cl-tl-linea.spenta{opacity:.18;}
+  .cd3-pt{margin:18px 0 8px !important;}
+  .cd3-p{border-top:1px solid rgba(180,195,210,0.1);}
+  .cd3-p:last-child{border-bottom:1px solid rgba(180,195,210,0.1);}
+  .cd3-ph{width:100%;display:grid;grid-template-columns:14px 70px 230px 100px 100px minmax(0,1fr) 70px;align-items:center;gap:12px;padding:11px 6px;background:none;border:0;cursor:pointer;text-align:left;font-family:var(--font);color:rgba(220,228,236,.9);font-size:13px;}
+  .cd3-ph:hover{background:rgba(255,255,255,0.03);}
+  .cd3-ph i{width:10px;height:3px;background:var(--pc);border-radius:2px;}
+  .cd3-ph b{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--pc);font-weight:600;}
+  .cd3-ph .cd3-c{color:rgba(200,214,228,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cd3-ph .cd3-d,.cd3-ph .cd3-f{color:rgba(200,214,228,.55);font-size:12px;}
+  .cd3-ph .cd3-f{text-align:right;}
+  .cd3-p.ora .cd3-ph{color:#f0ebdc;}
+  .cd3-fatti{padding:0 6px 12px 32px;}
+  @media (max-width:1100px){ .cd3-ph{grid-template-columns:14px 60px 200px 90px minmax(0,1fr) 60px;} .cd3-ph .cd3-d{display:none;} }
+}
 /* ══ 7/12 COLONNA DI DESTRA: barra + quadro ══ */
 @media (min-width:900px), (pointer:fine){
   #pr-zona{overflow:hidden !important;gap:12px !important;}

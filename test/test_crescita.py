@@ -46,17 +46,16 @@ def test_quadro_resta_della_stessa_forma(sandbox, larghezza):
     pg.nessun_errore()
 
 
-def test_dettagli_anni_passati_chiusi(sandbox):
+def test_dettagli_restano_corti(sandbox):
+    """Con anni di storia e 8 red flag: periodi chiusi tranne quello di adesso, red flag in righe compatte, la finestra non esce dallo schermo."""
     pg = sandbox(1920)
     _pesante(pg)
     pg.js("cdOpen('Giulia Santoro')"); pg.aspetta(800)
-    anni = pg.js("[].map.call(document.querySelectorAll('#cd-sto .sto-anno'),function(e){return e.getAttribute('data-sto-mese')+(e.classList.contains('aperto')?'+':'')})")
-    assert len(anni) >= 2 and not any(a.endswith('+') for a in anni), anni
-    pg.js("document.querySelector('#cd-sto .sto-anno .sto-mt').click()"); pg.aspetta(300)
-    assert pg.js("document.querySelectorAll('#cd-sto .sto-anno.aperto .sto-anno-mesi .sto-mese').length") >= 6
-    # le red flag accese sono righe compatte; le schede per modificarle solo a richiesta
+    assert pg.js("document.querySelectorAll('#cd-per .cd3-p.aperto').length") == 1
     assert pg.js("document.querySelectorAll('#cd-rf .cd-rf2-r').length") == 8
     assert pg.js("!!document.getElementById('cd-rf-carte')") is False
+    alto = pg.js("document.getElementById('cd-corpo').getBoundingClientRect().bottom")
+    assert alto <= pg.js("innerHeight")
     pg.nessun_errore()
 
 

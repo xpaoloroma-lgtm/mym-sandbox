@@ -12030,8 +12030,9 @@ function pasSchemaApri(tab){
               + '</div>';
   if(tab === 'grafico' && map) v.querySelector('#ps-mappa').appendChild(map);
   v.classList.add('si');
+  if(window.navAggiorna) window.navAggiorna();   /* la barra in alto dice quale scheda è aperta */
 }
-function pasSchemaChiudi(){ var v = document.getElementById('ps-velo'); if(v) v.classList.remove('si'); }
+function pasSchemaChiudi(){ var v = document.getElementById('ps-velo'); if(v) v.classList.remove('si'); if(window.navAggiorna) window.navAggiorna(); }
 /* (lo schema fisso nella pagina non c'è più: questa resta e non fa niente se il suo contenitore manca) */
 function pasSchemaPagina(chiave){
   var box = document.getElementById('ps-pagina'); if(!box) return;
@@ -12813,7 +12814,6 @@ function cdDisegna(){
       + '</div>';
   }).join('');
 }
-document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && _cdCliente && !document.querySelector('#rfp-screen:not(.off)')) cdClose(); });
 window.addEventListener('load', function(){ var sc = document.getElementById('cd-screen'); if(sc) sc.addEventListener('click', function(e){ if(e.target === sc) cdClose(); }); });
 function cdClose(){
   _cdCliente = null; window.RF_CURRENT_CLIENT = null;
@@ -12851,6 +12851,11 @@ window.addEventListener('load', function(){
 });
 </script>
 <style>
+/* ══ 8/12 le finestre stanno sotto la barra in alto: il percorso si legge e si usa sempre ══ */
+@media (min-width:900px), (pointer:fine){
+  body #ps-velo, body #nc-velo, body #admin-modal, body #admin-client-detail{top:57px !important;}
+  #nv-sopra{display:contents;}
+}
 /* ══ 8/12 DETTAGLI: finestra sopra la pagina ══ */
 @media (min-width:900px), (pointer:fine){
   body #cd-screen{top:57px !important;background:rgba(4,4,4,0.72);align-items:center;justify-content:center;padding:20px;box-sizing:border-box;}
@@ -13641,18 +13646,43 @@ window.addEventListener('load', function(){
   /* ── La barra in alto ──
      Il percorso si ricava da quello che c'è sullo schermo in quel momento. */
   var _navProtoNome = '', _navProtoCliente = '';   /* Move, Self, Load: il percorso è come in Open, protocollo › cliente */
-  /* Esercizi si apre SOPRA la pagina dove sei: il percorso resta quello di sotto, con "Esercizi" in fondo */
-  function navEse(){ return navSopra() !== ''; }
-  /* Red Flags ed Esercizi stanno SOPRA la pagina dove sei: una sola alla volta */
-  function navSopra(){
-    if(vis('login-splash')) return '';
-    if(vis('ese-screen')) return 'Esercizi';
-    if(vis('rfp-screen')) return 'Red Flags';
-    /* i Dettagli aperti dalla barra sopra un protocollo: il protocollo resta nel percorso */
-    if(vis('cd-screen') && (vis('duo-screen') || vis('load-screen'))) return 'Dettagli';
-    return '';
+  /* ══ LE FINESTRE SOPRA LA PAGINA (8/12/2026) ══
+     Dettagli, Grafico e Regole, Nuovo cliente, Red Flags, Esercizi, Admin, la red flag del protocollo: si aprono sopra la pagina dove sei.
+     La barra in alto le mette in fondo al percorso, nell'ordine in cui sono state aperte: "Sandbox › Protocolli › Dettagli › Red Flags".
+     L'ultimo pezzo è dove sei. Un clic su un pezzo prima chiude quello che sta sopra; Esc e Indietro chiudono l'ultima aperta. Un elenco solo, qui. */
+  function aperto(id, cl){ var e = document.getElementById(id); return !!e && (cl ? e.classList.contains(cl) : !e.classList.contains('off')); }
+  var NAV_SOPRA = [
+    {id:'cd-screen', su:function(){ return aperto('cd-screen'); }, nome:function(){ return 'Dettagli'; }, chiudi:function(){ cdClose(); }},
+    {id:'ps-velo', su:function(){ return aperto('ps-velo', 'si'); }, nome:function(){ return (typeof _psTab !== 'undefined' && _psTab === 'grafico') ? 'Grafico dei protocolli' : 'Regole dei passaggi'; }, chiudi:function(){ pasSchemaChiudi(); }},
+    {id:'nc-velo', su:function(){ return aperto('nc-velo', 'si'); }, nome:function(){ return 'Nuovo cliente'; }, chiudi:function(){ ncChiudi(); }},
+    {id:'rfp-screen', su:function(){ return aperto('rfp-screen'); }, nome:function(){ return 'Red Flags'; }, chiudi:function(){ rfpClose(); }},
+    {id:'ese-screen', su:function(){ return aperto('ese-screen'); }, nome:function(){ return 'Esercizi'; }, chiudi:function(){ eseClose(); }},
+    {id:'rf-modal', su:function(){ return aperto('rf-modal', 'open'); }, nome:function(){ return 'Red flag'; }, chiudi:function(){ rfClose(); }},
+    {id:'admin-modal', su:function(){ return aperto('admin-modal', 'open'); }, nome:function(){ return 'Admin'; }, chiudi:function(){ adminClose(); }},
+    {id:'admin-client-detail', su:function(){ return aperto('admin-client-detail', 'open'); }, nome:function(){ return (typeof _adminDetailClient !== 'undefined' && _adminDetailClient) || 'Cliente'; }, chiudi:function(){ adminCloseClient(); }}
+  ];
+  var _navPila = [];   /* gli id delle finestre aperte, nell'ordine in cui si sono aperte */
+  function navPila(){
+    if(vis('login-splash')){ _navPila = []; return []; }
+    _navPila = _navPila.filter(function(id){ return NAV_SOPRA.some(function(f){ return f.id === id && f.su(); }); });
+    NAV_SOPRA.forEach(function(f){ if(f.su() && _navPila.indexOf(f.id) < 0) _navPila.push(f.id); });
+    return _navPila.map(function(id){ return NAV_SOPRA.filter(function(f){ return f.id === id; })[0]; });
   }
+  window.navPila = function(){ return navPila().map(function(f){ return f.nome(); }); };
+  /* chiude le finestre aperte dopo la n-esima (n = -1: tutte), dall'ultima */
+  function navChiudiSopra(n){ var p = navPila(); for(var i = p.length - 1; i > n; i--){ try{ p[i].chiudi(); }catch(e){} } navAggiorna(); }
+  window.navChiudiUltima = function(){ var p = navPila(); if(!p.length) return false; navChiudiSopra(p.length - 2); return true; };
+  function navEse(){ return navPila().length > 0; }
+  function navSopra(){ var p = navPila(); return p.length ? p[p.length - 1].nome() : ''; }
   function navSopraChiudi(){ if(vis('ese-screen')) eseClose(); if(vis('rfp-screen')) rfpClose(); }
+  /* Admin: un clic apre (con la password), un altro clic con Admin aperto lo chiude */
+  window.navAdmin = function(){ if(aperto('admin-modal', 'open')){ adminClose(); navAggiorna(); return; } adminPwOpen(); };
+  /* Esc chiude l'ultima finestra aperta, una alla volta. Prima la domanda della password, se c'è (non è un posto, è una domanda) */
+  window.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape') return;
+    if(aperto('admin-pw-modal', 'open')){ if(typeof adminPwClose === 'function') adminPwClose(); e.stopImmediatePropagation(); e.preventDefault(); return; }
+    if(window.navChiudiUltima()){ e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
   /* i tasti di sistema della barra: un clic apre, un altro clic sullo stesso richiude e sei dov'eri */
   window.navSis = function(k){
     if(vis('login-splash')) return;
@@ -13666,7 +13696,6 @@ window.addEventListener('load', function(){
     if(vis('login-splash')) return 'login';
     if(vis('duo-screen')) return 'duo';
     if(vis('load-screen')) return 'load';
-    if(vis('cd-screen')) return 'cd';
     if(vis('ore-screen')) return 'ore';
     if(vis('riu-screen')) return 'riu';
     if(vis('ingresso')) return 'sandbox';
@@ -13683,7 +13712,6 @@ window.addEventListener('load', function(){
     else if(d !== 'sandbox' && d !== 'login') l1 = 'Protocolli';
     /* Esercizi aperto da dentro un prototipo (da Move): il prototipo resta nel percorso, e ci si torna */
     var l3 = '', sopra = navSopra(), ese = !!sopra;
-    if(d === 'cd') l2 = 'Dettagli cliente';
     if(d === 'load'){ l2 = _navProtoNome; l3 = _navProtoCliente; if(!l3 && !ese) l2 += ' · prototipo, non salva'; }
     if(d === 'duo'){ l2 = 'Open'; l3 = (window._duo ? window._duo.ids.filter(Boolean).join(' + ') : ''); }   /* due clienti insieme: nel percorso ci sono tutti e due i nomi */
     var conProto = (d === 'elenco' || d === 'dentro');
@@ -13700,10 +13728,11 @@ window.addEventListener('load', function(){
     $('bc-sep-0').classList.toggle('nv-no', !conProto);
     $('bc-sep-0').style.display = conProto ? '' : 'none';
     ['bc-client','bc-sep-1','bc-focus','bc-sep-2','bc-rf-indicator'].forEach(function(i){ var e=$(i); if(e) e.classList.toggle('nv-no', !conProto); });
-    /* l'ultimo pezzo visibile è dove si è: non è un tasto */
-    $('nv-fine').textContent = sopra;
-    $('nv-fine').classList.toggle('nv-no', !ese);
-    $('nv-sf').classList.toggle('nv-no', !ese);
+    /* in fondo al percorso le finestre aperte sopra la pagina, nell'ordine di apertura. L'ultimo pezzo è dove si è: non è un tasto */
+    var pila = navPila(), box = $('nv-sopra');
+    if(!box){ box = document.createElement('span'); box.id = 'nv-sopra'; $('breadcrumb').appendChild(box); }
+    box.innerHTML = pila.map(function(f, i){ return '<span class="bc-sep">\u203a</span><span class="bc-item nv-pezzo" data-sopra="' + i + '" data-id="' + f.id + '">' + String(f.nome()).replace(/[&<>"]/g, '') + '</span>'; }).join('');
+    $('nv-fine').textContent = ''; $('nv-fine').classList.add('nv-no'); $('nv-sf').classList.add('nv-no');
     /* i tasti di sistema ci sono sempre (non alla password); quello della pagina aperta resta lì, acceso */
     ['nv-ese','nv-adm'].forEach(function(i){ $(i).classList.toggle('nv-no', d === 'login'); });
     /* Red Flags non ha più un tasto fisso: le red flag che contano sono quelle del cliente, e stanno nella sua zona qui sotto.
@@ -13714,12 +13743,16 @@ window.addEventListener('load', function(){
     $('nv-adm').classList.toggle('chiama', _daAppr > 0);
     $('nv-adm').classList.toggle('avviso', !_daAppr && d !== 'login' && typeof pasAvvisi === 'function' && pasAvvisi() > 0);
     $('nv-rf').classList.toggle('acceso', sopra === 'Red Flags');
-    $('nv-ese').classList.toggle('acceso', sopra === 'Esercizi');
+    $('nv-ese').classList.toggle('acceso', pila.some(function(f){ return f.id === 'ese-screen'; }));
+    $('nv-adm').classList.toggle('acceso', pila.some(function(f){ return f.id === 'admin-modal'; }));
     /* in Open il percorso finisce al cliente: il focus (es. "secondo buffer") non è un posto dove si va, non sta nella barra */
     if(typeof _currentProto !== 'undefined' && _currentProto === 'open'){ ['bc-focus','bc-sep-2'].forEach(function(i){ var e=$(i); if(e) e.classList.add('nv-no'); }); }
-    var pezzi = ['nv-sb','nv-l1','nv-l2','nv-l3','bc-proto','bc-client','bc-focus','nv-fine'].map($).filter(function(e){
-      return e && !e.classList.contains('nv-no') && e.style.display !== 'none';
-    });
+    var pezzi = ['nv-sb','nv-l1','nv-l2','nv-l3','bc-proto','bc-client','bc-focus'].map($).filter(function(e){
+      return e && !e.classList.contains('nv-no') && e.style.display !== 'none' && (e.textContent || '').trim();
+    }).concat([].slice.call(box.querySelectorAll('.nv-pezzo')));
+    /* un pezzo vuoto non si vede, e nemmeno la sua freccia */
+    ['nv-l1','nv-l2','nv-l3','bc-proto','bc-client','bc-focus'].forEach(function(i){ var e = $(i); if(e && !(e.textContent || '').trim()) e.classList.add('nv-no'); });
+    [].forEach.call($('breadcrumb').querySelectorAll('.bc-item'), function(e){ e.classList.remove('bc-active'); });   /* niente resta acceso da prima */
     pezzi.forEach(function(e, i){
       var ultimo = (i === pezzi.length - 1);
       e.classList.toggle('bc-active', ultimo);
@@ -13774,6 +13807,7 @@ window.addEventListener('load', function(){
     if(typeof cdOpen === 'function') cdOpen(id);
   });
   function navChiudiFinestre(){
+    navChiudiSopra(-1);
     if(vis('duo-screen') && typeof duoEsci === 'function') duoEsci();
     if(vis('load-screen')) prototipoClose();
     if(vis('ese-screen')) eseClose();
@@ -13807,10 +13841,13 @@ window.addEventListener('load', function(){
   /* Con Esercizi aperto, un clic sul percorso prima lo chiude. Se hai cliccato il pezzo dove eri già
      (l'ultimo prima di "Esercizi"), finisce lì: sei tornato dov'eri. Altrimenti il clic fa il suo giro normale. */
   document.getElementById('breadcrumb').addEventListener('click', function(ev){
+    var pezzo = ev.target.closest('.bc-item'); if(!pezzo) return;
+    /* un pezzo delle finestre: si chiude quello che sta sopra e si resta lì */
+    if(pezzo.hasAttribute('data-sopra')){ ev.stopPropagation(); ev.preventDefault(); navChiudiSopra(+pezzo.getAttribute('data-sopra')); return; }
     if(!navEse()) return;
-    var pezzo = ev.target.closest('.bc-item'); if(!pezzo || pezzo.id === 'nv-fine') return;
-    var visibili = [].filter.call(this.querySelectorAll('.bc-item'), function(e){ return e.id !== 'nv-fine' && !e.classList.contains('nv-no') && e.style.display !== 'none' && e.offsetParent; });
-    navSopraChiudi();
+    /* un pezzo della pagina: prima si chiudono tutte le finestre. Se è il pezzo dove si era (l'ultimo della pagina), finisce lì */
+    var visibili = [].filter.call(this.querySelectorAll('.bc-item'), function(e){ return !e.hasAttribute('data-sopra') && e.id !== 'nv-fine' && !e.classList.contains('nv-no') && e.style.display !== 'none' && e.offsetParent; });
+    navChiudiSopra(-1);
     if(pezzo === visibili[visibili.length - 1]){ ev.stopPropagation(); ev.preventDefault(); navAggiorna(); }
   }, true);
   if(typeof bcUpdate === 'function'){
@@ -13823,7 +13860,7 @@ window.addEventListener('load', function(){
   }
   if(window.MutationObserver){
     var _no = new MutationObserver(navAggiorna);
-    ['login-splash','ingresso','proto-select','cs','ore-screen','riu-screen','ese-screen','load-screen','rfp-screen','cd-screen'].forEach(function(i){
+    ['login-splash','ingresso','proto-select','cs','ore-screen','riu-screen','ese-screen','load-screen','rfp-screen','cd-screen','duo-screen','ps-velo','nc-velo','admin-modal','admin-client-detail','rf-modal'].forEach(function(i){
       var e = document.getElementById(i);
       if(e) _no.observe(e, {attributes:true, attributeFilter:['class']});
     });
@@ -13838,6 +13875,7 @@ window.addEventListener('load', function(){
      Dai tre riquadri (o dalla password) Indietro esce davvero. */
   function vis(id){ var e = document.getElementById(id); return !!e && !e.classList.contains('off'); }
   function passoIndietro(){
+    if(window.navChiudiUltima && window.navChiudiUltima()) return true;
     var fin = [['ese-screen', window.eseClose], ['rfp-screen', window.rfpClose], ['load-screen', window.prototipoClose], ['cd-screen', window.cdClose],
                ['ore-screen', window.oreClose], ['riu-screen', window.riuClose]];
     for(var i=0;i<fin.length;i++){
@@ -13852,7 +13890,9 @@ window.addEventListener('load', function(){
     csOpen();   /* da dentro un cliente, Indietro porta alla pagina Protocolli */
     return true;
   }
-  if(window.history && history.pushState){
+  /* 8/12: solo la pagina di fuori. Dentro una cornice (Open in due colonne) il pushState finiva nella storia comune e Indietro tornava indietro dentro la cornice */
+  var _dentroCornice = false; try{ _dentroCornice = window.parent !== window; }catch(e){ _dentroCornice = true; }
+  if(window.history && history.pushState && !_dentroCornice){
     history.pushState({mym:1}, '');
     window.addEventListener('popstate', function(){
       var mosso = false;
@@ -15517,7 +15557,7 @@ document.getElementById('nc-rf').addEventListener('click', function(e){
     <span class="nv-sempre" id="nv-cli"></span>
     <button class="hdr-btn nv-sempre nv-sis" id="nv-rf" onclick="navSis('rf')">Red Flags</button>
     <button class="hdr-btn nv-sempre nv-sis" id="nv-ese" onclick="navSis('ese')">Esercizi</button>
-    <button class="hdr-btn nv-sempre nv-sis" id="nv-adm" onclick="adminPwOpen()">Admin</button>
+    <button class="hdr-btn nv-sempre nv-sis" id="nv-adm" onclick="navAdmin()">Admin</button>
     <button class="hdr-btn nv-sempre" id="demo-btn" onclick="demoCambia()" title="Clienti finti per vedere le pagine piene. Non salva niente.">demo</button>
     <button class="hdr-btn undo-btn" id="undo-btn" onclick="undoLast()" disabled>undo</button>
     <button class="reset-btn" id="hdr-reset-btn" onclick="resetSplashOpen()" style="display:none">reset</button>

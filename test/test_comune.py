@@ -90,7 +90,7 @@ def test_dettagli_del_cliente_dalla_barra(sandbox):
     pg.p.click('.nv-cli-b'); pg.aspetta(600)
     assert pg.js("!document.getElementById('cd-screen').classList.contains('off')")
     assert pg.js("document.elementFromPoint(480,400).closest('#cd-screen')!==null"), 'i Dettagli devono stare sopra Open'
-    assert pg.js("document.getElementById('nv-fine').textContent") == 'Dettagli'
+    assert pg.js("document.querySelector('#breadcrumb .bc-active').textContent") == 'Dettagli'
     pg.p.click('.cd-rf-elenco'); pg.aspetta(500)
     assert pg.js("document.elementFromPoint(480,400).closest('#rfp-screen')!==null"), 'l\'elenco delle red flag si apre sopra i Dettagli'
     pg.js("rfpClose()"); pg.aspetta(200)

@@ -256,10 +256,18 @@ col.c-nm{width:auto!important}
    Una riga in cima dà il nome ai due gruppi di colonne, e una riga verticale li separa lungo tutta la tabella. */
 thead tr.gr th{top:0!important;height:19px;padding:5px 6px 0!important;font-size:9px!important;letter-spacing:2.4px!important;color:var(--lo)!important;cursor:default;background:#16140f}
 thead tr.lb th{top:19px!important}
-thead tr.gr th:nth-child(2), thead tr.gr th:nth-child(3),
-thead tr.lb th:nth-child(3), thead tr.lb th:nth-child(10),
-thead tr.fr th:nth-child(3), thead tr.fr th:nth-child(9),
-.wrap tbody td:nth-child(3), .wrap tbody td:nth-child(10){border-left:1px solid rgba(180,195,210,.16)!important}
+/* 9/12: i gruppi seguono i protocolli. Open · Self · Open Load (con la Famiglia, che vale per loro) · Load (la sua classificazione) ·
+   Move (posizione e famiglia di Move) · Attrezzi. Ogni gruppo ha il nome nel colore del suo protocollo e una riga verticale che lo separa. */
+thead tr.gr th:nth-child(n+2),
+thead tr.lb th:nth-child(3), thead tr.lb th:nth-child(7), thead tr.lb th:nth-child(8), thead tr.lb th:nth-child(10),
+thead tr.fr th:nth-child(3), thead tr.fr th:nth-child(6), thead tr.fr th:nth-child(7), thead tr.fr th:nth-child(9),
+.wrap tbody td:nth-child(3), .wrap tbody td:nth-child(7), .wrap tbody td:nth-child(8), .wrap tbody td:nth-child(10){border-left:1px solid rgba(180,195,210,.16)!important}
+thead tr.gr th.g-open{color:#d4a84a!important;box-shadow:inset 0 2px 0 rgba(212,168,74,.55)}
+thead tr.gr th.g-load{color:#78a5e1!important;box-shadow:inset 0 2px 0 rgba(120,165,225,.55)}
+thead tr.gr th.g-move{color:#78cd9b!important;box-shadow:inset 0 2px 0 rgba(120,205,155,.55)}
+thead tr.gr th.g-att{box-shadow:inset 0 2px 0 rgba(180,195,210,.3)}
+thead tr.lb th:nth-child(7){color:rgba(120,165,225,.9)!important}
+thead tr.lb th:nth-child(8), thead tr.lb th:nth-child(9){color:rgba(120,205,155,.9)!important}
 tbody td:nth-child(10), tbody td:nth-child(11){background:rgba(255,255,255,.012)}
 thead tr.lb th:nth-child(10), thead tr.lb th:nth-child(11){letter-spacing:.5px!important}
 /* quanti pezzi: un numero in fondo alla casella dell'attrezzo. ×1 si vede solo sulla riga del mouse, da ×2 in su sempre */
@@ -326,8 +334,8 @@ thead tr.lb th:nth-child(3),thead tr.lb th:nth-child(4),thead tr.lb th:nth-child
    caselle senza spunta, pick vuoti, segni di video e descrizione mancanti si vedono solo sulla riga dove sta il mouse.
    La tabella non si allarga a tutto il monitor: le colonne stanno vicine al nome, e il blocco è centrato.
    Righe alternate + riga sotto il mouse ben segnata, per tenere l'occhio sull'orizzontale. */
-.wrap table{width:1340px!important;max-width:100%!important;margin:0 auto}
-.bar.add{padding-left:max(14px, calc((100% - 1340px) / 2))!important;padding-right:max(14px, calc((100% - 1340px) / 2))!important}
+.wrap table{width:1600px!important;max-width:100%!important;margin:0 auto}
+.bar.add{padding-left:max(14px, calc((100% - 1600px) / 2))!important;padding-right:max(14px, calc((100% - 1600px) / 2))!important}
 col.c-id{width:46px!important} col.c-nm{width:auto!important} col.c-op{width:52px!important} col.c-ost{width:80px!important}
 col.c-pk{width:132px!important} col.c-fil{width:160px!important} col.c-att{width:150px!important}
 table{font-size:13.5px!important}
@@ -378,8 +386,9 @@ thead tr.gr th{letter-spacing:2.6px!important}
 }
 /* 9/12 la colonna della famiglia di Move: misure a ogni larghezza; a metà monitor Move e gli attrezzi si stringono un poco per farle posto */
 col.c-fm{width:170px!important}
-@media (max-width:1400px){ col.c-fm{width:120px!important} col.c-fil{width:104px!important} col.c-att{width:90px!important} }
-@media (max-width:900px){ col.c-fm{width:104px!important} col.c-fil{width:96px!important} col.c-att{width:82px!important} }
+@media (max-width:1400px){ col.c-fm{width:96px!important} col.c-fil{width:116px!important} col.c-att{width:76px!important} col.c-pk{width:93px!important} col.c-ld{width:102px!important}
+  thead tr.lb th:nth-child(7){letter-spacing:0!important;overflow:visible} }
+@media (max-width:900px){ col.c-ld{width:92px!important} col.c-fm{width:104px!important} col.c-fil{width:96px!important} col.c-att{width:82px!important} }
 #add-fmv.off{opacity:.35;pointer-events:none}
 #add-fmv .as-c.on{border-color:var(--fc);color:var(--fc);background:none}
 thead tr.fr th#q-n{text-align:right;padding-right:6px!important;font-size:14px!important;font-weight:700;color:var(--gold);letter-spacing:0!important;line-height:22px;overflow:visible;white-space:nowrap}
@@ -570,16 +579,16 @@ body.p-int #sv{margin-left:auto}
  </div>
 </div>
 <div class="wrap"><table>
-<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk"><col class="c-fil"><col class="c-fm"><col class="c-att"><col class="c-att"></colgroup>
-<thead><tr class="gr"><th colspan="2"></th><th colspan="7">Protocolli</th><th colspan="2">Attrezzi</th></tr>
-<tr class="lb"><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Load</th><th data-k="pos">Move</th><th data-k="fmv">Famiglia Move</th><th data-k="attr">1°</th><th data-k="attr2">2°</th></tr>
+<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk c-ld"><col class="c-fil"><col class="c-fm"><col class="c-att"><col class="c-att"></colgroup>
+<thead><tr class="gr"><th colspan="2"></th><th colspan="4" class="g-open">Open · Self · Open Load</th><th class="g-load">Load</th><th colspan="2" class="g-move">Move</th><th colspan="2" class="g-att">Attrezzi</th></tr>
+<tr class="lb"><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Classificazione</th><th data-k="pos">Posizione</th><th data-k="fmv">Famiglia</th><th data-k="attr">1°</th><th data-k="attr2">2°</th></tr>
 <tr class="fr"><th id="q-n" title="Esercizi trovati"></th><th><input id="q" placeholder="Cerca…" spellcheck="false" autocomplete="off"></th>
 <th colspan="2"><label><select id="f-open"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
 <th><label><select id="f-ost"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
 <th><label><select id="f-fam"><option value="">tutte</option><option>Upper</option><option>Lower</option><option>Buffer</option><option>Core</option><option>Cardio Tempo</option></select></label></th>
-<th><label><select id="f-ste"><option value="">tutti</option><option>Fondamentale</option><option>Complementare</option><option>Fond./Compl.</option><option value="*">con ruolo</option><option value="!">da sistemare in Interdip.</option></select></label></th>
+<th><label><select id="f-ste"><option value="">tutti</option><option>Fondamentale</option><option>Complementare</option><option>Fond./Compl.</option><option value="!">da sistemare in Interdip.</option></select></label></th>
 <th><label><select id="f-pos"></select></label></th>
-<th><label><select id="f-fmv"><option value="">tutte</option><option>Mobilità dorsale</option><option>Mobilità anca</option><option>Mobilità colonna in rotazione</option><option>Coordinazione</option><option>Overhead</option><option>Stretching</option><option>Ritmo scapolo-omerale</option><option>Catene dinamiche</option><option value="*">da segnare</option></select></label></th>
+<th><label><select id="f-fmv"><option value="">tutte</option><option>Mobilità dorsale</option><option>Mobilità anca</option><option>Mobilità colonna in rotazione</option><option>Coordinazione</option><option>Overhead</option><option>Stretching</option><option>Ritmo scapolo-omerale</option><option>Catene dinamiche</option></select></label></th>
 <th colspan="2"><label><select id="f-att"></select></label></th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div id="pg-att"></div>
@@ -765,7 +774,7 @@ function draw(){
  var L=R.filter(function(r){
   if(q&&(r.nome+' '+r.label+' '+r.desc).toLowerCase().indexOf(q)<0)return false;
   if(fs==='!'?!(window.INT_PROB&&INT_PROB[r._k]):fs==='*'?!r.ste:(fs&&r.ste!==fs))return false;
-  if(fp&&r.pos!==fp)return false; if(fm==='*'?!(r.pos&&!r.fmv):(fm&&r.fmv!==fm))return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; if(fa==='?'?!!r.attr:(fa&&r.attr!==fa&&r.attr2!==fa))return false; return true;});
+  if(fp&&r.pos!==fp)return false; if(fm&&r.fmv!==fm)return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; if(fa==='?'?!!r.attr:(fa&&r.attr!==fa&&r.attr2!==fa))return false; return true;});
  L.sort(function(a,b){var x=a[sortK],y=b[sortK];if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;
   return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*sortD;});
  document.getElementById('n').textContent=L.length;

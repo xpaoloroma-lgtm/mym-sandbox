@@ -95,7 +95,11 @@ def test_famiglie_di_move(esercizi, larghezza):
     """9/12/2026: gli esercizi di Move si classificano con le famiglie di Move (dettate da Paolo), in una colonna loro."""
     pg = esercizi(larghezza)
     assert pg.js("FAM_MOVE") == FAM_MOVE
-    assert pg.js("[].map.call(document.querySelectorAll('thead tr.lb th'),function(t){return t.textContent})")[8] == 'Famiglia Move'
+    # le colonne stanno nel gruppo del loro protocollo: la Famiglia con Open, Self e Open Load; Load da solo; Move con la sua famiglia
+    assert pg.js("[].map.call(document.querySelectorAll('thead tr.gr th'),function(t){return t.textContent+'/'+t.colSpan})") == \
+        ['/2', 'Open · Self · Open Load/4', 'Load/1', 'Move/2', 'Attrezzi/2']
+    assert pg.js("[].map.call(document.querySelectorAll('thead tr.lb th'),function(t){return t.dataset.k})")[2:9] == \
+        ['open', 'open', 'ost', 'fam', 'ste', 'pos', 'fmv']
     # senza posizione in Move la famiglia di Move non si sceglie
     i = _riga(pg, False)
     assert pg.js("document.querySelector('#tb [data-f=\"fmv\"][data-i=\"%d\"]').disabled" % i)
@@ -106,11 +110,10 @@ def test_famiglie_di_move(esercizi, larghezza):
     pg.p.click('#pm button[data-v="Overhead"]'); pg.aspetta(200)
     assert pg.js("R[%d].fmv" % i) == 'Overhead'
     assert pg.js("MOD[R[%d]._k].fmv" % i) == 'Overhead', 'resta salvata'
-    # il filtro trova gli esercizi di quella famiglia; "da segnare" quelli di Move senza famiglia
+    # il filtro trova gli esercizi di quella famiglia
     pg.js("var s=document.getElementById('f-fmv'); s.value='Overhead'; s.dispatchEvent(new Event('input'))"); pg.aspetta(200)
     assert pg.js("document.querySelectorAll('#tb tr').length") == pg.js("R.filter(function(r){return r.fmv==='Overhead'}).length") >= 1
-    pg.js("var s=document.getElementById('f-fmv'); s.value='*'; s.dispatchEvent(new Event('input'))"); pg.aspetta(200)
-    assert pg.js("document.querySelectorAll('#tb tr').length") == pg.js("R.filter(function(r){return r.pos&&!r.fmv}).length")
+    assert pg.js("[].map.call(document.querySelectorAll('#f-fmv option'),function(o){return o.textContent}).slice(1)") == FAM_MOVE, 'solo le 8 famiglie'
     pg.js("var s=document.getElementById('f-fmv'); s.value=''; s.dispatchEvent(new Event('input'))"); pg.aspetta(200)
     # tolto da Move, la famiglia di Move si svuota
     pg.p.click('#tb [data-f="pos"][data-i="%d"]' % i); pg.aspetta(200)
@@ -133,3 +136,21 @@ def test_nuovo_esercizio_di_move_chiede_la_famiglia(esercizi):
     r = pg.js("R.filter(function(r){return r.nome==='Prova famiglia Move'})[0]")
     assert r['pos'] == 'In piedi' and r['fmv'] == 'Coordinazione'
     pg.nessun_errore()
+
+
+@pytest.mark.parametrize('larghezza,altezza', ((1920, 1000), (960, 900), (940, 860)))
+def test_nomi_degli_esercizi_hanno_spazio(esercizi, larghezza, altezza):
+    """9/12/2026: il nome dell'esercizio era quasi sempre troncato. A tutto schermo si legge intero;
+    a metà monitor la colonna del nome ha almeno 210px (prima 184 a 960) e i valori di Famiglia e Load non si troncano (soglie scelte, non misure)."""
+    pg = esercizi(larghezza)
+    pg.p.set_viewport_size({'width': larghezza, 'height': altezza}); pg.aspetta(300)
+    nome = pg.js("document.querySelector('thead tr.lb th:nth-child(2)').getBoundingClientRect().width")
+    tronchi = lambda sel: pg.js("[].filter.call(document.querySelectorAll('%s'),function(e){return e.scrollWidth>e.clientWidth+1}).length" % sel)
+    if larghezza >= 1920:
+        assert tronchi('#tb td:nth-child(2)') <= 5
+    else:
+        assert nome >= 210
+    assert tronchi('#tb td:nth-child(6) .ed-pos.on .pv') == 0
+    assert tronchi('#tb td:nth-child(7) .ed-pos.on .pv') == 0
+    assert tronchi('thead th') == 0
+    assert not pg.js("var w=document.querySelector('.wrap'); w.scrollWidth>w.clientWidth"), 'niente scorrimento orizzontale'

@@ -3163,8 +3163,9 @@ load(); setUnit(); openDay();
 #su-riga > .warm-riga, #su-riga > #warm{flex:1;min-width:0;margin:0 !important;}
 #su-riga > #view-only-banner{order:0 !important;margin:0 !important;height:46px !important;}
 #su-riga > .btn, #su-riga > .sess{flex:none;height:46px !important;}
-/* i tasti di simulazione (ci sono finché Self è una prova): in fondo alla colonna di destra */
-.in-sandbox #rk-col > .sim{flex:none;flex-wrap:wrap;justify-content:center;margin:10px 12px 12px;}
+/* i tasti di simulazione (ci sono finché Self è una prova): nella prima riga, prima di Undo */
+#su-riga > .sim{flex:none;height:46px;box-sizing:border-box;}
+#su-riga > .sim .sim-lbl{display:none;}
 
 /* ═══ CAMBIA ESERCIZIO E TOGLI (5/12): tutti e due sul bordo destro del blocco, oltre il grafico, uno sopra l'altro
    (sopra cambia, sotto togli). Compaiono passando sul blocco. ═══ */
@@ -3182,7 +3183,8 @@ load(); setUnit(); openDay();
   var su = document.createElement('div'); su.id = 'su-riga';
   warm.parentNode.insertBefore(su, warm); su.appendChild(warm);
   ['view-only-banner','undo'].forEach(function(i){ var e = document.getElementById(i); if(e) su.appendChild(e); });
-  var sim = document.querySelector('header .sim'), col = document.getElementById('rk-col'); if(sim && col) col.appendChild(sim);
+  /* 9/12: i tasti di simulazione nella prima riga, prima di Undo. In fondo alla colonna di destra finivano sopra il grafico del cambio (a metà monitor) */
+  var sim = document.querySelector('header .sim'), und = document.getElementById('undo'); if(sim && und && und.parentNode === su) su.insertBefore(sim, und);
 })();
 </script>
 <script src="ese-descr.js"></script>

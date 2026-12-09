@@ -114,8 +114,8 @@ def load_pagina(apri):
 @pytest.fixture
 def sandbox(apri):
     """La Sandbox (index.html) con la sessione finta, già dentro."""
-    def _f(larghezza=960, rotte=None, attesa=2500):
-        pg = apri('index.html', larghezza, sessione=True, attesa=attesa, rotte=rotte)
+    def _f(larghezza=960, rotte=None, attesa=2500, altezza=1000):
+        pg = apri('index.html', larghezza, altezza, sessione=True, attesa=attesa, rotte=rotte)
         return pg
     return _f
 

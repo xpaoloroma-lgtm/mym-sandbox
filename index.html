@@ -358,7 +358,7 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
 .obj-main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
 .obj-accent{height:3px;width:100%;flex-shrink:0;filter:blur(0px);}
 .obj-hero{flex-shrink:0;padding:20px 28px 16px;border-bottom:1px solid var(--border);}
-.obj-counter{font-size:7px;font-weight:300;letter-spacing:4px;color:var(--text-xlo);text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.obj-counter{font-size:8px;font-weight:300;letter-spacing:4px;color:var(--text-xlo);text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
 .obj-counter-prog{display:flex;align-items:center;gap:8px;}
 .obj-prog-bar{width:64px;height:1px;background:rgba(180,195,210,0.08);}
 .obj-prog-fill{height:100%;}
@@ -371,7 +371,7 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
 .obj-family-tag{font-size:8px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--text-xlo);}
 .fam-levels{flex-shrink:0;display:flex;gap:6px;padding:12px 28px;border-bottom:1px solid var(--border);}
 .fam-lvl-item{flex:1;display:flex;flex-direction:column;gap:4px;}
-.fam-lvl-label{font-size:6px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-xlo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fam-lvl-label{font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-xlo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .fam-lvl-bars{display:flex;gap:2px;height:3px;}
 .fam-lvl-bar{flex:1;border-radius:2px;background:rgba(180,195,210,0.07);}
 .fam-lvl-num{font-size:10px;font-weight:300;color:var(--text-lo);line-height:1;}
@@ -1880,7 +1880,7 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
   color:rgba(220,200,130,0.95);
 }
 .session-auto-pt-label{
-  font-family:var(--font);font-size:7px;font-weight:300;
+  font-family:var(--font);font-size:8px;font-weight:300;
   letter-spacing:4px;text-transform:uppercase;
   color:rgba(180,195,210,0.82);
   margin-bottom:10px;
@@ -4252,7 +4252,7 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
   color:rgba(180,195,210,0.88);
 }
 .admin-close{
-  background:none;border:none;cursor:pointer;
+  background:none;border:none;cursor:pointer;padding:4px 8px;
   font-size:14px;color:rgba(180,195,210,0.82);transition:color 0.12s;
 }
 .admin-close:hover{color:rgba(180,195,210,0.90);}
@@ -10567,6 +10567,7 @@ tr.ore-scala td{border-top:1px solid var(--border);}
 #nv-ese{order:20;} #nv-adm{order:21;} #demo-btn{order:30;}
 .nv-cli-pt{font-size:11px;letter-spacing:.5px;color:rgba(190,204,218,.6);white-space:nowrap;}
 .nv-cli-pt b{font-weight:600;letter-spacing:1px;color:rgba(232,220,192,.95);}
+.nv-cli-b.corto{letter-spacing:1px !important;padding:0 7px !important;gap:5px !important;}   /* 9/12: con due clienti a metà monitor il percorso deve starci tutto */
 .nv-cli-b{display:inline-flex !important;align-items:center;gap:7px;max-width:300px;white-space:nowrap;height:30px;box-sizing:border-box;padding:0 10px;border:1px solid rgba(220,100,100,.45);border-radius:3px;font-family:var(--font);font-size:9.5px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;cursor:default;}
 .nv-cli-b > span:last-child{overflow:hidden;text-overflow:ellipsis;}
 .nv-cli-b.rf{border-color:rgba(220,100,100,.5) !important;color:rgba(240,160,160,1) !important;letter-spacing:1.6px !important;}
@@ -11275,7 +11276,7 @@ function clTimeline(c, dalGiorno){
     m = new Date(m.getFullYear(), m.getMonth() + 1, 1, 12);
   }
   corsie.forEach(function(p){ h += '<div class="cl-tl-riga" style="left:0;right:0;top:' + yy(p) + 'px"></div>'; });
-  h += '<div class="cl-tl-oggi" style="left:' + x(oggi) + '%;height:' + (TOP + corsie.length * RH + 4) + 'px"><span>oggi</span></div>';
+  h += '<div class="cl-tl-oggi" style="left:' + x(oggi) + '%;top:16px;height:' + (TOP + corsie.length * RH + 4 - 16) + 'px"><span>oggi</span></div>';   /* 9/12: la linea di oggi parte sotto i nomi dei mesi */
   var prec = null;
   tratti.forEach(function(t, ti){
     if(t.a <= inizio){ prec = t; return; }
@@ -11295,16 +11296,21 @@ function clTimeline(c, dalGiorno){
     if(frt.causa === 'rf') h += '<div class="cl-tl-rf" style="left:calc(' + fa0 + '% - 4px);top:' + (yy(frt.proto) - 4) + 'px"></div>';
   }
   /* dove c'è stato un passaggio di protocollo: un punto sul salto. Toccandolo si legge perché, chi e quando */
+  var occ = [];   /* 9/12: dove sono già i punti e i segni, perché non si coprano a metà monitor (x in %, y in px) */
   if(c.state && typeof pasFatti === 'function') pasFatti(c).forEach(function(p){
     var d = clData(pasGiorno(p.fatto)); if(d <= inizio) return;
     var ya = yy(p.da), yb = yy(p.a), ym = (corsie.indexOf(p.da) === -1) ? yb : Math.round((ya + yb) / 2);
-    h += '<button type="button" class="cl-tl-pas ' + p.stato + (_pasVisto === p.id ? ' sel' : '') + '" data-pas="' + clEsc(p.id) + '" style="left:calc(' + x(d) + '% - 6px);top:' + (ym - 6) + 'px" aria-label="Passaggio di protocollo"></button>';
+    occ.push({x:x(d), t:ym - 10, b:ym + 10});
+    h += '<button type="button" class="cl-tl-pas ' + p.stato + (_pasVisto === p.id ? ' sel' : '') + '" data-pas="' + clEsc(p.id) + '" style="left:calc(' + x(d) + '% - 10px);top:' + (ym - 10) + 'px" aria-label="Passaggio di protocollo"></button>';
   });
   segni.forEach(function(s){
     if(s.d <= inizio) return;
-    var px = x(s.d), cy = yy('open');
+    var px = x(s.d), cy = yy('open'), top = cy;
+    /* un segno vicino a un punto o a un altro segno scende di una riga. 4% è una scelta: a metà monitor sono circa 18px */
+    while(occ.some(function(o){ return Math.abs(o.x - px) < 4 && o.t < top + 18 && o.b > top; })) top += 14;
+    occ.push({x:px, t:top, b:top + 18});
     h += '<div class="cl-tl-taglio" style="left:calc(' + px + '% - 1px);top:' + (cy - 4) + 'px"></div>'
-       + '<button type="button" class="cl-tl-segno' + (_pasVisto === s.voce.id ? ' sel' : '') + '" data-pas="' + clEsc(s.voce.id) + '" style="left:calc(' + px + '% - 7px);top:' + (cy + 4) + 'px"' + (s.perche ? ' title="' + clEsc(s.perche) + '"' : '') + '>' + s.simb + '</button>';
+       + '<button type="button" class="cl-tl-segno' + (_pasVisto === s.voce.id ? ' sel' : '') + '" data-pas="' + clEsc(s.voce.id) + '" style="left:calc(' + px + '% - 9px);top:' + top + 'px"' + (s.perche ? ' title="' + clEsc(s.perche) + '"' : '') + '>' + s.simb + '</button>';
   });
   h += '</div>';
   corsie.forEach(function(p){
@@ -11679,8 +11685,8 @@ function pasRfNuova(c){
    - "Non si può" non dipende dall'approvazione: quel passaggio non esiste. Move è per chi parte da zero o non può fare altro:
      da Move si va SOLO in Open. Da Open non si salta in Lift: si passa da Load.
    - Open ha due righe: a progressione finita e a metà. A metà serve sempre la richiesta, perché si vuole sapere perché si cambia.
-   - Grid non è collegato a niente: ci si arriva da qualunque protocollo e da Grid si va in qualunque protocollo, ma SEMPRE con l'approvazione,
-     in entrata e in uscita.
+   - Grid non è collegato a niente: ci si arriva da qualunque protocollo, sempre con l'approvazione. Da Grid si esce libero
+     verso Open e verso Move (il trainer va, l'Admin riceve l'avviso); verso Self, Load e Lift serve l'approvazione (Paolo, 9/12).
    - "nuovo" è il cliente appena inserito, che sceglie il primo protocollo: libero in Open, Move e Load; Self, Lift e Grid passano dall'Admin (Paolo, 7/12). */
 var PAS_REGOLE = {
   openMeta:   {self:'R', load:'R', lift:'X', move:'R', grid:'R'},
@@ -11689,7 +11695,7 @@ var PAS_REGOLE = {
   load:       {open:'L', self:'L', lift:'L', move:'R', grid:'R'},
   lift:       {load:'L', self:'L', open:'R', move:'R', grid:'R'},
   move:       {open:'L', self:'X', load:'X', lift:'X', grid:'R'},
-  grid:       {open:'R', self:'R', load:'R', lift:'R', move:'R'},
+  grid:       {open:'L', self:'R', load:'R', lift:'R', move:'L'},   /* 9/12: verso Open e Move libero, con l'avviso */
   nuovo:      {open:'L', self:'R', load:'L', lift:'R', move:'L', grid:'R'}   /* 7/12: il nuovo parte libero solo in Open, Move, Load */
 };
 /* RED FLAG E PROTOCOLLI (7/12/2026). Chi può fare cosa: per ogni protocollo, per ogni red flag.
@@ -12314,6 +12320,13 @@ function demoGenera(){
      I numeri sono una scelta. Nessuna richiesta finta in attesa: Admin si accende solo per quello che si prova davvero. */
   out.push({id:'Nadia Conti', ts:Date.now(), state:{log:[], journal:[], passaggi:[]}});
   var fermi = out.filter(function(c){ var st = c.state; if(!st || st.demoProto || csCurrentProto(c) !== 'open') return false; var s = clSedute(c); return s.length && clGiorniDa(clData(s[s.length - 1].date)) > 30; });
+  /* 9/12: i dati finti dipendono dalla data di oggi; se i fermi sono meno di 7 si prendono i clienti di Open fermi da più tempo,
+     così i casi (3 fermi, 2 usciti, 2 da iniziare) ci sono sempre, qualunque giorno sia */
+  if(fermi.length < 7){
+    var piu = out.filter(function(c){ var st = c.state; if(!st || st.demoProto || fermi.indexOf(c) >= 0 || csCurrentProto(c) !== 'open') return false; return clSedute(c).length > 0; })
+      .sort(function(x, y){ var a1 = clSedute(x), b1 = clSedute(y); return clData(a1[a1.length - 1].date) - clData(b1[b1.length - 1].date); });
+    fermi = fermi.concat(piu.slice(0, 7 - fermi.length));
+  }
   var via = {};
   fermi.forEach(function(c, i){
     var st = c.state;
@@ -13127,7 +13140,7 @@ window.addEventListener('load', function(){
   .cl-tl-mese{position:absolute;top:0;font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:rgba(190,204,218,0.5);padding-left:4px;border-left:1px solid rgba(180,195,210,0.07);box-sizing:border-box;}
   .cl-tl-mese.dopo{color:rgba(190,204,218,0.28);}
   .cl-tl-oggi{position:absolute;top:0;width:0;border-left:1px solid rgba(240,235,220,0.75);}
-  .cl-tl-oggi span{position:absolute;left:5px;bottom:-2px;font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#f0ebdc;}
+  .cl-tl-oggi span{position:absolute;right:5px;bottom:-2px;text-shadow:0 0 3px #000,0 0 3px #000;font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#f0ebdc;}
   .cl-tl-nome{position:absolute;right:0;width:76px;display:flex;align-items:center;gap:9px;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#f0ebdc;white-space:nowrap;}
   .cl-tl-nome i{width:3px;height:11px;background:var(--lc);}
   .cl-tl-nome.tratt i{background:none;border-left:3px dashed rgba(200,214,228,0.7);box-sizing:border-box;}
@@ -13136,7 +13149,7 @@ window.addEventListener('load', function(){
   .cl-tl-linea{position:absolute;height:3px;border-radius:2px;background:var(--lc);box-shadow:0 0 8px var(--lc), 0 0 2px var(--lc);}
   .cl-tl-salto{position:absolute;width:1px;background:rgba(240,235,220,0.45);}
   .cl-tl-taglio{position:absolute;width:2px;height:9px;background:#0c0b0a;}
-  .cl-tl-segno{all:unset;position:absolute;z-index:3;cursor:pointer;text-shadow:0 0 3px #000,0 0 3px #000;width:14px;text-align:center;font-size:10px;line-height:10px;color:#f0ebdc;}
+  .cl-tl-segno{all:unset;position:absolute;z-index:3;cursor:pointer;text-shadow:0 0 3px #000,0 0 3px #000;width:18px;height:18px;text-align:center;font-size:10px;line-height:18px;color:#f0ebdc;}
   .cl-piede{display:flex;align-items:center;gap:12px;margin-top:12px;white-space:nowrap;}
   .cl-piede button{flex:none;white-space:nowrap;}
   .cl-legenda{display:flex;gap:14px;flex:none;font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:rgba(190,204,218,0.6);}
@@ -13262,9 +13275,11 @@ header > #breadcrumb, header > .bc{margin-right:auto!important;}
 /* i nomi dei protocolli sulla griglia non sono tasti: niente manina */
 [data-fp]{cursor:default !important;}
 /* ══ PASSAGGI DI PROTOCOLLO ══ */
-.cl-tl-pas{position:absolute;width:12px;height:12px;padding:0;border-radius:50%;border:1px solid #f0ebdc;background:#14120e;cursor:pointer;z-index:2;}
-.cl-tl-pas.approvato{background:#f0ebdc;}
-.cl-tl-pas:hover,.cl-tl-pas.sel{box-shadow:0 0 0 3px rgba(228,184,90,.75);}
+/* 9/12: il punto si vede da 12px, ma si prende in 20px (a metà monitor col mouse) */
+.cl-tl-pas{position:absolute;width:20px;height:20px;padding:0;border:0;background:none;cursor:pointer;z-index:2;}
+.cl-tl-pas::before{content:'';position:absolute;left:4px;top:4px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1px solid #f0ebdc;background:#14120e;}
+.cl-tl-pas.approvato::before{background:#f0ebdc;}
+.cl-tl-pas:hover::before,.cl-tl-pas.sel::before{box-shadow:0 0 0 3px rgba(228,184,90,.75);}
 /* la storia dei passaggi: righe allineate in colonne */
 .pas-storia{margin-top:10px;border-top:1px solid rgba(180,195,210,.14);}
 .pas-s{display:grid;grid-template-columns:12px 86px 104px minmax(0,1fr) auto 74px;align-items:center;column-gap:10px;padding:7px 4px;border-bottom:1px solid rgba(180,195,210,.10);font-size:12.5px;color:rgba(225,232,240,.92);cursor:pointer;}
@@ -13447,6 +13462,7 @@ header .header-right{flex:none;}
 @media (max-width:1300px){
   header{padding:0 14px !important;}
   header .bc-item{letter-spacing:1px !important;}
+  header .hdr-lungo{display:none;}   /* 9/12: a metà monitor "Conferma" basta; la parola intera è nel titolo */
   header #nv-sb{letter-spacing:3px !important;}
   header .bc-sep{margin:0 5px !important;}
   header .header-right{gap:8px !important;}
@@ -13679,7 +13695,9 @@ window.addEventListener('load', function(){
     /* Esercizi aperto da dentro un prototipo (da Move): il prototipo resta nel percorso, e ci si torna */
     var l3 = '', sopra = navSopra(), ese = !!sopra;
     if(d === 'load'){ l2 = _navProtoNome; l3 = _navProtoCliente; if(!l3 && !ese) l2 += ' · prototipo, non salva'; }
-    if(d === 'duo'){ l2 = 'Open'; l3 = (window._duo ? window._duo.ids.filter(Boolean).join(' + ') : ''); }   /* due clienti insieme: nel percorso ci sono tutti e due i nomi */
+    if(d === 'duo'){ l2 = 'Open'; var dd = window._duo ? window._duo.ids.filter(Boolean) : [];
+      /* 9/12: con due clienti, a metà monitor, nel percorso bastano i nomi: i cognomi sono in testa alle due colonne */
+      l3 = dd.length > 1 ? dd.map(function(n){ return String(n).split(' ')[0]; }).join(' + ') : (dd[0] || ''); }   /* due clienti insieme: nel percorso ci sono tutti e due i nomi */
     var conProto = (d === 'elenco' || d === 'dentro');
     $('nv-l1').textContent = l1;
     $('nv-l2').textContent = l2;
@@ -13764,8 +13782,8 @@ window.addEventListener('load', function(){
       var testo = due ? esc(String(id).split(' ')[0]) : (rf.length && corti.length <= 30 ? esc(corti) : (rf.length ? rf.length + ' red flag' : 'Dettagli'));
       /* in Protocolli il nome del cliente non è nel percorso: lo dice la zona, sennò non si capisce di chi sono le red flag */
       if(d === 'protocolli') testo = esc(id) + (rf.length ? ' \u00b7 ' + (corti.length <= 22 ? esc(corti) : rf.length + ' red flag') : '');
-      if(due) testo = esc(String(id).split(' ')[0]) + ' \u00b7 ' + (corti.length <= 18 ? esc(corti) : rf.length + ' red flag');
-      h += '<span class="nv-cli-b rf" data-cli="' + esc(id) + '" title="' + esc(id) + ' \u00b7 red flag: ' + esc(nomi.join(', ')) + '">'
+      if(due) testo = esc(String(id).split(' ')[0]);   /* 9/12: con due clienti i pallini e il nome; i nomi delle red flag stanno nel titolo */
+      h += '<span class="nv-cli-b rf' + (due ? ' corto' : '') + '" data-cli="' + esc(id) + '" title="' + esc(id) + ' \u00b7 red flag: ' + esc(nomi.join(', ')) + '">'
         + '<span class="nv-cli-rf">' + punti + '</span><span>' + testo + '</span></span>';
     });
     box.innerHTML = h; box.classList.remove('nv-no');
@@ -15515,7 +15533,7 @@ document.getElementById('nc-rf').addEventListener('click', function(e){
     <!-- LE COSE DI SISTEMA: stessi tasti, stesso posto, stesso ordine in ogni pagina. Red Flags ed Esercizi si aprono SOPRA la pagina dove sei
          e richiudendoli torni lì; Admin chiede la password. Quello che serve a un protocollo solo sta nella sua pagina, non qui. -->
     <button class="hdr-btn nv-sempre nv-sis nv-no" id="nv-duo" type="button" onclick="duoScegli(-1)">+ cliente</button>
-    <button class="hdr-btn nv-sempre nv-no" id="duo-conf" type="button" onclick="duoConferma()">Conferma sessione</button>
+    <button class="hdr-btn nv-sempre nv-no" id="duo-conf" type="button" onclick="duoConferma()" title="Conferma sessione">Conferma<span class="hdr-lungo"> sessione</span></button>
     <span class="nv-sempre" id="nv-pt"></span>
     <!-- IL CLIENTE CON CUI SEI (6/12): compare solo quando c'è un cliente (dentro un protocollo, con due clienti, o scelto in Protocolli).
          Dice chi ci lavora e le sue red flag; cliccandolo si aprono i suoi Dettagli. Dopo, sempre uguali: Esercizi e Admin. -->
@@ -18233,7 +18251,7 @@ function renderObj(){
         '<span>Obiettivo <strong style="color:var(--text-mid)">'+String(state.current+1).padStart(2,'0')+'</strong> di '+steps.length+'</span>'+
         '<div class="obj-counter-prog">'+
           '<div class="obj-prog-bar"><div class="obj-prog-fill" style="width:'+pct+'%;background:'+color+'"></div></div>'+
-          '<span style="color:'+color+';font-size:7px;letter-spacing:1px;">'+pct+'%</span>'+
+          '<span style="color:'+color+';font-size:8px;letter-spacing:1px;">'+pct+'%</span>'+
         '</div>'+
       '</div>'+
       '<div class="obj-title-row">'+

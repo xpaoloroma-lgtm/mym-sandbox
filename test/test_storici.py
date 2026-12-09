@@ -23,6 +23,11 @@ def _entra(pg, proto, cid=None):
 def _storico(pg, proto):
     """la pagina (o la cornice) con lo storico del protocollo, già aperto; e dove sta dentro"""
     if proto == 'grid':
+        # in Grid la domanda sulla seduta arriva 5 secondi dopo l'ingresso: si aspetta e si risponde "Solo consultazione"
+        for _ in range(16):
+            if pg.js("document.getElementById('session-auto-splash').classList.contains('open')"): break
+            pg.aspetta(500)
+        pg.js("(function(){var s=document.getElementById('session-auto-splash'); if(s&&s.classList.contains('open')&&window.sessionAutoSkip) sessionAutoSkip();})()"); pg.aspetta(300)
         pg.js("(function(){var b=[].filter.call(document.querySelectorAll('button'),function(x){return /consultazione/i.test(x.textContent)&&x.offsetParent})[0]; if(b) b.click(); document.getElementById('grid-tl-panel').classList.add('sto-aperto')})()")
         pg.aspetta(400)
         return pg.p.main_frame, '#grid-tl-content'

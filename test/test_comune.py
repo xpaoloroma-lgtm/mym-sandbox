@@ -113,7 +113,8 @@ def test_barra_dentro_self_load_move(sandbox, proto, quale):
 
 def test_due_clienti_una_zona_per_cliente(sandbox):
     pg = sandbox(960)
-    cid = _demo(pg)
+    _demo(pg)
+    cid = 'Laura Moretti'   # tutti e due con red flag: una zona ciascuno
     pg.js("_clAperto=%s; _clPtScelto={id:%s,pt:'PR'}; clEntra(%s)" % (json.dumps(cid), json.dumps(cid), json.dumps(cid))); pg.aspetta(3000)
     pg.js("duoScegli(-1)"); pg.aspetta(1200)
     pg.js("(()=>{var b=[].slice.call(document.querySelectorAll('#duo-velo button, #duo-velo [onclick]')).filter(e=>/Davide Orlandi/.test(e.textContent))[0]; if(b) b.click();})()")

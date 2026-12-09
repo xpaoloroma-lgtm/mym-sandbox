@@ -257,11 +257,11 @@ col.c-nm{width:auto!important}
 thead tr.gr th{top:0!important;height:19px;padding:5px 6px 0!important;font-size:9px!important;letter-spacing:2.4px!important;color:var(--lo)!important;cursor:default;background:#16140f}
 thead tr.lb th{top:19px!important}
 thead tr.gr th:nth-child(2), thead tr.gr th:nth-child(3),
-thead tr.lb th:nth-child(3), thead tr.lb th:nth-child(9),
-thead tr.fr th:nth-child(3), thead tr.fr th:nth-child(8),
-.wrap tbody td:nth-child(3), .wrap tbody td:nth-child(9){border-left:1px solid rgba(180,195,210,.16)!important}
-tbody td:nth-child(9), tbody td:nth-child(10){background:rgba(255,255,255,.012)}
-thead tr.lb th:nth-child(9), thead tr.lb th:nth-child(10){letter-spacing:.5px!important}
+thead tr.lb th:nth-child(3), thead tr.lb th:nth-child(10),
+thead tr.fr th:nth-child(3), thead tr.fr th:nth-child(9),
+.wrap tbody td:nth-child(3), .wrap tbody td:nth-child(10){border-left:1px solid rgba(180,195,210,.16)!important}
+tbody td:nth-child(10), tbody td:nth-child(11){background:rgba(255,255,255,.012)}
+thead tr.lb th:nth-child(10), thead tr.lb th:nth-child(11){letter-spacing:.5px!important}
 /* quanti pezzi: un numero in fondo alla casella dell'attrezzo. ×1 si vede solo sulla riga del mouse, da ×2 in su sempre */
 .ed-pos .qn{flex:none;font-style:normal;margin-left:auto;padding:0 4px;border-radius:2px;font-size:11px;font-weight:700;line-height:16px;color:rgba(200,214,228,.6);opacity:0}
 .ed-pos .qn.piu{opacity:1;color:#17150f;background:var(--gold)}
@@ -333,8 +333,8 @@ col.c-pk{width:132px!important} col.c-fil{width:160px!important} col.c-att{width
 table{font-size:13.5px!important}
 tbody td{height:32px;padding:3px 7px!important;border-bottom:1px solid rgba(180,195,210,.05)!important}
 tbody tr:nth-child(even) td{background:rgba(255,255,255,.022)}
-tbody td:nth-child(9), tbody td:nth-child(10){background:none}
-tbody tr:nth-child(even) td:nth-child(9), tbody tr:nth-child(even) td:nth-child(10){background:rgba(255,255,255,.022)}
+tbody td:nth-child(10), tbody td:nth-child(11){background:none}
+tbody tr:nth-child(even) td:nth-child(10), tbody tr:nth-child(even) td:nth-child(11){background:rgba(255,255,255,.022)}
 .wrap tbody tr:hover td{background:rgba(212,168,74,.1)!important}
 .wrap tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 tbody tr:hover td.nm{color:#fff}
@@ -376,6 +376,12 @@ thead tr.gr th{letter-spacing:2.6px!important}
   col.c-pk{width:92px!important} col.c-fil{width:110px!important} col.c-att{width:90px!important}
   .ed-pos{font-size:11px!important;padding:0 4px!important}
 }
+/* 9/12 la colonna della famiglia di Move: misure a ogni larghezza; a metà monitor Move e gli attrezzi si stringono un poco per farle posto */
+col.c-fm{width:170px!important}
+@media (max-width:1400px){ col.c-fm{width:120px!important} col.c-fil{width:104px!important} col.c-att{width:90px!important} }
+@media (max-width:900px){ col.c-fm{width:104px!important} col.c-fil{width:96px!important} col.c-att{width:82px!important} }
+#add-fmv.off{opacity:.35;pointer-events:none}
+#add-fmv .as-c.on{border-color:var(--fc);color:var(--fc);background:none}
 thead tr.fr th#q-n{text-align:right;padding-right:6px!important;font-size:14px!important;font-weight:700;color:var(--gold);letter-spacing:0!important;line-height:22px;overflow:visible;white-space:nowrap}
 @media (max-width:1400px){ thead tr.fr th#q-n{font-size:12px!important;padding-right:3px!important} }
 /* barre di scorrimento: sottili e dorate, come nel resto della Sandbox (in tutta la pagina: tabella, menu, Attrezzi, Interdipendenze) */
@@ -558,20 +564,22 @@ body.p-int #sv{margin-left:auto}
    <div class="as-r"><span class="as-k">Famiglia</span><span class="as-g" id="add-fam"></span></div>
    <div class="as-r"><span class="as-k">Load</span><span class="as-g" id="add-ste"></span></div>
    <div class="as-r"><span class="as-k">Move</span><span class="as-g" id="add-pos"></span></div>
+   <div class="as-r"><span class="as-k">Famiglia Move</span><span class="as-g" id="add-fmv"></span></div>
   </div>
   <div class="as-foot"><span class="as-k">Inserito da</span><span class="as-g" id="add-da"></span><span id="add-err" class="add-msg err"></span><button id="add-no" class="btn btn-n">Annulla</button><button id="add-btn" class="btn">Aggiungi</button></div>
  </div>
 </div>
 <div class="wrap"><table>
-<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk"><col class="c-fil"><col class="c-att"><col class="c-att"></colgroup>
-<thead><tr class="gr"><th colspan="2"></th><th colspan="6">Protocolli</th><th colspan="2">Attrezzi</th></tr>
-<tr class="lb"><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Load</th><th data-k="pos">Move</th><th data-k="attr">1°</th><th data-k="attr2">2°</th></tr>
+<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk"><col class="c-fil"><col class="c-fm"><col class="c-att"><col class="c-att"></colgroup>
+<thead><tr class="gr"><th colspan="2"></th><th colspan="7">Protocolli</th><th colspan="2">Attrezzi</th></tr>
+<tr class="lb"><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Load</th><th data-k="pos">Move</th><th data-k="fmv">Famiglia Move</th><th data-k="attr">1°</th><th data-k="attr2">2°</th></tr>
 <tr class="fr"><th id="q-n" title="Esercizi trovati"></th><th><input id="q" placeholder="Cerca…" spellcheck="false" autocomplete="off"></th>
 <th colspan="2"><label><select id="f-open"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
 <th><label><select id="f-ost"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
 <th><label><select id="f-fam"><option value="">tutte</option><option>Upper</option><option>Lower</option><option>Buffer</option><option>Core</option><option>Cardio Tempo</option></select></label></th>
 <th><label><select id="f-ste"><option value="">tutti</option><option>Fondamentale</option><option>Complementare</option><option>Fond./Compl.</option><option value="*">con ruolo</option><option value="!">da sistemare in Interdip.</option></select></label></th>
 <th><label><select id="f-pos"></select></label></th>
+<th><label><select id="f-fmv"><option value="">tutte</option><option>Mobilità dorsale</option><option>Mobilità anca</option><option>Mobilità colonna in rotazione</option><option>Coordinazione</option><option>Overhead</option><option>Stretching</option><option>Ritmo scapolo-omerale</option><option>Catene dinamiche</option><option value="*">da segnare</option></select></label></th>
 <th colspan="2"><label><select id="f-att"></select></label></th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div id="pg-att"></div>
@@ -637,7 +645,7 @@ ATT.forEach(function(a){ if(a.foglio) ATT_DA[a.foglio]=a.nome; });
 var R=R0.map(function(r){ r.attr=ATT_DA[r.attr]||''; r.attr2=''; r.attrN=1; r.attr2N=1;   /* solo gli attrezzi dell'elenco: gli altri (P.T., Stick, Tagadà…) non ci sono più, la casella resta vuota */
   r.open=''; r.ost=''; r.fam=''; r._k=r.nome; r.label=pulisci(r.nome);
   var b=OPEN_K[chiaveNome(r.nome)]; if(b){ r.open='Sì'; r.fam=b; }
-  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','attr','attr2','attrN','attr2N'].forEach(function(f){ if(f in m) r[f]=m[f]; }); }
+  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','fmv','attr','attr2','attrN','attr2N'].forEach(function(f){ if(f in m) r[f]=m[f]; }); }
   if(r.attr && ATT_NOMI.indexOf(r.attr)<0) r.attr=''; if(r.attr2 && ATT_NOMI.indexOf(r.attr2)<0) r.attr2='';
   if(!r.attr || r.attr==='Corpo libero' || r.attr2===r.attr) r.attr2='';
   r.attrN=attN(r,'attr'); r.attr2N=attN(r,'attr2'); return r; });
@@ -722,11 +730,16 @@ attFiltro();
 var PILL={'Fondamentale':'p-fond','Complementare':'p-comp','Fond./Compl.':'p-fc'};
 /* casella a menu: stessa per Move e Load */
 var STE=['Fondamentale','Complementare','Fond./Compl.'];
-var LISTE={ open:['Sì','No'], fam:['Upper','Lower','Buffer','Core','Cardio Tempo'], ste:STE, attr:ATT_NOMI };
+/* LE FAMIGLIE DI MOVE (Paolo, 9/12/2026): classificano gli esercizi di Move. Sono di Move: le famiglie di Open, Self
+   e Open Load (Upper, Lower…) restano l'altra colonna. Si sceglie solo se l'esercizio è in Move (ha la posizione);
+   tolta la posizione si svuota. Una famiglia per esercizio, come in Open: è una scelta. Un colore solo, quello di Move. */
+var FAM_MOVE=['Mobilità dorsale','Mobilità anca','Mobilità colonna in rotazione','Coordinazione','Overhead','Stretching','Ritmo scapolo-omerale','Catene dinamiche'];
+var COL_MOVE='#78cd9b';
+var LISTE={ open:['Sì','No'], fam:['Upper','Lower','Buffer','Core','Cardio Tempo'], ste:STE, attr:ATT_NOMI, fmv:FAM_MOVE };
 var FAMCOL={Upper:'#408cff',Lower:'#f28030',Buffer:'#9060f0',Core:'#f0e846','Cardio Tempo':'#58d086'};
 function pickCls(f,v,r){
   return 'ed-pos'+(v?' on':'')+(f==='ste'&&v?' '+PILL[v]:'')+(f==='open'&&v?(v==='Sì'?' o-si':' o-no'):'')
-    +(f==='fam'&&(!r||!inProto(r))?' off':'')+(f==='attr'&&v==='Corpo libero'?' libero':'')+(f==='attr2'?' due':'');
+    +(f==='fam'&&(!r||!inProto(r))?' off':'')+(f==='fmv'&&(!r||!r.pos)?' off':'')+(f==='attr'&&v==='Corpo libero'?' libero':'')+(f==='attr2'?' due':'');
 }
 /* IN CHE PROTOCOLLO VA UN ESERCIZIO, E LA SUA FAMIGLIA
    - Open e Self: una spunta sola, la stessa (campo "open"). Per adesso usano gli stessi esercizi.
@@ -738,8 +751,8 @@ function inProto(r){ return r.open==='Sì' || r.ost==='Sì'; }
 function spunta(r,nome,campo){ campo=campo||'open'; var si=r[campo]==='Sì';
   return '<button class="spunta'+(si?' on':'')+'" data-f="'+campo+'" data-i="'+R.indexOf(r)+'" role="checkbox" aria-checked="'+si+'" aria-label="'+nome+'">'+(si?'\u2713':'')+'</button>'; }
 function pick(r,f){ var i=R.indexOf(r), v=r[f];
-  var st=(f==='fam'&&v&&FAMCOL[v])?' style="--fc:'+FAMCOL[v]+'"':'';
-  return '<button class="'+pickCls(f,v,r)+(f==='fam'&&v?' fam':'')+'"'+st+' data-i="'+i+'" data-f="'+f+'"'+(f==='fam'&&!inProto(r)?' disabled title="Serve almeno una spunta"':'')+(f==='attr2'&&(!r.attr||r.attr==='Corpo libero')?' disabled':'')+'>'
+  var st=(f==='fam'&&v&&FAMCOL[v])?' style="--fc:'+FAMCOL[v]+'"':(f==='fmv'&&v?' style="--fc:'+COL_MOVE+'"':'');
+  return '<button class="'+pickCls(f,v,r)+((f==='fam'||f==='fmv')&&v?' fam':'')+'"'+st+' data-i="'+i+'" data-f="'+f+'"'+(f==='fam'&&!inProto(r)?' disabled title="Serve almeno una spunta"':'')+(f==='fmv'&&!r.pos?' disabled title="Serve la posizione in Move"':'')+(f==='attr2'&&(!r.attr||r.attr==='Corpo libero')?' disabled':'')+'>'
     +'<span class="pv"'+(v?' title="'+esc(v)+'"':'')+'>'+(esc(v)||'—')+'</span>'
     +((f==='attr'||f==='attr2')&&v&&v!=='Corpo libero'&&attMax(v)>1?'<i class="qn'+(r[f+'N']>1?' piu':'')+'" data-q="'+f+'N" title="Quanti pezzi usa \u00b7 clic per cambiare (massimo '+attMax(v)+')">\u00d7'+r[f+'N']+'</i>':'')+(f==='pos'&&SRT[v]?'<em class="srt" title="Richiede SRT">SRT</em>':'')
     +(f==='ste'&&window.INT_PROB&&INT_PROB[r._k]?'<em class="ste-x" title="'+esc(INT_PROB[r._k])+'">!</em>':'')+'<b>▾</b></button>'; }
@@ -748,11 +761,11 @@ var SRT={'Prono/Sup.':1,'Quadrupedia':1};
 var sortK='id',sortD=1;
 function draw(){
  var q=document.getElementById('q').value.trim().toLowerCase(),fs=document.getElementById('f-ste').value,
-  fp=document.getElementById('f-pos').value, fo=document.getElementById('f-open').value, fl=document.getElementById('f-ost').value, ff=document.getElementById('f-fam').value, fa=document.getElementById('f-att').value;
+  fp=document.getElementById('f-pos').value, fm=document.getElementById('f-fmv').value, fo=document.getElementById('f-open').value, fl=document.getElementById('f-ost').value, ff=document.getElementById('f-fam').value, fa=document.getElementById('f-att').value;
  var L=R.filter(function(r){
   if(q&&(r.nome+' '+r.label+' '+r.desc).toLowerCase().indexOf(q)<0)return false;
   if(fs==='!'?!(window.INT_PROB&&INT_PROB[r._k]):fs==='*'?!r.ste:(fs&&r.ste!==fs))return false;
-  if(fp&&r.pos!==fp)return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; if(fa==='?'?!!r.attr:(fa&&r.attr!==fa&&r.attr2!==fa))return false; return true;});
+  if(fp&&r.pos!==fp)return false; if(fm==='*'?!(r.pos&&!r.fmv):(fm&&r.fmv!==fm))return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; if(fa==='?'?!!r.attr:(fa&&r.attr!==fa&&r.attr2!==fa))return false; return true;});
  L.sort(function(a,b){var x=a[sortK],y=b[sortK];if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;
   return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*sortD;});
  document.getElementById('n').textContent=L.length;
@@ -770,6 +783,7 @@ function draw(){
   +'<td>'+pick(r,'fam')+'</td>'
   +'<td>'+pick(r,'ste')+'</td>'
   +'<td>'+pick(r,'pos')+'</td>'
+  +'<td>'+pick(r,'fmv')+'</td>'
   +'<td>'+pick(r,'attr')+'</td>'
   +'<td>'+pick(r,'attr2')+'</td></tr>';}).join('');
 }
@@ -805,13 +819,14 @@ function pmScegli(v){
   salva(r,f,v);
   /* Open diverso da Sì: la famiglia non ha senso e si svuota */
   if(f==='open' && v!=='Sì' && r.fam) salva(r,'fam','');
+  if(f==='pos' && !v && r.fmv) salva(r,'fmv','');   /* tolto da Move: la famiglia di Move si svuota */
   if(f==='attr'){
     if(!v && r.attr2){ salva(r,'attr',r.attr2); salva(r,'attrN',r.attr2N); salva(r,'attr2',''); salva(r,'attr2N',1); }   /* tolto il primo: il secondo prende il suo posto, con i suoi pezzi */
     else { if(r.attrN!==1) salva(r,'attrN',1); if((v==='Corpo libero' || v===r.attr2) && r.attr2){ salva(r,'attr2',''); salva(r,'attr2N',1); } }
   }
   if(f==='attr2' && r.attr2N!==1) salva(r,'attr2N',1);                                /* attrezzo cambiato: i pezzi ripartono da 1 */
   var tr=pmBtn.closest('tr'); pmChiudi();
-  ['fam','ste','pos','attr','attr2'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
+  ['fam','ste','pos','fmv','attr','attr2'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
   if(f==='pos') opts('f-pos','pos');
   if(f==='attr' || f==='attr2') attFiltro();
 }
@@ -836,7 +851,7 @@ tb.addEventListener('click',function(e){
   else if(LISTE[f]) lista=LISTE[f];
   else lista=filVoci();
   pm.innerHTML='<button data-v="" class="'+(cur?'':'sel')+'">— vuoto</button>'
-    +lista.map(function(x){ return '<button data-v="'+esc(x)+'" class="'+(x===cur?'sel ':'')+(f==='ste'?'c-'+PILL[x]:'')+'"'+(f==='fam'?' style="color:'+FAMCOL[x]+'"':'')+'>'+esc(x)+(f==='pos'&&SRT[x]?'<em class="srt">SRT</em>':'')+'</button>'; }).join('')
+    +lista.map(function(x){ return '<button data-v="'+esc(x)+'" class="'+(x===cur?'sel ':'')+(f==='ste'?'c-'+PILL[x]:'')+'"'+(f==='fam'?' style="color:'+FAMCOL[x]+'"':'')+(f==='fmv'?' style="color:'+COL_MOVE+'"':'')+'>'+esc(x)+(f==='pos'&&SRT[x]?'<em class="srt">SRT</em>':'')+'</button>'; }).join('')
     ;
   var rc=b.getBoundingClientRect();
   pm.classList.add('open');
@@ -849,7 +864,7 @@ pm.addEventListener('keydown',function(e){ if(e.key==='Enter' && e.target.tagNam
 document.addEventListener('click',function(){ if(pmBtn) pmChiudi(); });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') pmChiudi(); });
 document.querySelector('.wrap').addEventListener('scroll',pmChiudi);
-['f-open','f-ost','f-fam','f-ste','f-pos','f-att'].forEach(function(id){
+['f-open','f-ost','f-fam','f-ste','f-pos','f-fmv','f-att'].forEach(function(id){
   var sel=document.getElementById(id), b=document.createElement('button');
   b.className='flt'; b.type='button'; sel.style.display='none'; sel.parentNode.appendChild(b);
   function etichetta(){ var o=sel.options[sel.selectedIndex]; b.innerHTML=esc(o?o.text:'tutti')+'<b>▾</b>'; b.classList.toggle('on',!!sel.value); }
@@ -871,7 +886,7 @@ pm.addEventListener('click',function(e){
 });
 document.getElementById('exp').onclick=function(){
   var q=function(x){ return '"'+String(x||'').replace(/"/g,'""')+'"'; };
-  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Attrezzo;Pezzi;Attrezzo 2;Pezzi 2;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.attr,(r.attr&&r.attr!=='Corpo libero'?r.attrN:''),r.attr2,(r.attr2?r.attr2N:''),r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
+  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Famiglia Move;Attrezzo;Pezzi;Attrezzo 2;Pezzi 2;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.fmv||'',r.attr,(r.attr&&r.attr!=='Corpo libero'?r.attrN:''),r.attr2,(r.attr2?r.attr2N:''),r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='esercizi-flow.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
 };
@@ -882,15 +897,17 @@ mostraStato();
 function addMostraId(){ document.getElementById('add-id').textContent=maxId+1; }
 /* UN ESERCIZIO NUOVO SI COMPILA: nome, link del video se c'è, in che protocollo va e con che famiglia, i due ruoli, la descrizione,
    e CHI lo ha inserito (il trainer), che resta salvato con l'esercizio. Obbligatori: il nome, chi lo inserisce, e la famiglia se c'è la spunta. */
-var NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',da:''};
+var NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',fmv:'',da:''};
 function trainer(){ var l=null; try{ if(window.parent!==window && Array.isArray(window.parent.PT_LIST)) l=window.parent.PT_LIST.slice(); }catch(e){} return l||['Ale','Fil','Flower','Ile','PR','Ste']; }
 function addGruppo(id,voci,campo){
-  document.getElementById(id).innerHTML=voci.map(function(x){ return '<button type="button" class="as-c'+(NUOVO[campo]===x?' on':'')+'" data-c="'+campo+'" data-v="'+esc(x)+'"'+(campo==='fam'?' style="--fc:'+FAMCOL[x]+'"':'')+'>'+esc(x)+'</button>'; }).join('');
+  document.getElementById(id).innerHTML=voci.map(function(x){ return '<button type="button" class="as-c'+(NUOVO[campo]===x?' on':'')+'" data-c="'+campo+'" data-v="'+esc(x)+'"'+(campo==='fam'?' style="--fc:'+FAMCOL[x]+'"':'')+(campo==='fmv'?' style="--fc:'+COL_MOVE+'"':'')+'>'+esc(x)+'</button>'; }).join('');
 }
 function addDisegna(){
   [['add-open','open'],['add-ost','ost']].forEach(function(x){ var o=document.getElementById(x[0]), v=NUOVO[x[1]]; o.classList.toggle('on',v); o.textContent=v?'✓':''; o.setAttribute('aria-checked',v); });
   document.getElementById('add-fam').classList.toggle('off',!(NUOVO.open||NUOVO.ost));
-  addGruppo('add-fam',LISTE.fam,'fam'); addGruppo('add-ste',STE,'ste'); addGruppo('add-pos',filVoci(),'pos'); addGruppo('add-da',trainer(),'da');
+  if(!NUOVO.pos) NUOVO.fmv='';
+  document.getElementById('add-fmv').classList.toggle('off',!NUOVO.pos);
+  addGruppo('add-fam',LISTE.fam,'fam'); addGruppo('add-ste',STE,'ste'); addGruppo('add-pos',filVoci(),'pos'); addGruppo('add-fmv',FAM_MOVE,'fmv'); addGruppo('add-da',trainer(),'da');
 }
 function addApri(){ var sc=document.getElementById('add-scheda');
   if(!sc.hidden){ addChiudi(); return; }                       /* il tasto apre e richiude */
@@ -905,7 +922,7 @@ function addAtt2(){ var a=document.getElementById('add-att').value, s2=document.
   s2.disabled=!ok; s2.value=ok?cur:''; if(s2.value!==cur) s2.value=''; }
 document.getElementById('add-att').addEventListener('change',addAtt2);
 document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !document.getElementById('add-scheda').hidden && !pmBtn) addChiudi(); });
-function addChiudi(){ NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',da:''}; ['add-nome','add-link','add-desc'].forEach(function(i){ document.getElementById(i).value=''; });
+function addChiudi(){ NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',fmv:'',da:''}; ['add-nome','add-link','add-desc'].forEach(function(i){ document.getElementById(i).value=''; });
   document.getElementById('add-err').textContent=''; document.getElementById('add-att').value=''; addAtt2(); document.getElementById('add-scheda').hidden=true; document.getElementById('add-apri').classList.remove('aperto'); }
 document.getElementById('add-scheda').addEventListener('click',function(e){
   var c=e.target.closest('.as-c');
@@ -922,12 +939,13 @@ function aggiungi(){
   if(R.some(function(r){ return r.nome.toLowerCase()===n.toLowerCase() || r.label.toLowerCase()===n.toLowerCase(); })){ no('C’è già un esercizio con questo nome'); return; }
   if(link && !/^https?:\/\//i.test(link)){ no('Il link deve cominciare con http'); return; }
   if((NUOVO.open || NUOVO.ost) && !NUOVO.fam){ no('Con una spunta serve la famiglia'); return; }
+  if(NUOVO.pos && !NUOVO.fmv){ no('In Move serve la famiglia di Move'); return; }
   if(!NUOVO.da){ no('Manca chi lo inserisce'); return; }
   var a={id:++maxId,nome:n,link:link,da:NUOVO.da,quando:new Date().toISOString()}; ADD.push(a);
-  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',ste:'',attr:'',attr2:'',attrN:1,attr2N:1,open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
+  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',fmv:'',ste:'',attr:'',attr2:'',attrN:1,attr2N:1,open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
   autoSalva('nuovo|'+n);
   salva(r,'open',NUOVO.open?'Sì':'No'); salva(r,'ost',NUOVO.ost?'Sì':'No'); if(NUOVO.fam) salva(r,'fam',NUOVO.fam);
-  if(NUOVO.ste) salva(r,'ste',NUOVO.ste); if(NUOVO.pos) salva(r,'pos',NUOVO.pos); if(desc) salva(r,'desc',desc);
+  if(NUOVO.ste) salva(r,'ste',NUOVO.ste); if(NUOVO.pos) salva(r,'pos',NUOVO.pos); if(NUOVO.fmv) salva(r,'fmv',NUOVO.fmv); if(desc) salva(r,'desc',desc);
   var att=document.getElementById('add-att').value, att2=document.getElementById('add-att2').value; if(att){ salva(r,'attr',att); if(att2) salva(r,'attr2',att2); attFiltro(); }
   addChiudi(); msg.textContent='Aggiunto n. '+a.id; msg.className='add-msg ok'; addMostraId(); opts('f-pos','pos');
   /* lo mostro subito in cima, anche se i filtri lo nasconderebbero */
@@ -939,7 +957,7 @@ document.getElementById('add-btn').onclick=aggiungi;
 ['add-nome','add-link','add-desc'].forEach(function(i){ document.getElementById(i).addEventListener('keydown',function(e){ if(e.key==='Enter') aggiungi(); if(e.key==='Escape') addChiudi(); }); });
 document.getElementById('add-nome').addEventListener('input',function(){ document.getElementById('add-msg').textContent=''; });
 addMostraId();
-['q','f-open','f-ost','f-fam','f-ste','f-pos','f-att'].forEach(function(i){document.getElementById(i).addEventListener('input',draw);});
+['q','f-open','f-ost','f-fam','f-ste','f-pos','f-fmv','f-att'].forEach(function(i){document.getElementById(i).addEventListener('input',draw);});
 document.querySelectorAll('th[data-k]').forEach(function(th){th.onclick=function(){var k=th.dataset.k;sortD=(sortK===k?-sortD:1);sortK=k;draw();};});
 draw();
 

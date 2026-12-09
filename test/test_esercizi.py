@@ -78,3 +78,58 @@ def test_scheda_attrezzi(esercizi):
     pg.p.click('button.tab[data-p="att"]'); pg.aspetta(400)
     assert pg.js("document.querySelectorAll('#pg-att tr').length") > 10
     pg.nessun_errore()
+
+
+FAM_MOVE = ['Mobilità dorsale', 'Mobilità anca', 'Mobilità colonna in rotazione', 'Coordinazione', 'Overhead',
+            'Stretching', 'Ritmo scapolo-omerale', 'Catene dinamiche']
+
+
+def _riga(pg, pos):
+    """il primo esercizio in tabella con (o senza) la posizione di Move"""
+    return pg.js("(function(){var tr=[].filter.call(document.querySelectorAll('#tb tr'),function(t){var b=t.querySelector('[data-f=\"pos\"] .pv');return %s})[0];return tr?+tr.querySelector('[data-f=\"fmv\"]').dataset.i:null})()"
+                 % ("b && b.textContent!=='—'" if pos else "b && b.textContent==='—'"))
+
+
+@pytest.mark.parametrize('larghezza', (1920, 960))
+def test_famiglie_di_move(esercizi, larghezza):
+    """9/12/2026: gli esercizi di Move si classificano con le famiglie di Move (dettate da Paolo), in una colonna loro."""
+    pg = esercizi(larghezza)
+    assert pg.js("FAM_MOVE") == FAM_MOVE
+    assert pg.js("[].map.call(document.querySelectorAll('thead tr.lb th'),function(t){return t.textContent})")[8] == 'Famiglia Move'
+    # senza posizione in Move la famiglia di Move non si sceglie
+    i = _riga(pg, False)
+    assert pg.js("document.querySelector('#tb [data-f=\"fmv\"][data-i=\"%d\"]').disabled" % i)
+    # con la posizione si sceglie dal menu, con tutte e otto le famiglie
+    i = _riga(pg, True)
+    pg.p.click('#tb [data-f="fmv"][data-i="%d"]' % i); pg.aspetta(200)
+    assert pg.js("[].map.call(document.querySelectorAll('#pm button[data-v]'),function(b){return b.textContent}).slice(1)") == FAM_MOVE
+    pg.p.click('#pm button[data-v="Overhead"]'); pg.aspetta(200)
+    assert pg.js("R[%d].fmv" % i) == 'Overhead'
+    assert pg.js("MOD[R[%d]._k].fmv" % i) == 'Overhead', 'resta salvata'
+    # il filtro trova gli esercizi di quella famiglia; "da segnare" quelli di Move senza famiglia
+    pg.js("var s=document.getElementById('f-fmv'); s.value='Overhead'; s.dispatchEvent(new Event('input'))"); pg.aspetta(200)
+    assert pg.js("document.querySelectorAll('#tb tr').length") == pg.js("R.filter(function(r){return r.fmv==='Overhead'}).length") >= 1
+    pg.js("var s=document.getElementById('f-fmv'); s.value='*'; s.dispatchEvent(new Event('input'))"); pg.aspetta(200)
+    assert pg.js("document.querySelectorAll('#tb tr').length") == pg.js("R.filter(function(r){return r.pos&&!r.fmv}).length")
+    pg.js("var s=document.getElementById('f-fmv'); s.value=''; s.dispatchEvent(new Event('input'))"); pg.aspetta(200)
+    # tolto da Move, la famiglia di Move si svuota
+    pg.p.click('#tb [data-f="pos"][data-i="%d"]' % i); pg.aspetta(200)
+    pg.p.click('#pm button[data-v=""]'); pg.aspetta(200)
+    assert not pg.js("R[%d].fmv" % i)
+    pg.nessun_errore()
+
+
+def test_nuovo_esercizio_di_move_chiede_la_famiglia(esercizi):
+    pg = esercizi(1920)
+    pg.p.click('#add-apri'); pg.aspetta(200)
+    assert pg.js("document.getElementById('add-fmv').classList.contains('off')"), 'senza Move non si sceglie'
+    pg.p.fill('#add-nome', 'Prova famiglia Move')
+    pg.p.click('#add-pos .as-c[data-v="In piedi"]')
+    pg.p.click('#add-da .as-c >> nth=0')
+    pg.p.click('#add-btn'); pg.aspetta(200)
+    assert 'famiglia di Move' in pg.js("document.getElementById('add-err').textContent")
+    pg.p.click('#add-fmv .as-c[data-v="Coordinazione"]')
+    pg.p.click('#add-btn'); pg.aspetta(300)
+    r = pg.js("R.filter(function(r){return r.nome==='Prova famiglia Move'})[0]")
+    assert r['pos'] == 'In piedi' and r['fmv'] == 'Coordinazione'
+    pg.nessun_errore()

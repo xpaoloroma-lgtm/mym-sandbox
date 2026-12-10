@@ -7,6 +7,7 @@ def esercizi(apri):
     def _f(larghezza=960):
         pg = apri('esercizi.html', larghezza)
         if pg.js("document.body.className").strip(): pg.p.click('button.tab[data-p="tab"]'); pg.aspetta(300)
+        pg.p.wait_for_function("window.ESE_RIGHE_TUTTE===true", timeout=8000)   # le righe sotto lo schermo arrivano a pezzi
         return pg
     return _f
 

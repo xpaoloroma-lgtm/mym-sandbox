@@ -52,9 +52,10 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
   white-space:nowrap;
 }
 .bc-item.bc-link{
-  cursor:pointer;transition:color 0.15s;
+  cursor:pointer;
 }
-.bc-item.bc-link:hover{color:rgba(200,175,90,0.85);}
+/* 10/12: la dissolvenza del colore solo passando col mouse; quando si cambia pagina la barra cambia di colpo, insieme a tutto il resto */
+.bc-item.bc-link:hover{color:rgba(200,175,90,0.85);transition:color 0.15s;}
 .bc-item.bc-active{
   color:rgba(240,235,220,1.0);
   font-weight:500;
@@ -10448,6 +10449,11 @@ tr.ore-scala td{border-top:1px solid var(--border);}
   letter-spacing:3px;text-transform:uppercase;color:rgba(200,175,90,0.85);
 }
 #ese-frame{flex:1 1 auto;width:100%;border:0;background:var(--bg);}
+/* 10/12 attesa lunga di una pagina in cornice (vedi sbxNascondi): una scritta sola, ferma, al centro */
+#ese-screen.sbx-attende::after, #load-screen.sbx-attende::after{content:'caricamento';position:absolute;left:0;right:0;top:50%;text-align:center;
+  font-family:var(--font);font-size:9px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:rgba(180,195,210,0.55);pointer-events:none;
+  animation:sbxAppare .3s ease both;}
+@keyframes sbxAppare{from{opacity:0}to{opacity:1}}
 
 /* ══ PROTOTIPI (Load, Self) ══ stessa finestra di Esercizi. Sul telefono non ci sono. */
 #load-screen{
@@ -12669,6 +12675,9 @@ function fuoriRegola(c){
   var entrate = dentro.filter(function(p){ return p.da !== proto; });
   var ing = entrate.length ? entrate[entrate.length - 1].fatto : 0;
   if(!ing){ var sd = clSedute(c).filter(function(s){ return s.proto === proto; })[0]; ing = sd ? clData(sd.date).getTime() : 0; }
+  /* 10/12: chi in quel protocollo non è mai entrato (nessun passaggio, nessuna seduta) non ci sta dentro: non è fuori regola.
+     Quando entrerà, vale la regola del passaggio d'ingresso. */
+  if(!ing) return null;
   var ultima = Math.max.apply(null, [0].concat(l.da.map(dal)));
   if(l.k === 'a' && dentro.some(function(p){ return p.stato === 'approvato' && p.fatto >= ultima; })) return null;
   var dopo = l.da.filter(function(id){ return dal(id) > ing; });
@@ -14124,14 +14133,18 @@ function duoCarica(n){
   var per = window._duo.ids[n], dove = duoIndirizzo(per, window._duo.pt);
   /* da capo ogni volta: cambiare solo il pezzo dopo # non ricaricherebbe la pagina */
   try{ f.contentWindow.location.replace('about:blank'); }catch(e){}
-  setTimeout(function(){ if(!window._duo || window._duo.ids[n] !== per) return; try{ f.contentWindow.location.replace(dove); }catch(e){ f.src = dove; } }, 350);   /* un attimo: il salvataggio di chi esce parte prima della lettura di chi entra */
+  /* 10/12: l'attimo di attesa serve solo se da quel posto è appena uscito qualcuno (il suo salvataggio parte prima); entrando da zero si carica subito */
+  var aspetta = Math.max(0, 350 - (Date.now() - (_duoUscito[n] || 0)));
+  setTimeout(function(){ if(!window._duo || window._duo.ids[n] !== per) return; try{ f.contentWindow.location.replace(dove); }catch(e){ f.src = dove; } }, aspetta);   /* un attimo: il salvataggio di chi esce parte prima della lettura di chi entra */
   /* se dentro manca l'accesso (resta la schermata della password), dopo un po' la cornice si mostra lo stesso */
   setTimeout(function(){ if(window._duo && window._duo.ids[n] === per) f.classList.add('pronta'); }, 7000);
 }
 /* la cornice avvisa quando il suo cliente è a schermo */
 function duoPronta(n){ var f = duoCornici()[n]; if(f && window._duo && window._duo.ids[n]) f.classList.add('pronta'); duoAggiorna(); }
+var _duoUscito = [0, 0];
 function duoSvuotaPosto(n){
   var f = duoCornici()[n]; if(!f) return;
+  _duoUscito[n] = Date.now();
   try{ if(f.contentWindow && typeof f.contentWindow.flushPendingSave === 'function') f.contentWindow.flushPendingSave(); }catch(e){}
   f.classList.remove('pronta');
   setTimeout(function(){ try{ f.contentWindow.location.replace('about:blank'); }catch(e){} }, 0);
@@ -14382,20 +14395,32 @@ function sbxSistemaBarra(idFrame, css){
    Ora la cornice resta scura finché la pagina non ha finito di caricarsi e la sua barra non è stata sistemata; poi compare tutta insieme.
    Se qualcosa va storto si mostra comunque dopo 4 secondi, per non lasciare lo schermo vuoto. */
 var _sbxAttesa = {};
+/* 10/12: se l'attesa supera i 400 ms (scelta), al posto del vuoto compare una scritta piccola "caricamento" al centro;
+   sotto quella soglia non compare niente, perché una scritta che lampeggia per un attimo è peggio dell'attesa.
+   Una pagina che deve finire qualcosa dopo il caricamento (Esercizi: il controllo su Supabase) mette SBX_ASPETTA=true
+   e chiama sbxPronto(window) quando è davvero pronta: così non si vede mai una versione che poi cambia. */
+var _sbxScritta = {};
 function sbxNascondi(idFrame){
   var f = document.getElementById(idFrame); if(!f) return;
   f.style.visibility = 'hidden';
-  clearTimeout(_sbxAttesa[idFrame]);
+  clearTimeout(_sbxAttesa[idFrame]); clearTimeout(_sbxScritta[idFrame]);
   _sbxAttesa[idFrame] = setTimeout(function(){ sbxMostra(idFrame); }, 4000);
+  _sbxScritta[idFrame] = setTimeout(function(){ if(f.style.visibility === 'hidden' && f.parentElement) f.parentElement.classList.add('sbx-attende'); }, 400);
 }
 function sbxMostra(idFrame){
   var f = document.getElementById(idFrame); if(!f) return;
-  clearTimeout(_sbxAttesa[idFrame]);
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.style.visibility = ''; }); });
+  clearTimeout(_sbxAttesa[idFrame]); clearTimeout(_sbxScritta[idFrame]);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.style.visibility = ''; if(f.parentElement) f.parentElement.classList.remove('sbx-attende');
+    /* la pagina ora si vede: può completare quello che aveva lasciato in sospeso (Esercizi: le righe sotto lo schermo) */
+    try{ var w = f.contentWindow; w.SBX_VISTA = true; if(w.SBX_DOPO){ var d = w.SBX_DOPO; w.SBX_DOPO = null; setTimeout(d, 60); } }catch(e){} }); });
 }
+function sbxPronto(win){
+  ['ese-frame','load-frame'].forEach(function(id){ var f = document.getElementById(id); if(f && f.contentWindow === win) sbxMostra(id); });
+}
+function sbxAspetta(f){ try{ var w = f.contentWindow; return !!(w && w.SBX_ASPETTA && !w.SBX_PRONTO); }catch(e){ return false; } }
 function sbxVuota(f){ try{ return !f.contentWindow || f.contentWindow.location.href === 'about:blank'; }catch(e){ return false; } }
-function prototipoSistemaBarra(){ var f = document.getElementById('load-frame'); if(sbxVuota(f)) return; sbxSistemaBarra('load-frame', PROTOTIPO_BARRA_CSS); sbxMostra('load-frame'); }
-function eserciziSistemaBarra(){ var f = document.getElementById('ese-frame'); if(sbxVuota(f)) return; sbxSistemaBarra('ese-frame', ESERCIZI_BARRA_CSS); sbxMostra('ese-frame'); }
+function prototipoSistemaBarra(){ var f = document.getElementById('load-frame'); if(sbxVuota(f)) return; sbxSistemaBarra('load-frame', PROTOTIPO_BARRA_CSS); if(!sbxAspetta(f)) sbxMostra('load-frame'); }
+function eserciziSistemaBarra(){ var f = document.getElementById('ese-frame'); if(sbxVuota(f)) return; sbxSistemaBarra('ese-frame', ESERCIZI_BARRA_CSS); if(!sbxAspetta(f)) sbxMostra('ese-frame'); }
 window.addEventListener('load', function(){
   var f = document.getElementById('load-frame');
   if(f) f.addEventListener('load', prototipoSistemaBarra);

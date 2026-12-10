@@ -221,7 +221,7 @@ thead tr.fr input:focus{border-color:rgba(212,168,74,.6)}
 tbody td{padding:3px 6px!important;height:29px}
 td.id{font-size:11.5px!important;padding-right:8px!important}
 td.nm{font-size:13.5px!important;font-weight:400!important}
-.vid{width:17px!important;height:17px!important;margin-right:7px!important;font-size:7px!important}
+.vid{width:18px!important;height:18px!important;margin-right:7px!important;font-size:8px!important}   /* 10/12: 18 px e 8 px, il minimo per un tasto e una scritta (anche a metà monitor) */
 .spunta{width:18px!important;height:18px!important;font-size:12px!important}
 .ed-pos{height:22px!important;padding:0 6px!important;gap:4px!important;font-size:12px!important;border-radius:3px!important}
 .ed-pos b{font-size:8px!important;flex:none}
@@ -240,7 +240,7 @@ col.c-nm{width:auto!important}
   col.c-id{width:34px!important} col.c-op{width:36px!important} col.c-ost{width:62px!important}
   col.c-pk{width:102px!important} col.c-fil{width:122px!important} col.c-att{width:98px!important}
   thead tr.lb th:nth-child(3),thead tr.lb th:nth-child(4),thead tr.lb th:nth-child(5){font-size:8.5px!important;letter-spacing:.3px!important}
-  td.nm{font-size:13px!important} td.nm .hd,.vid{width:16px!important;height:16px!important} td.nm .hd{margin-right:6px}
+  td.nm{font-size:13px!important} td.nm .hd,.vid{width:18px!important;height:18px!important} td.nm .hd{margin-right:6px}
   thead th, tbody td{padding-left:4px!important;padding-right:4px!important}
   .ed-pos{font-size:11.5px!important;padding:0 5px!important}
   .ed-pos b{display:none}                     /* la freccina si toglie: la casella si capisce lo stesso e il testo ci sta intero */
@@ -680,7 +680,9 @@ function autoSalva(chiave){
   if(CAMBI.indexOf(chiave)<0) CAMBI.push(chiave);
   NONSAL=CAMBI.length;
   try{ localStorage.setItem('esercizi-flow-stato', statoJSON(Date.now(),NONSAL)); }catch(e){}
-  mostraStato();
+  /* 10/12: dentro la Sandbox il salvataggio su Supabase parte da solo dopo un attimo: la scritta cambia una volta sola,
+     quando è salvato ("salvato alle…"), senza passare da "1 modifica non salvata" */
+  if(!window.SALVA_SUPA) mostraStato();
 }
 function htmlConDati(ts){
   var j=statoJSON(ts,0).replace(/</g,'\\u003c');
@@ -784,7 +786,23 @@ function draw(){
  document.getElementById('n').textContent=L.length;
  /* di fianco a Cerca: quanti esercizi ha trovato la ricerca (o i filtri). Senza ricerca né filtri resta vuoto. */
  var qn=document.getElementById('q-n'); if(qn) qn.textContent=(L.length!==R.length)?L.length:'';
- document.getElementById('tb').innerHTML=L.map(function(r){
+ /* 10/12: si scrivono subito solo le righe che si vedono (PRIMO); le altre arrivano a pezzi (PEZZO) appena dopo, sotto il bordo dello schermo.
+    La tabella ha le colonne fisse, quindi le righe che arrivano non spostano niente. Numeri scelti, non misurati: 60 righe riempiono
+    anche un monitor alto; 100 righe a pezzo tengono ogni passo intorno ai 100 ms. ESE_RIGHE_TUTTE dice quando sono arrivate tutte. */
+ var tok=++DRAW_N, tbe=document.getElementById('tb'), PRIMO=60, PEZZO=100, ii=PRIMO;
+ window.ESE_RIGHE_TUTTE=L.length<=PRIMO;
+ tbe.innerHTML=L.slice(0,PRIMO).map(rigaTab).join('');
+ function avanti(){ if(tok!==DRAW_N) return;
+   /* dentro la Sandbox, finché la pagina non si vede, le altre righe aspettano: prima si mostra, poi si completa */
+   if(window.SBX_ASPETTA && !window.SBX_VISTA){ window.SBX_DOPO=avanti; return; }
+   tbe.insertAdjacentHTML('beforeend', L.slice(ii,ii+PEZZO).map(rigaTab).join('')); ii+=PEZZO;
+   if(ii<L.length) requestAnimationFrame(avanti); else window.ESE_RIGHE_TUTTE=true; }
+ /* a ogni fotogramma un pezzo: finché la pagina è nascosta (la Sandbox la tiene nascosta mentre carica) i fotogrammi non arrivano
+    e le righe aspettano, così quando compare Chrome non deve sistemare tutta la tabella in un colpo (vedi anche SBX_VISTA) */
+ if(L.length>PRIMO) requestAnimationFrame(avanti);
+}
+var DRAW_N=0;
+function rigaTab(r){
   return '<tr'+(r.fonte==='solo Ste'?' class="solo"':'')+'>'
   +'<td class="id">'+r.id+'</td>'
   +'<td class="nm" title="'+esc(r.nome)+'">'
@@ -798,7 +816,7 @@ function draw(){
   +'<td>'+pick(r,'pos')+'</td>'
   +'<td>'+pick(r,'fmv')+'</td>'
   +'<td>'+pick(r,'attr')+'</td>'
-  +'<td>'+pick(r,'attr2')+'</td></tr>';}).join('');
+  +'<td>'+pick(r,'attr2')+'</td></tr>';
 }
 /* DESCRIZIONE: non ha una colonna. Davanti al nome c'è un segno: pieno se la descrizione c'è, spento se manca.
    Passandoci sopra si legge, col clic si apre un riquadro dove si scrive. */
@@ -972,7 +990,7 @@ document.getElementById('add-nome').addEventListener('input',function(){ documen
 addMostraId();
 ['q','f-open','f-ost','f-fam','f-ste','f-pos','f-fmv','f-att'].forEach(function(i){document.getElementById(i).addEventListener('input',draw);});
 document.querySelectorAll('th[data-k]').forEach(function(th){th.onclick=function(){var k=th.dataset.k;sortD=(sortK===k?-sortD:1);sortK=k;draw();};});
-draw();
+/* 10/12: la tabella si disegna una volta sola, in fondo, quando il controllo delle Interdipendenze ha messo i suoi segni */
 
 /* ═══════════ INTERDIPENDENZE ═══════════ */
 (function(){
@@ -1161,7 +1179,7 @@ function render(){
       }).join('')
     + (EDIT ? '<button class="iadd" data-act="ncadd">+ riga</button>' : '') + '</div>';
   out.innerHTML = h;
-  disegna();
+  disegnaSeSiVede();
   barra();
 }
 
@@ -1270,8 +1288,10 @@ document.getElementById('iAnn').addEventListener('click', function(){
 
 window.addEventListener('resize', function(){ if(document.body.classList.contains('p-int')) disegna(); });
 window.INT_DISEGNA=disegna;
-window.addEventListener('load', disegna);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(disegna);
+/* le linee si calcolano solo se la scheda Interdipendenze si vede: nascosta, ogni misura costringe Chrome a ricalcolare tutta la tabella */
+function disegnaSeSiVede(){ if(document.body.classList.contains('p-int')) disegna(); }
+window.addEventListener('load', disegnaSeSiVede);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(disegnaSeSiVede);
 render();
 
 })();
@@ -1303,8 +1323,8 @@ function attDisegna(){
   document.getElementById('pg-att').innerHTML = x;
 }
 try{ var _pg = localStorage.getItem('esercizi-flow-pagina'); if(_pg==='int' || _pg==='att') pagina(_pg); }catch(e){}
-/* primo disegno della tabella con i segni del controllo */
-if(window.INT_SPORCA){ window.INT_SPORCA=false; draw(); }
+/* primo (e unico) disegno della tabella, con i segni del controllo */
+window.INT_SPORCA=false; draw();
 </script>
 <script>
 /* ═══ SALVATAGGIO SU SUPABASE ═══
@@ -1317,6 +1337,11 @@ if(window.INT_SPORCA){ window.INT_SPORCA=false; draw(); }
   var P=null;
   try{ if(window.parent!==window && window.parent.SB_URL && window.parent.sbH && window.parent.fetch) P=window.parent; }catch(e){}
   if(!P) return;
+  /* 10/12: la Sandbox mostra questa pagina solo quando il controllo su Supabase è finito (vedi sbxPronto nella Sandbox):
+     così non si vede mai prima la versione di questo browser e poi quella di Supabase */
+  /* solo se la Sandbox sa aspettare (sbxPronto): una Sandbox più vecchia mostra subito la pagina, e allora nessuno deve aspettare */
+  window.SBX_ASPETTA=typeof P.sbxPronto==='function'; window.SALVA_SUPA=true;
+  function pronta(){ if(window.SBX_PRONTO) return; window.SBX_PRONTO=true; try{ if(P.sbxPronto) P.sbxPronto(window); }catch(e){} }
   var URL_=P.SB_URL+'/rest/v1/esercizi_stato', RIGA='principale';
   var attesa=null, inVolo=false, ancora=false;
 
@@ -1326,8 +1351,8 @@ if(window.INT_SPORCA){ window.INT_SPORCA=false; draw(); }
   }
   function segna(testo,classe){ var el=document.getElementById('sv'); if(el){ el.textContent=testo; el.className='sv '+classe; } }
 
-  function invia(){
-    if(inVolo){ ancora=true; return; }
+  function invia(fatto){
+    if(inVolo){ ancora=true; if(fatto) fatto(); return; }
     inVolo=true;
     var s=statoAttuale(), mandate=CAMBI.length;
     P.fetch(URL_,{method:'POST',
@@ -1342,8 +1367,9 @@ if(window.INT_SPORCA){ window.INT_SPORCA=false; draw(); }
         mostraStato(new Date());
       }
       if(ancora){ ancora=false; invia(); }
+      if(fatto) fatto();
     }).catch(function(){
-      inVolo=false;
+      inVolo=false; if(fatto) fatto();
       segna('non salvato su Supabase — riprovo','warn');
       clearTimeout(attesa); attesa=setTimeout(invia,5000);
     });
@@ -1364,14 +1390,15 @@ if(window.INT_SPORCA){ window.INT_SPORCA=false; draw(); }
         try{ localStorage.setItem('esercizi-flow-stato',JSON.stringify(remoto)); }catch(e){}
         /* un solo ricaricamento: se il browser non tiene la memoria, non si gira in tondo */
         var gia=false; try{ gia=sessionStorage.getItem('esercizi-ricaricato')===String(remoto.ts); sessionStorage.setItem('esercizi-ricaricato',String(remoto.ts)); }catch(e){ gia=true; }
-        if(!gia) location.reload(); else segna('versione di Supabase non caricata: ricarica a mano','warn');
+        if(!gia){ location.reload(); return; } else segna('versione di Supabase non caricata: ricarica a mano','warn');
       } else if(!remoto || (qui.ts||0)>remoto.ts || NONSAL>0){
-        invia();
+        invia(pronta); return;
       } else {
         mostraStato();
       }
+      pronta();
     })
-    .catch(function(){ segna('Supabase non raggiungibile: salvo solo qui','warn'); });
+    .catch(function(){ segna('Supabase non raggiungibile: salvo solo qui','warn'); pronta(); });
 })();
 </script>
 </body></html>

@@ -10071,6 +10071,7 @@ tr.ore-scala td{border-top:1px solid var(--border);}
   .proto-group-sub{font-size:10px;}
   /* Esci e Admin: stessa famiglia di tasti, stessa misura */
   #proto-actions .proto-back,
+  #proto-tools > #ese-screen-btn,
   #proto-tools > #admin-btn{
     min-height:46px;padding:0 18px;
     display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -10226,7 +10227,8 @@ tr.ore-scala td{border-top:1px solid var(--border);}
   letter-spacing:3px;text-transform:uppercase;color:rgba(200,175,90,0.85);
 }
 #ese-frame{flex:1 1 auto;width:100%;border:0;background:var(--bg);}
-@media (max-width:999px){
+/* 10/12: a metà monitor (960) gli Esercizi servono: spariscono solo sul telefono */
+@media (max-width:699px){
   #ese-screen-btn,#ese-screen{display:none !important;}
 }
 </style>

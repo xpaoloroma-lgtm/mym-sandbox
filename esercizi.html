@@ -193,6 +193,213 @@ header{gap:14px}
  box-shadow:0 0 8px rgba(240,179,90,.8)}
 .btn-n.da{border-color:#f0b35a;background:rgba(240,179,90,.18);color:#ffd79a;box-shadow:0 0 12px rgba(240,179,90,.25)}
 
+/* ══════════ ORGANIZZAZIONE DELLA TABELLA (3/12/2026) ══════════
+   Pagina tecnica: righe basse, tante righe a schermo, tutto visibile anche a metà monitor (960).
+   - testata: percorso, linguette, stato del salvataggio, Salva
+   - una riga sola sotto: nuovo esercizio, quanti esercizi, esporta
+   - ricerca e filtri stanno nella testata della tabella, ognuno sopra la sua colonna
+   - colonne: N. · Esercizio · Open · Self · Open Load · Famiglia · Load · Move · Attrezzo · Descrizione */
+body{display:flex;flex-direction:column}
+header{flex:none;height:46px!important;gap:12px!important;padding:0 14px!important}
+header #sv{margin-left:auto}
+.bc{font-size:12px!important;letter-spacing:2.2px!important}
+.tab{padding:0 11px!important;font-size:10.5px!important;letter-spacing:1.8px!important}
+.btn{height:26px!important;padding:0 11px!important;font-size:9.5px!important;letter-spacing:1.5px!important;white-space:nowrap}
+.bar{flex:none}
+.bar.add{padding:6px 14px!important;gap:10px!important;min-height:39px}
+.bar.add .cnt{margin-left:auto;white-space:nowrap;font-size:12px}
+.wrap{flex:1 1 auto;min-height:0;height:auto!important}
+table{font-size:13px!important}
+thead th{padding:7px 6px 5px!important;font-size:9.5px!important;letter-spacing:1.3px!important;border-bottom:0!important;overflow:hidden;text-overflow:ellipsis}
+thead tr.fr th{top:44px!important;padding:0 4px 6px!important;cursor:default;border-bottom:1px solid rgba(212,168,74,.35)!important;text-transform:none;letter-spacing:0!important;overflow:visible}
+thead tr.fr label{display:block}
+thead tr.fr input{width:100%;height:22px;background:rgba(255,255,255,.03);border:1px solid rgba(180,195,210,.22);border-radius:3px;color:var(--hi);font-family:var(--font);font-size:12px;font-weight:400;padding:0 7px;outline:0}
+thead tr.fr input:focus{border-color:rgba(212,168,74,.6)}
+.flt{width:100%;min-width:0!important;height:22px!important;padding:0 6px!important;gap:4px!important;font-size:11.5px!important;border-radius:3px!important;color:var(--lo)!important;overflow:hidden;white-space:nowrap}
+.flt.on{color:#f0d28c!important;background:rgba(212,168,74,.1)!important}
+.flt b{font-size:8px!important;flex:none}
+tbody td{padding:3px 6px!important;height:29px}
+td.id{font-size:11.5px!important;padding-right:8px!important}
+td.nm{font-size:13.5px!important;font-weight:400!important}
+.vid{width:17px!important;height:17px!important;margin-right:7px!important;font-size:7px!important}
+.spunta{width:18px!important;height:18px!important;font-size:12px!important}
+.ed-pos{height:22px!important;padding:0 6px!important;gap:4px!important;font-size:12px!important;border-radius:3px!important}
+.ed-pos b{font-size:8px!important;flex:none}
+.ed-pos.libero{color:rgba(215,226,236,.75);border-color:rgba(180,195,210,.3);background:none;font-style:italic}
+.ed-pos.fuori{color:#e8b86a;border-color:rgba(232,184,106,.45);background:rgba(232,184,106,.07)}
+.srt{font-size:8.5px!important;padding:1px 4px!important}
+.ed{font-size:12.5px!important;min-height:0!important;padding:2px 5px!important}
+#pm{max-height:min(520px, calc(100vh - 80px))!important}
+#pm button{font-size:12.5px!important;padding:5px 9px!important}
+col.c-id{width:44px!important} col.c-op{width:42px!important} col.c-ost{width:66px!important}
+col.c-pk{width:124px!important} col.c-fil{width:140px!important} col.c-att{width:142px!important}
+col.c-nm{width:auto!important}
+.wrap table{max-width:1500px}
+/* a metà monitor: le colonne si stringono, il nome prende tutto il resto */
+@media (max-width:1250px){
+  col.c-id{width:34px!important} col.c-op{width:36px!important} col.c-ost{width:62px!important}
+  col.c-pk{width:102px!important} col.c-fil{width:122px!important} col.c-att{width:98px!important}
+  thead tr.lb th:nth-child(3),thead tr.lb th:nth-child(4),thead tr.lb th:nth-child(5){font-size:8.5px!important;letter-spacing:.3px!important}
+  td.nm{font-size:13px!important} td.nm .hd,.vid{width:16px!important;height:16px!important} td.nm .hd{margin-right:6px}
+  thead th, tbody td{padding-left:4px!important;padding-right:4px!important}
+  .ed-pos{font-size:11.5px!important;padding:0 5px!important}
+  .ed-pos b{display:none}                     /* la freccina si toglie: la casella si capisce lo stesso e il testo ci sta intero */
+  td.id{padding-right:6px!important}
+}
+@media (max-width:900px){
+  col.c-id{width:32px!important} col.c-op{width:32px!important} col.c-ost{width:54px!important}
+  col.c-pk{width:92px!important} col.c-fil{width:110px!important} col.c-att{width:90px!important}
+  .ed-pos{font-size:11px!important;padding:0 4px!important} td.nm{font-size:13px!important}
+  thead tr.lb th{font-size:9px!important;letter-spacing:.6px!important}
+}
+/* ── I TRE CONTESTI DELLA TABELLA: l'esercizio · i protocolli (dove va) · gli attrezzi (cosa occupa) ──
+   Una riga in cima dà il nome ai due gruppi di colonne, e una riga verticale li separa lungo tutta la tabella. */
+thead tr.gr th{top:0!important;height:19px;padding:5px 6px 0!important;font-size:9px!important;letter-spacing:2.4px!important;color:var(--lo)!important;cursor:default;background:#16140f}
+thead tr.lb th{top:19px!important}
+/* 9/12: i gruppi seguono i protocolli. Open · Self · Open Load (con la Famiglia, che vale per loro) · Load (la sua classificazione) ·
+   Move (posizione e famiglia di Move) · Attrezzi. Ogni gruppo ha il nome nel colore del suo protocollo e una riga verticale che lo separa. */
+thead tr.gr th:nth-child(n+2),
+thead tr.lb th:nth-child(3), thead tr.lb th:nth-child(7), thead tr.lb th:nth-child(8), thead tr.lb th:nth-child(10),
+thead tr.fr th:nth-child(3), thead tr.fr th:nth-child(6), thead tr.fr th:nth-child(7), thead tr.fr th:nth-child(9),
+.wrap tbody td:nth-child(3), .wrap tbody td:nth-child(7), .wrap tbody td:nth-child(8), .wrap tbody td:nth-child(10){border-left:1px solid rgba(180,195,210,.16)!important}
+thead tr.gr th.g-open{color:#d4a84a!important;box-shadow:inset 0 2px 0 rgba(212,168,74,.55)}
+thead tr.gr th.g-load{color:#78a5e1!important;box-shadow:inset 0 2px 0 rgba(120,165,225,.55)}
+thead tr.gr th.g-move{color:#78cd9b!important;box-shadow:inset 0 2px 0 rgba(120,205,155,.55)}
+thead tr.gr th.g-att{box-shadow:inset 0 2px 0 rgba(180,195,210,.3)}
+thead tr.lb th:nth-child(7){color:rgba(120,165,225,.9)!important}
+thead tr.lb th:nth-child(8), thead tr.lb th:nth-child(9){color:rgba(120,205,155,.9)!important}
+tbody td:nth-child(10), tbody td:nth-child(11){background:rgba(255,255,255,.012)}
+thead tr.lb th:nth-child(10), thead tr.lb th:nth-child(11){letter-spacing:.5px!important}
+/* quanti pezzi: un numero in fondo alla casella dell'attrezzo. ×1 si vede solo sulla riga del mouse, da ×2 in su sempre */
+.ed-pos .qn{flex:none;font-style:normal;margin-left:auto;padding:0 4px;border-radius:2px;font-size:11px;font-weight:700;line-height:16px;color:rgba(200,214,228,.6);opacity:0}
+.ed-pos .qn.piu{opacity:1;color:#17150f;background:var(--gold)}
+tbody tr:hover .ed-pos .qn{opacity:1}
+.ed-pos .qn:hover{color:#fff;background:rgba(212,168,74,.45)}
+.ed-pos:has(.qn) b{display:none}
+/* il secondo attrezzo: finché manca il primo non si può scegliere, e non si vede */
+.ed-pos.due:disabled{opacity:0!important}
+/* i due segni davanti al nome: video e descrizione */
+td.nm .hd{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;margin-right:7px;vertical-align:middle;border-radius:3px;
+  border:1px solid rgba(180,195,210,.14);color:rgba(190,204,218,.25);font-size:12px;line-height:1;cursor:pointer}
+td.nm .hd.on{border-color:rgba(130,170,220,.5);color:#a9c6e8;background:rgba(130,170,220,.1)}
+td.nm .hd:hover{border-color:rgba(212,168,74,.7);color:var(--gold)}
+.vid{margin-right:4px!important}
+#dp{position:fixed;z-index:60;display:none;width:min(460px, calc(100vw - 16px));padding:10px;border-radius:5px;background:#17150f;border:1px solid rgba(212,168,74,.5);box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#dp.open{display:block}
+#dp .dp-t{font-size:9.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--lo);margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dp textarea{display:block;width:100%;resize:vertical;min-height:74px;background:rgba(255,255,255,.03);border:1px solid rgba(180,195,210,.22);border-radius:3px;color:var(--hi);font-family:var(--font);font-size:13.5px;line-height:1.45;padding:7px 9px;outline:0}
+#dp textarea:focus{border-color:rgba(212,168,74,.6)}
+.as-r.as-due{grid-template-columns:86px minmax(0,1fr) minmax(0,1fr)!important}
+#add-scheda select:disabled{opacity:.35;cursor:default}
+/* le caselle vuote non fanno rumore: il bordo compare passandoci sopra, così si vedono subito quelle piene */
+.ed-pos:not(.on){border-color:transparent!important;background:none!important}
+.ed-pos:not(.on) b{opacity:0}
+tbody tr:hover .ed-pos:not(.on){border-color:rgba(180,195,210,.22)!important}
+tbody tr:hover .ed-pos:not(.on) b{opacity:1}
+.ed-pos:not(.on):not(:disabled):hover{border-color:rgba(180,195,210,.5)!important}
+.ed-pos:disabled{opacity:.3!important}
+/* intestazioni delle colonne strette: scritte intere, centrate sulle spunte */
+thead tr.lb th:nth-child(3),thead tr.lb th:nth-child(4),thead tr.lb th:nth-child(5){text-align:center;padding-left:0!important;padding-right:0!important;letter-spacing:.8px!important;overflow:visible}
+/* ══════════ SCHEDA DEL NUOVO ESERCIZIO (3/12/2026) ══════════
+   Un riquadro sotto la riga dei tasti. A sinistra quello che si scrive (nome, video, descrizione, attrezzo),
+   a destra dove va l'esercizio (spunte, famiglia, Load, Move). In fondo chi lo inserisce e i due tasti.
+   Si chiude dal tasto "+ Nuovo esercizio", dalla X, da Annulla o con Esc. */
+#add-apri.aperto{background:rgba(212,168,74,.28);color:#fff}
+#add-scheda{position:relative;flex:1 1 100%;display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:0 24px;margin:4px 0 6px;padding:16px 44px 0 16px!important;
+  border:1px solid rgba(212,168,74,.35);border-radius:4px;background:#12110d}
+#add-scheda[hidden]{display:none!important}
+#add-x{all:unset;position:absolute;top:8px;right:10px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:3px;font-size:13px;color:var(--lo);cursor:pointer}
+#add-x:hover{color:var(--hi);background:rgba(180,195,210,.12)}
+.as-col{display:grid;gap:9px;align-content:start;min-width:0}
+.as-col + .as-col{padding-left:24px;border-left:1px solid var(--border)}
+.as-r{display:grid!important;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:10px!important;min-height:28px}
+.as-r:has(.as-k2){grid-template-columns:86px auto auto auto 1fr}
+.as-k{width:auto!important;font-size:9.5px!important;letter-spacing:1.4px!important;color:var(--lo)!important;white-space:nowrap}
+.as-k2{margin-left:16px!important}
+#add-scheda input,#add-scheda select{width:100%;min-width:0;height:28px;flex:none!important;font-size:13px;background:rgba(255,255,255,.03);border:1px solid rgba(180,195,210,.22);border-radius:3px;color:var(--hi);font-family:var(--font);padding:0 9px;outline:0}
+#add-scheda #add-nome{height:34px;font-size:15px;font-weight:500;border-color:rgba(212,168,74,.45)}
+#add-scheda input:focus,#add-scheda select:focus{border-color:rgba(212,168,74,.75)}
+#add-scheda select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:26px;
+  background:rgba(255,255,255,.03) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23b4c3d2' stroke-opacity='.6' fill='none' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 9px center}
+#add-scheda select option{background:#14130f;color:var(--hi)}
+.as-g{gap:5px!important}
+.as-c{height:24px!important;padding:0 9px!important;font-size:12px!important;border-color:rgba(180,195,210,.25)!important}
+#add-scheda .spunta{width:20px!important;height:20px!important}
+.as-foot{grid-column:1 / -1;display:flex;align-items:center;gap:10px;margin:14px -44px 0 -16px;padding:10px 16px;border-top:1px solid var(--border);background:rgba(255,255,255,.02);border-radius:0 0 4px 4px}
+.as-foot .add-msg{margin-left:auto;min-width:0;text-align:right;font-size:12.5px}
+.as-foot #add-btn{min-width:110px}
+@media (max-width:760px){ #add-scheda{grid-template-columns:minmax(0,1fr)} .as-col + .as-col{padding-left:0;border-left:0;margin-top:9px} .as-foot{flex-wrap:wrap} }
+/* ══════════ MENO RUMORE, RIGA FACILE DA SEGUIRE (3/12/2026) ══════════
+   Due pesi soli: il NOME (bianco, grande) e i VALORI SEGNATI (colorati). Tutto ciò che è vuoto sparisce:
+   caselle senza spunta, pick vuoti, segni di video e descrizione mancanti si vedono solo sulla riga dove sta il mouse.
+   La tabella non si allarga a tutto il monitor: le colonne stanno vicine al nome, e il blocco è centrato.
+   Righe alternate + riga sotto il mouse ben segnata, per tenere l'occhio sull'orizzontale. */
+.wrap table{width:1600px!important;max-width:100%!important;margin:0 auto}
+.bar.add{padding-left:max(14px, calc((100% - 1600px) / 2))!important;padding-right:max(14px, calc((100% - 1600px) / 2))!important}
+col.c-id{width:46px!important} col.c-nm{width:auto!important} col.c-op{width:52px!important} col.c-ost{width:80px!important}
+col.c-pk{width:132px!important} col.c-fil{width:160px!important} col.c-att{width:150px!important}
+table{font-size:13.5px!important}
+tbody td{height:32px;padding:3px 7px!important;border-bottom:1px solid rgba(180,195,210,.05)!important}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.022)}
+tbody td:nth-child(10), tbody td:nth-child(11){background:none}
+tbody tr:nth-child(even) td:nth-child(10), tbody tr:nth-child(even) td:nth-child(11){background:rgba(255,255,255,.022)}
+.wrap tbody tr:hover td{background:rgba(212,168,74,.1)!important}
+.wrap tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+tbody tr:hover td.nm{color:#fff}
+td.id{color:rgba(190,204,218,.35)!important;font-size:11px!important}
+td.nm{font-size:14.5px!important;font-weight:500!important;color:#e9eef3}
+/* vuoto = invisibile, finché non ci passi sopra */
+.spunta{width:18px!important;height:18px!important;border-color:transparent!important;background:none}
+.spunta.on{border-color:transparent!important;background:rgba(120,205,155,.16)!important;color:#a8e0bf!important;font-size:13px!important}
+tbody tr:hover .spunta:not(.on){border-color:rgba(180,195,210,.4)!important}
+#add-scheda .spunta{border-color:rgba(180,195,210,.4)!important} #add-scheda .spunta.on{border-color:rgba(120,205,155,.6)!important}
+.spunta:not(.on):hover{border-color:var(--gold)!important}
+.ed-pos:not(.on) .pv{opacity:0}
+tbody tr:hover .ed-pos:not(.on):not(:disabled) .pv{opacity:.55}
+.vid.no{opacity:0} tbody tr:hover .vid.no{opacity:1}
+td.nm .hd:not(.on){opacity:0} tbody tr:hover td.nm .hd:not(.on){opacity:1}
+a.vid{background:none!important;border-color:rgba(212,168,74,.35)!important;color:rgba(212,168,74,.8)!important}
+a.vid:hover{background:rgba(212,168,74,.25)!important;color:#fff!important}
+td.nm .hd.on{background:none;border-color:rgba(130,170,220,.4)}
+.ed-pos b{opacity:0!important} tbody tr:hover .ed-pos:not(:disabled) b{opacity:.6!important}
+/* valori segnati: colore pieno e fondo leggero, senza cornice */
+.ed-pos{height:24px!important;font-size:12.5px!important;padding:0 8px!important}
+.ed-pos.on{border-color:transparent!important;font-weight:500}
+tbody tr:hover .ed-pos.on{border-color:color-mix(in srgb, currentColor 45%, transparent)!important}
+.ed-pos.libero{background:none!important;border-color:transparent!important;color:rgba(200,214,228,.6)!important}
+/* testata: una fascia sola, compatta */
+thead tr.lb th{color:rgba(212,168,74,.9)}
+thead tr.gr th{letter-spacing:2.6px!important}
+/* a metà monitor (e sotto): stesse regole, misure più strette */
+@media (max-width:1400px){
+  .wrap table{width:100%!important}
+  col.c-id{width:34px!important} col.c-op{width:36px!important} col.c-ost{width:62px!important}
+  col.c-pk{width:102px!important} col.c-fil{width:122px!important} col.c-att{width:98px!important}
+  tbody td{height:29px;padding:3px 4px!important}
+  td.nm{font-size:13px!important}
+  .ed-pos{height:22px!important;font-size:11.5px!important;padding:0 5px!important}
+}
+@media (max-width:900px){
+  col.c-id{width:32px!important} col.c-op{width:32px!important} col.c-ost{width:54px!important}
+  col.c-pk{width:92px!important} col.c-fil{width:110px!important} col.c-att{width:90px!important}
+  .ed-pos{font-size:11px!important;padding:0 4px!important}
+}
+/* 9/12 la colonna della famiglia di Move: misure a ogni larghezza; a metà monitor Move e gli attrezzi si stringono un poco per farle posto */
+col.c-fm{width:170px!important}
+@media (max-width:1400px){ col.c-fm{width:96px!important} col.c-fil{width:116px!important} col.c-att{width:76px!important} col.c-pk{width:93px!important} col.c-ld{width:102px!important}
+  thead tr.lb th:nth-child(7){letter-spacing:0!important;overflow:visible} }
+@media (max-width:900px){ col.c-ld{width:92px!important} col.c-fm{width:104px!important} col.c-fil{width:96px!important} col.c-att{width:82px!important} }
+#add-fmv.off{opacity:.35;pointer-events:none}
+#add-fmv .as-c.on{border-color:var(--fc);color:var(--fc);background:none}
+thead tr.fr th#q-n{text-align:right;padding-right:6px!important;font-size:14px!important;font-weight:700;color:var(--gold);letter-spacing:0!important;line-height:22px;overflow:visible;white-space:nowrap}
+@media (max-width:1400px){ thead tr.fr th#q-n{font-size:12px!important;padding-right:3px!important} }
+/* barre di scorrimento: sottili e dorate, come nel resto della Sandbox (in tutta la pagina: tabella, menu, Attrezzi, Interdipendenze) */
+*{scrollbar-width:thin;scrollbar-color:rgba(212,168,74,.55) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:rgba(212,168,74,.45);border-radius:4px;border:2px solid #0d0c0a}
+*::-webkit-scrollbar-thumb:hover{background:rgba(212,168,74,.8)}
+*::-webkit-scrollbar-corner{background:transparent}
 /* ══════════ PAGINA INTERDIPENDENZE (dal file interdipendenze-esercizi.html) ══════════ */
 #pg-int{--bg-panel:#0d0c0a;--bg-card:#161512;--text-hi:rgba(240,235,220,1);--text-lo:rgba(180,195,210,.85);--text-xlo:rgba(180,195,210,.7);
   --border:rgba(180,195,210,.16);--border-faint:rgba(180,195,210,.08);--row:210,155,80;--lower:205,185,125;--spinta:210,125,125;--gold:212,168,74;
@@ -286,6 +493,27 @@ header{gap:14px}
 .tab.on{color:#f0d28c;border-bottom-color:var(--gold)}
 body.p-int .bar,body.p-int .wrap,body.p-int #exp,body.p-int .cnt{display:none!important}
 body:not(.p-int) #pg-int{display:none}
+/* ══════════ PAGINA ATTREZZI (elenco della sala, da attrezzi.js) ══════════ */
+body.p-att .bar,body.p-att .wrap,body.p-att #lnk,body.p-att #sv{display:none!important}
+body:not(.p-att) #pg-att{display:none}
+#pg-att{position:fixed;inset:var(--att-su,52px) 0 0 0;overflow:auto;padding:22px 28px 40px;box-sizing:border-box}
+#pg-att table{border-collapse:collapse;width:100%;max-width:980px;table-layout:fixed}
+#pg-att th:nth-child(1){width:190px} #pg-att th:nth-child(2){width:64px} #pg-att th:nth-child(4){width:70px}
+#pg-att th{text-align:left;font-size:10px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--lo);padding:0 14px 10px 0;border-bottom:1px solid var(--border)}
+#pg-att td{padding:11px 14px 11px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--mid);vertical-align:baseline}
+#pg-att td.an{color:var(--hi);font-size:16px;font-weight:600;white-space:nowrap;width:210px}
+#pg-att td.aq{color:var(--gold);font-weight:600;font-size:16px;width:70px}
+#pg-att td.ae{color:var(--lo);width:90px;text-align:right;padding-right:0}
+#pg-att th:last-child{text-align:right;padding-right:0}
+#pg-att tr.nes td.an{font-weight:400;font-style:italic}
+#pg-att td.an em{font-style:normal;margin-left:8px;padding:1px 5px;border-radius:2px;font-size:8.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#17150f;background:var(--gold);vertical-align:middle}
+#pg-att .pz{display:inline-flex;flex-wrap:wrap;gap:5px;margin-right:12px;vertical-align:middle}
+#pg-att .pz b{display:inline-block;padding:2px 7px;border:1px solid rgba(180,195,210,.25);border-radius:2px;font-size:13px;font-weight:500;color:var(--hi)}
+#pg-att .pz i{font-style:normal;font-size:12px;color:var(--gold);margin:0 4px 0 -1px;align-self:center}
+#pg-att h3{margin:34px 0 10px;font-size:10px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--lo)}
+#pg-att .manca{display:flex;flex-wrap:wrap;gap:8px;max-width:980px}
+#pg-att .manca span{padding:5px 10px;border:1px solid var(--border);border-radius:2px;font-size:13px;color:var(--mid)}
+#pg-att .manca span b{color:var(--lo);font-weight:400;margin-left:6px}
 .bc{white-space:nowrap}
 
 body.p-int #sv{margin-left:auto}
@@ -322,41 +550,48 @@ body.p-int #sv{margin-left:auto}
 #pg-int .n.bad .nm::before{content:'!';display:inline-block;font-weight:700;font-size:11px;padding:0 5px;margin-right:7px;border-radius:3px;background:#e07070;color:#1a0d0d}
 #pg-int .n.unl .nm{opacity:.55;font-style:italic}
 </style></head><body>
-<header><span class="bc">Sandbox › <b>Esercizi FLOW</b></span><nav class="tabs"><button class="tab on" data-p="tab">Esercizi</button><button class="tab" data-p="int">Interdipendenze<span class="tb-n" id="tbn"></span></button></nav><span class="cnt" style="margin-left:auto"><b id="n">0</b> esercizi · <span id="nmod">0</span> modificati</span>
-<span id="sv" class="sv"></span>
-<button id="lnk" class="btn btn-n" title="Salva le modifiche nel file (Ctrl+S)">Salva</button>
-<button id="exp" class="btn">Esporta CSV</button></header>
+<header><span class="bc"><a href="index.html" title="Torna a Sandbox">Sandbox</a> › <b>Esercizi FLOW</b></span><nav class="tabs"><button class="tab on" data-p="tab">Esercizi</button><button class="tab" data-p="int">Interdipendenze<span class="tb-n" id="tbn"></span></button><button class="tab" data-p="att">Attrezzi</button></nav><span id="sv" class="sv"></span>
+<button id="lnk" class="btn btn-n" title="Salva le modifiche nel file (Ctrl+S)">Salva</button></header>
 <div id="pm"></div>
 <div class="bar add">
  <span class="add-n">N. <b id="add-id"></b></span>
  <button id="add-apri" class="btn">+ Nuovo esercizio</button>
  <span id="add-msg" class="add-msg"></span>
+ <span class="cnt"><b id="n">0</b> esercizi · <span id="nmod">0</span> modificati</span>
+ <button id="exp" class="btn btn-n">Esporta CSV</button>
  <div id="add-scheda" hidden>
-  <div class="as-r"><span class="as-k">Nome</span><input id="add-nome" spellcheck="false" autocomplete="off"></div>
-  <div class="as-r"><span class="as-k">Link video</span><input id="add-link" spellcheck="false" autocomplete="off" inputmode="url"></div>
-  <div class="as-r"><span class="as-k">Open · Self</span><button type="button" class="spunta" id="add-open" role="checkbox" aria-checked="false" aria-label="Open e Self"></button>
-   <span class="as-k as-k2">Open Load</span><button type="button" class="spunta" id="add-ost" role="checkbox" aria-checked="false" aria-label="Open Load"></button></div>
-  <div class="as-r"><span class="as-k">Famiglia</span><span class="as-g" id="add-fam"></span></div>
-  <div class="as-r"><span class="as-k">Load</span><span class="as-g" id="add-ste"></span></div>
-  <div class="as-r"><span class="as-k">Move</span><span class="as-g" id="add-pos"></span></div>
-  <div class="as-r"><span class="as-k">Descrizione</span><input id="add-desc" spellcheck="false" autocomplete="off"></div>
-  <div class="as-r"><span class="as-k">Inserito da</span><span class="as-g" id="add-da"></span></div>
-  <div class="as-r as-f"><button id="add-btn" class="btn">Aggiungi</button><button id="add-no" class="btn btn-n">Annulla</button><span id="add-err" class="add-msg err"></span></div>
+  <button type="button" id="add-x" title="Chiudi (Esc)" aria-label="Chiudi">✕</button>
+  <div class="as-col">
+   <div class="as-r"><span class="as-k">Nome</span><input id="add-nome" spellcheck="false" autocomplete="off"></div>
+   <div class="as-r"><span class="as-k">Link video</span><input id="add-link" spellcheck="false" autocomplete="off" inputmode="url"></div>
+   <div class="as-r"><span class="as-k">Descrizione</span><input id="add-desc" spellcheck="false" autocomplete="off"></div>
+   <div class="as-r as-due"><span class="as-k">Attrezzi</span><select id="add-att"></select><select id="add-att2" disabled></select></div>
+  </div>
+  <div class="as-col">
+   <div class="as-r"><span class="as-k">Open · Self</span><button type="button" class="spunta" id="add-open" role="checkbox" aria-checked="false" aria-label="Open e Self"></button>
+    <span class="as-k as-k2">Open Load</span><button type="button" class="spunta" id="add-ost" role="checkbox" aria-checked="false" aria-label="Open Load"></button></div>
+   <div class="as-r"><span class="as-k">Famiglia</span><span class="as-g" id="add-fam"></span></div>
+   <div class="as-r"><span class="as-k">Load</span><span class="as-g" id="add-ste"></span></div>
+   <div class="as-r"><span class="as-k">Move</span><span class="as-g" id="add-pos"></span></div>
+   <div class="as-r"><span class="as-k">Famiglia Move</span><span class="as-g" id="add-fmv"></span></div>
+  </div>
+  <div class="as-foot"><span class="as-k">Inserito da</span><span class="as-g" id="add-da"></span><span id="add-err" class="add-msg err"></span><button id="add-no" class="btn btn-n">Annulla</button><button id="add-btn" class="btn">Aggiungi</button></div>
  </div>
 </div>
-<div class="bar">
- <input id="q" placeholder="Cerca esercizio o descrizione…" spellcheck="false" autocomplete="off">
- <label>Open · Self<select id="f-open"><option value="">tutti</option><option value="Sì">con la spunta</option><option value="No">senza</option></select></label>
- <label>Open Load<select id="f-ost"><option value="">tutti</option><option value="Sì">con la spunta</option><option value="No">senza</option></select></label>
- <label>Famiglia<select id="f-fam"><option value="">tutte</option><option>Upper</option><option>Lower</option><option>Buffer</option><option>Core</option><option>Cardio Tempo</option></select></label>
- <label>Load<select id="f-ste"><option value="">tutti</option><option>Fondamentale</option><option>Complementare</option><option>Fond./Compl.</option><option value="*">con ruolo</option><option value="!">da sistemare in Interdip.</option></select></label>
- <label>Move<select id="f-pos"></select></label>
- 
-</div>
 <div class="wrap"><table>
-<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk"><col class="c-fil"><col class="c-ds"></colgroup>
-<thead><tr><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Load</th><th data-k="pos">Move</th><th data-k="desc">Descrizione</th></tr></thead>
+<colgroup><col class="c-id"><col class="c-nm"><col class="c-op"><col class="c-op"><col class="c-ost"><col class="c-pk"><col class="c-pk c-ld"><col class="c-fil"><col class="c-fm"><col class="c-att"><col class="c-att"></colgroup>
+<thead><tr class="gr"><th colspan="2"></th><th colspan="4" class="g-open">Open · Self · Open Load</th><th class="g-load">Load</th><th colspan="2" class="g-move">Move</th><th colspan="2" class="g-att">Attrezzi</th></tr>
+<tr class="lb"><th data-k="id">N.</th><th data-k="label">Esercizio</th><th data-k="open">Open</th><th data-k="open">Self</th><th data-k="ost">Open Load</th><th data-k="fam">Famiglia</th><th data-k="ste">Classificazione</th><th data-k="pos">Posizione</th><th data-k="fmv">Famiglia</th><th data-k="attr">1°</th><th data-k="attr2">2°</th></tr>
+<tr class="fr"><th id="q-n" title="Esercizi trovati"></th><th><input id="q" placeholder="Cerca…" spellcheck="false" autocomplete="off"></th>
+<th colspan="2"><label><select id="f-open"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
+<th><label><select id="f-ost"><option value="">tutti</option><option value="Sì">sì</option><option value="No">no</option></select></label></th>
+<th><label><select id="f-fam"><option value="">tutte</option><option>Upper</option><option>Lower</option><option>Buffer</option><option>Core</option><option>Cardio Tempo</option></select></label></th>
+<th><label><select id="f-ste"><option value="">tutti</option><option>Fondamentale</option><option>Complementare</option><option>Fond./Compl.</option><option value="!">da sistemare in Interdip.</option></select></label></th>
+<th><label><select id="f-pos"></select></label></th>
+<th><label><select id="f-fmv"><option value="">tutte</option><option>Mobilità dorsale</option><option>Mobilità anca</option><option>Mobilità colonna in rotazione</option><option>Coordinazione</option><option>Overhead</option><option>Stretching</option><option>Ritmo scapolo-omerale</option><option>Catene dinamiche</option></select></label></th>
+<th colspan="2"><label><select id="f-att"></select></label></th></tr></thead>
 <tbody id="tb"></tbody></table></div>
+<div id="pg-att"></div>
 <div id="pg-int">
 <div class="iwrap">
   <div class="itop">
@@ -371,9 +606,14 @@ body.p-int #sv{margin-left:auto}
 </div>
 <script type="application/json" id="dati-int">{"seq":140,"salvato":null,"gruppi":[{"nome":"Lower","c":"lower","a":[{"id":"n59","n":"DeadLift","k":"DeadLift"},{"id":"n98","n":"Hexa-Bar Deadlift","k":"Hexa-Bar Deadlift"},{"id":"n116","n":"Landmine · Deadlift","k":"Landmine - Deadlift"},{"id":"n66","n":"Back Squat","k":"Back Squat"},{"id":"n97","n":"Hexa-Bar Squat","k":"Hexa-Bar Squat"},{"id":"n92","n":"Hip Thrust","k":"Hip Thrust"},{"id":"n61","n":"Romanian DeadLift","k":"Romanian DeadLift"},{"id":"n63","n":"SLDL Barbell","k":"SLDL Barbell"},{"id":"n140","n":"Split Squat RFE","k":"Split Squat RFE"}],"b":[{"id":"n44","n":"Squat","k":"Squat"},{"id":"n139","n":"Goblet Squat","k":"Goblet Squat"},{"id":"n80","n":"Cable · Goblet Squat","k":"Cable - Goblet Squat"},{"id":"n138","n":"Rack Squat 2 KB","k":"Rack Squat 2 KB"},{"id":"n82","n":"Semi-Nordic Harmstring","k":"Semi-Nordic Harmstring"},{"id":"n86","n":"KB · Deadlift","k":"KB - Deadlift"},{"id":"n45","n":"Suspension T. · Skater Lunge","k":"Suspension T. -. Skater Lunge"},{"id":"n93","n":"Hip Thrust","k":"Hip Thrust"},{"id":"n100","n":"Split Romanian Deadlift","k":"Split Romanian Deadlift"},{"id":"n94","n":"SLDL","k":"SLDL"},{"id":"n101","n":"Hip Bridge","k":"Hip Bridge"},{"id":"n103","n":"Landmine · Lunge","k":"Landmine - Lunge"},{"id":"n104","n":"Single Hip Bridge","k":"Single Hip Bridge"},{"id":"n115","n":"Landmine · SLDL","k":"Landmine - SLDL"},{"id":"n118","n":"Leg Curl","k":"Leg Curl"},{"id":"n121","n":"Charlot Squat","k":"Charlot Squat"},{"id":"n124","n":"Landmine Squat","k":"Landmine Squat"},{"id":"n126","n":"Forward Lunge","k":"Forward Lunge"},{"id":"n128","n":"Reverse Lunge","k":"Reverse Lunge"},{"id":"n130","n":"Walking Lunge","k":"Walking Lunge"},{"id":"n133","n":"Split Squat","k":"Split Squat"},{"id":"n135","n":"2 Kb Deadlift","k":"2 Kb Deadlift"},{"id":"n137","n":"Dumbbell Romanian Deadlift","k":"Dumbbell Romanian Deadlift"}],"l":[]},{"nome":"Spinta","c":"spinta","a":[{"id":"n40","n":"Bench press","k":"Bench press"},{"id":"n22","n":"Chest Press"},{"id":"n23","n":"Push Up"},{"id":"n37","n":"Board Press","k":"Board Press"},{"id":"n39","n":"Dumbbell Bench Press","k":"Dumbbell Bench Press"},{"id":"n42","n":""},{"id":"n69","n":"Dumbell 45° Bench Press","k":"Dumbell 45° Bench Press"},{"id":"n71","n":"Dumbbell Military Press","k":"Dumbbell Military Press"},{"id":"n72","n":"Dumbbell Seated Military Press","k":"Dumbbell Seated Military Press"},{"id":"n90","n":"Push Up","k":"Push Up"},{"id":"n109","n":"Push Up Rack","k":"Push Up Rack"},{"id":"n113","n":"Landmine · Shoulder Press","k":"Landmine - Shoulder Press"}],"b":[{"id":"n17","n":"Push Up"},{"id":"n18","n":"Chest Press"},{"id":"n19","n":"Distensioni Manubri"},{"id":"n38","n":"Board Press","k":"Board Press"},{"id":"n41","n":"Triceps Push Up","k":"Triceps Push Up"},{"id":"n68","n":"Dumbbell Bench Press","k":"Dumbbell Bench Press"},{"id":"n70","n":"Dumbell 45° Bench Press","k":"Dumbell 45° Bench Press"},{"id":"n73","n":"Dumbbell Seated Military Press","k":"Dumbbell Seated Military Press"},{"id":"n91","n":"Push Up","k":"Push Up"},{"id":"n110","n":"Push Up Rack","k":"Push Up Rack"},{"id":"n114","n":"Landmine · Shoulder Press","k":"Landmine - Shoulder Press"}],"l":[["n22","n17"]]},{"nome":"Tirata","c":"row","a":[{"id":"n35","n":"Trazioni"},{"id":"n30","n":"Rematore Manubrio"},{"id":"n31","n":"Rematore Bilanciere"},{"id":"n32","n":"Pulley Cavi Triangolo/Maniglie"},{"id":"n33","n":"Trazioni Cavi Triangolo/Maniglie"},{"id":"n34","n":"TRX Row"},{"id":"n48","n":"Bench · Seated Pulley Strap","k":"Bench - Seated Pulley Strap"},{"id":"n50","n":"Australian Pull Up","k":"Australian Pull Up"},{"id":"n52","n":"Seated Rack Pull-Up","k":"Seated Rack Pull-Up"},{"id":"n54","n":"Barbell Row","k":"Barbell Row"},{"id":"n55","n":"Inclined Dumbbell Seal Row","k":"Inclined Dumbbell Seal Row"},{"id":"n57","n":"Dumbbell Row Bench","k":"Dumbbell Row Bench"},{"id":"n83","n":"Landmine · T-Bar Row","k":"Landmine - T-Bar Row"},{"id":"n105","n":"Suspension T. · Row","k":"Suspension T. -. Row"},{"id":"n107","n":"Seated Pulley Triangle","k":"Seated Pulley Triangle"},{"id":"n119","n":"Pull Up","k":"Pull Up"}],"b":[{"id":"n24","n":"Pulley Cavi"},{"id":"n25","n":"Trazioni Cavi"},{"id":"n26","n":"TRX Row"},{"id":"n27","n":"T-Bar Landmine"},{"id":"n28","n":"Rematore Manubrio"},{"id":"n49","n":"Bench · Seated Pulley Strap","k":"Bench - Seated Pulley Strap"},{"id":"n51","n":"Australian Pull Up","k":"Australian Pull Up"},{"id":"n53","n":"Seated Rack Pull-Up","k":"Seated Rack Pull-Up"},{"id":"n56","n":"Inclined Dumbbell Seal Row","k":"Inclined Dumbbell Seal Row"},{"id":"n58","n":"Dumbbell Row Bench","k":"Dumbbell Row Bench"},{"id":"n65","n":"Cable · Pull Down","k":"Cable - Pull Down"},{"id":"n84","n":"Landmine · T-Bar Row","k":"Landmine - T-Bar Row"},{"id":"n89","n":"Gorilla Row","k":"Gorilla Row"},{"id":"n95","n":"Stretchers","k":"Stretchers"},{"id":"n106","n":"Suspension T. · Row","k":"Suspension T. -. Row"},{"id":"n108","n":"Seated Pulley Triangle","k":"Seated Pulley Triangle"}],"l":[["n30","n27"],["n30","n24"],["n30","n25"],["n30","n26"],["n31","n28"],["n31","n27"],["n31","n24"],["n31","n25"],["n32","n25"],["n32","n26"],["n33","n26"],["n33","n24"],["n34","n24"],["n34","n25"],["n35","n24"],["n35","n25"],["n35","n26"],["n35","n27"],["n35","n28"]]}],"nc":[{"g":"Spinta","t":"Panca Piana Bilanciere"},{"g":"Tirata","t":"Rematore Bilanciere"},{"g":"Lower","t":"Stacco Hexa-Bar / Squat Bilanciere"}]}</script>
 <script type="application/json" id="salvati">{"ts":1795193249335,"ns":0,"cambi":[],"MOD":{"Easy T-Spine":{"ste":""},"Suspension T. -. Push Up (ankle)":{"ste":""},"Suspension T. -. Squat":{"ste":""},"Suspension T. -. Lateral Squat":{"ste":""},"Suspension T. -. Pistol":{"ste":""},"Suspension T. -. Hip Bridge":{"ste":""},"Suspension T. -. Leg Curl":{"ste":""},"EZ Australian":{"ste":""},"Seated Rack Chin-Up":{"ste":""},"Zercher Squat":{"ste":""},"Dumbbell Pullover":{"ste":""},"Cable - Bench Leg Curl":{"ste":""},"Cable - Bench KickBack":{"ste":""},"Cable - Standing KickBack":{"ste":""},"Bench Dip":{"ste":""},"Suspension T. -. Push Up":{"ste":""},"Board Press":{"ste":"Fond./Compl."},"Inclined Bench Press":{"ste":""},"Dumbbell Floor Press":{"ste":""},"Push Press":{"ste":""},"Arnold Press":{"ste":""},"Cable - Chest Press":{"ste":""},"Cable - Romanian Through":{"ste":""},"Landmine - Lunge To Shoulder Press":{"ste":""},"Landmine - Squat and Press":{"ste":""},"Alternate Gorilla Row":{"ste":""},"Dumbbell Thruster":{"ste":""},"Landmine - Thruster":{"ste":""},"Landmine - Hip Hinge":{"ste":""},"Vertical Traction":{"ste":""},"Dumbbell Split Squat":{"ste":""},"Military Press Squat":{"ste":""},"Hexa-Bar Split squat":{"ste":""},"Hexa-Bar Reverse Lunge":{"ste":""},"Dumbbell Military Press":{"ste":"Fondamentale"},"Lateral Lunge":{"ste":""},"Charlot Squat":{"ste":"Complementare"},"Hexa - bar Squat":{"ste":""},"Front Squat":{"ste":""},"Landmine Squat":{"ste":"Complementare"},"Reverse Lunge":{"ste":"Complementare"},"Walking Lunge":{"ste":"Complementare"},"Split Squat":{"ste":"Complementare"},"Forward Lunge":{"ste":"Complementare"},"Dumbbell Forward Lunge":{"ste":""},"Dumbbell Reverse Lunge":{"ste":""},"Dumbbell Walking Lunge":{"ste":""},"2 Kb Deadlift":{"ste":"Complementare"},"Lateral Squat":{"ste":""},"Dumbbell Romanian Deadlift":{"ste":"Complementare"},"KB - 80-20 Deadlift":{"ste":""},"Split Squat RFE":{"ste":"Fondamentale"},"Squat":{"ste":"Complementare"},"Goblet Squat":{"ste":"Complementare"},"Rack Squat 2 KB":{"ste":"Complementare"},"Landmine - Lunge":{"ste":"Complementare"},"Suspension T. -. Lunge":{"ste":""},"Suspension T. -. Skater Lunge":{"ste":"Complementare"},"Landmine - Deadlift":{"ste":"Fondamentale"},"Split Romanian Deadlift":{"ste":"Complementare"},"KB - Deadlift":{"ste":"Complementare"},"Romanian DeadLift":{"ste":"Fondamentale","pos":"In piedi"},"SLDL Barbell":{"ste":"Fondamentale"},"Cable - SLDL":{"ste":""},"Fitball Floorslide":{"pos":"Quadrupedia"},"Reverse Crunch":{"pos":"Prono/Sup."},"Elasti-Res Hip Bridge":{"pos":"Prono/Sup."},"Scissor Supine":{"pos":"Prono/Sup."},"Barbell Plank Tap":{"pos":"In piedi"},"Barbell Mountain Climber":{"pos":"In piedi"},"Supine Pin to Pin Elasti-Res Climber":{"pos":"Prono/Sup."},"Elasti-Res Crab Walk":{"pos":"In piedi"},"Seated Cervical Mobility Rotation":{"pos":"Seduto"},"Seated Cervical Mobility Inclination":{"pos":"Seduto"},"Seated Cervical Mobility Flex-Extention":{"pos":"Seduto"},"Hula-Hoop":{"pos":"In piedi"},"Windmill":{"pos":"In piedi"},"Wall Sitting Russian Twist":{"pos":"In piedi"},"Squat to Calf Raise":{"pos":"In piedi"},"Kneeling ankle ball squat":{"pos":"Quadrupedia"},"Rolling reverse floorslide to cat position":{"pos":"Quadrupedia"},"Single Hip Bridge":{"pos":"Prono/Sup."},"Slider Bird Dog":{"pos":"Quadrupedia"},"Half Lateral Overcoming Hurdle":{"pos":"In piedi"},"Front Overcoming Hurdle":{"pos":"In piedi"},"Lateral Overcoming Hurdle":{"pos":"In piedi"},"Back Overcoming Hurdle":{"pos":"In piedi"},"Overcoming Hurdle":{"pos":"In piedi"},"Hurdle Step Over":{"pos":"In piedi"},"Heel Toe Overcoming Hurdle":{"pos":"In piedi"},"Slider Unilateral Bird Dog":{"pos":"Quadrupedia"},"Gluteus Bird Dog":{"pos":"Prono/Sup."},"Arms Bird Dog":{"pos":"Quadrupedia"},"Legs Bird Dog":{"pos":"Quadrupedia"},"Inclined Bench Ring French Press":{"pos":"Prono/Sup."},"Ring Supine French Press":{"pos":"Prono/Sup."},"Mermaid":{"pos":"Prono/Sup."},"Ring Supine Single Leg Add-Abd":{"pos":"Prono/Sup."},"Ring Supine Single Leg Chain":{"pos":"Prono/Sup."},"Running Calf":{"pos":"In piedi"},"Wall Sit Ring Abduction":{"pos":"In piedi"},"Wall Sit Ring Adduction":{"pos":"In piedi"},"Box Squat to OH":{"pos":"Seduto"},"Seated Ring Abduction":{"pos":"Seduto"},"Seated Ring Adduction":{"pos":"Seduto"},"Box Leg Extension":{"pos":"Seduto"},"Single Leg Balance":{"pos":"In piedi"},"OH Ball Switch":{"pos":"In piedi"},"Box Touch Squat":{"pos":"In piedi"},"Box Squat":{"pos":"In piedi"},"Seated Dorsal Extention":{"pos":"Seduto"},"Wall Spider":{"pos":"In piedi"},"Calf Ankle Abduction":{"pos":"In piedi"},"Bench EZ Halo Russian Twist":{"pos":"Seduto"},"Bench EZ OH Russian Twist":{"pos":"Seduto"},"Bench EZ Russian Twist":{"pos":"Seduto"},"Perturbative Pallof Press":{"pos":"In piedi"},"Slamball Thruster":{"pos":"In piedi"},"Slamball Seated Military Press":{"pos":"Seduto"},"Slamball Half-Kneeling Military Press":{"pos":"In piedi"},"Slamball Military Press":{"pos":"In piedi"},"Fitball - Hula Hoop":{"pos":"Seduto"},"Sumo Squat":{"pos":"In piedi","ste":""}},"ADD":[{"id":1994,"nome":"inclined"},{"id":1995,"nome":"Charlot Squat"},{"id":1996,"nome":"Rack Squat 2 KB"},{"id":1997,"nome":"Goblet Squat"},{"id":1998,"nome":"Hexa - bar Squat"},{"id":1999,"nome":"Landmine Squat"},{"id":2000,"nome":"Split Squat"},{"id":2001,"nome":"2 Kb Deadlift"},{"id":2002,"nome":"lateral"}],"INT":{"seq":140,"salvato":null,"gruppi":[{"nome":"Lower","c":"lower","a":[{"id":"n59","n":"DeadLift","k":"DeadLift"},{"id":"n98","n":"Hexa-Bar Deadlift","k":"Hexa-Bar Deadlift"},{"id":"n116","n":"Landmine · Deadlift","k":"Landmine - Deadlift"},{"id":"n66","n":"Back Squat","k":"Back Squat"},{"id":"n97","n":"Hexa-Bar Squat","k":"Hexa-Bar Squat"},{"id":"n92","n":"Hip Thrust","k":"Hip Thrust"},{"id":"n61","n":"Romanian DeadLift","k":"Romanian DeadLift"},{"id":"n63","n":"SLDL Barbell","k":"SLDL Barbell"},{"id":"n140","n":"Split Squat RFE","k":"Split Squat RFE"}],"b":[{"id":"n44","n":"Squat","k":"Squat"},{"id":"n139","n":"Goblet Squat","k":"Goblet Squat"},{"id":"n80","n":"Cable · Goblet Squat","k":"Cable - Goblet Squat"},{"id":"n138","n":"Rack Squat 2 KB","k":"Rack Squat 2 KB"},{"id":"n82","n":"Semi-Nordic Harmstring","k":"Semi-Nordic Harmstring"},{"id":"n86","n":"KB · Deadlift","k":"KB - Deadlift"},{"id":"n45","n":"Suspension T. · Skater Lunge","k":"Suspension T. -. Skater Lunge"},{"id":"n93","n":"Hip Thrust","k":"Hip Thrust"},{"id":"n100","n":"Split Romanian Deadlift","k":"Split Romanian Deadlift"},{"id":"n94","n":"SLDL","k":"SLDL"},{"id":"n101","n":"Hip Bridge","k":"Hip Bridge"},{"id":"n103","n":"Landmine · Lunge","k":"Landmine - Lunge"},{"id":"n104","n":"Single Hip Bridge","k":"Single Hip Bridge"},{"id":"n115","n":"Landmine · SLDL","k":"Landmine - SLDL"},{"id":"n118","n":"Leg Curl","k":"Leg Curl"},{"id":"n121","n":"Charlot Squat","k":"Charlot Squat"},{"id":"n124","n":"Landmine Squat","k":"Landmine Squat"},{"id":"n126","n":"Forward Lunge","k":"Forward Lunge"},{"id":"n128","n":"Reverse Lunge","k":"Reverse Lunge"},{"id":"n130","n":"Walking Lunge","k":"Walking Lunge"},{"id":"n133","n":"Split Squat","k":"Split Squat"},{"id":"n135","n":"2 Kb Deadlift","k":"2 Kb Deadlift"},{"id":"n137","n":"Dumbbell Romanian Deadlift","k":"Dumbbell Romanian Deadlift"}],"l":[]},{"nome":"Spinta","c":"spinta","a":[{"id":"n40","n":"Bench press","k":"Bench press"},{"id":"n22","n":"Chest Press"},{"id":"n23","n":"Push Up"},{"id":"n37","n":"Board Press","k":"Board Press"},{"id":"n39","n":"Dumbbell Bench Press","k":"Dumbbell Bench Press"},{"id":"n42","n":""},{"id":"n69","n":"Dumbell 45° Bench Press","k":"Dumbell 45° Bench Press"},{"id":"n71","n":"Dumbbell Military Press","k":"Dumbbell Military Press"},{"id":"n72","n":"Dumbbell Seated Military Press","k":"Dumbbell Seated Military Press"},{"id":"n90","n":"Push Up","k":"Push Up"},{"id":"n109","n":"Push Up Rack","k":"Push Up Rack"},{"id":"n113","n":"Landmine · Shoulder Press","k":"Landmine - Shoulder Press"}],"b":[{"id":"n17","n":"Push Up"},{"id":"n18","n":"Chest Press"},{"id":"n19","n":"Distensioni Manubri"},{"id":"n38","n":"Board Press","k":"Board Press"},{"id":"n41","n":"Triceps Push Up","k":"Triceps Push Up"},{"id":"n68","n":"Dumbbell Bench Press","k":"Dumbbell Bench Press"},{"id":"n70","n":"Dumbell 45° Bench Press","k":"Dumbell 45° Bench Press"},{"id":"n73","n":"Dumbbell Seated Military Press","k":"Dumbbell Seated Military Press"},{"id":"n91","n":"Push Up","k":"Push Up"},{"id":"n110","n":"Push Up Rack","k":"Push Up Rack"},{"id":"n114","n":"Landmine · Shoulder Press","k":"Landmine - Shoulder Press"}],"l":[["n22","n17"]]},{"nome":"Tirata","c":"row","a":[{"id":"n35","n":"Trazioni"},{"id":"n30","n":"Rematore Manubrio"},{"id":"n31","n":"Rematore Bilanciere"},{"id":"n32","n":"Pulley Cavi Triangolo/Maniglie"},{"id":"n33","n":"Trazioni Cavi Triangolo/Maniglie"},{"id":"n34","n":"TRX Row"},{"id":"n48","n":"Bench · Seated Pulley Strap","k":"Bench - Seated Pulley Strap"},{"id":"n50","n":"Australian Pull Up","k":"Australian Pull Up"},{"id":"n52","n":"Seated Rack Pull-Up","k":"Seated Rack Pull-Up"},{"id":"n54","n":"Barbell Row","k":"Barbell Row"},{"id":"n55","n":"Inclined Dumbbell Seal Row","k":"Inclined Dumbbell Seal Row"},{"id":"n57","n":"Dumbbell Row Bench","k":"Dumbbell Row Bench"},{"id":"n83","n":"Landmine · T-Bar Row","k":"Landmine - T-Bar Row"},{"id":"n105","n":"Suspension T. · Row","k":"Suspension T. -. Row"},{"id":"n107","n":"Seated Pulley Triangle","k":"Seated Pulley Triangle"},{"id":"n119","n":"Pull Up","k":"Pull Up"}],"b":[{"id":"n24","n":"Pulley Cavi"},{"id":"n25","n":"Trazioni Cavi"},{"id":"n26","n":"TRX Row"},{"id":"n27","n":"T-Bar Landmine"},{"id":"n28","n":"Rematore Manubrio"},{"id":"n49","n":"Bench · Seated Pulley Strap","k":"Bench - Seated Pulley Strap"},{"id":"n51","n":"Australian Pull Up","k":"Australian Pull Up"},{"id":"n53","n":"Seated Rack Pull-Up","k":"Seated Rack Pull-Up"},{"id":"n56","n":"Inclined Dumbbell Seal Row","k":"Inclined Dumbbell Seal Row"},{"id":"n58","n":"Dumbbell Row Bench","k":"Dumbbell Row Bench"},{"id":"n65","n":"Cable · Pull Down","k":"Cable - Pull Down"},{"id":"n84","n":"Landmine · T-Bar Row","k":"Landmine - T-Bar Row"},{"id":"n89","n":"Gorilla Row","k":"Gorilla Row"},{"id":"n95","n":"Stretchers","k":"Stretchers"},{"id":"n106","n":"Suspension T. · Row","k":"Suspension T. -. Row"},{"id":"n108","n":"Seated Pulley Triangle","k":"Seated Pulley Triangle"}],"l":[["n30","n27"],["n30","n24"],["n30","n25"],["n30","n26"],["n31","n28"],["n31","n27"],["n31","n24"],["n31","n25"],["n32","n25"],["n32","n26"],["n33","n26"],["n33","n24"],["n34","n24"],["n34","n25"],["n35","n24"],["n35","n25"],["n35","n26"],["n35","n27"],["n35","n28"]]}],"nc":[{"g":"Spinta","t":"Panca Piana Bilanciere"},{"g":"Tirata","t":"Rematore Bilanciere"},{"g":"Lower","t":"Stacco Hexa-Bar / Squat Bilanciere"}]}}</script>
+<script src="attrezzi.js"></script>
 <script>
 /* copia del sorgente presa prima di disegnare: serve per riscrivere il file con i dati dentro */
-var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;;
+/* 10/12: dentro la Sandbox questa pagina sta in una finestra sopra la Sandbox: "Sandbox" in alto la chiude e basta,
+   non apre un'altra Sandbox dentro la finestra */
+(function(){ var a=document.querySelector('header .bc a'); if(!a) return;
+  a.addEventListener('click',function(e){ try{ if(window.parent!==window && typeof window.parent.eseClose==='function'){ e.preventDefault(); window.parent.eseClose(); } }catch(_){} }); })();
 var SALV={ts:0,MOD:{},ADD:[]}; try{ SALV=JSON.parse(document.getElementById('salvati').textContent); }catch(e){}
 var LOC=null; try{ LOC=JSON.parse(localStorage.getItem('esercizi-flow-stato')||'null'); }catch(e){}
 /* vince il salvataggio più recente: quello nel file o quello del browser */
@@ -400,9 +640,28 @@ ADD.forEach(function(a){ R0.push({id:a.id,nome:a.nome,link:a.link||'',da:a.da||'
 var OPEN_BASE={"Air Squat": "Lower", "Goblet Squat": "Lower", "Reverse Lunge": "Lower", "Walked Lunge": "Lower", "Surrender": "Lower", "Slam": "Buffer", "Sled Push": "Buffer", "Skill Climber": "Buffer", "Run": "Cardio Tempo", "Walk": "Cardio Tempo", "Uphill Walk": "Cardio Tempo", "Step (tempo)": "Cardio Tempo", "Step (slow)": "Lower", "Burpees": "Buffer", "Burpees Step-Out": "Buffer", "Ground to Stand": "Buffer", "Up & Down": "Buffer", "Farmer Carry": "Core", "Suitcase Walk": "Core", "Halo": "Core", "Plank": "Core", "Knee Plank": "Core", "Plank to Touch": "Core", "Knee Plank to Touch": "Core", "Cable Row": "Upper", "Cable Standing Low Row": "Upper", "TRX Row": "Upper", "TRX Jack Knife": "Core", "TRX Lunge": "Lower", "Rack Push Up": "Upper", "Knee Push Up": "Upper", "Push Up": "Upper", "Bench Push Up": "Upper", "Box Step Up": "Lower", "Vertical Traction": "Upper", "Paloff Press": "Core", "Gorilla Row": "Upper", "Renegade": "Core", "Renegade Push Up": "Upper", "Bike": "Cardio Tempo", "Jumping Jack": "Buffer", "Battlerope": "Buffer", "Sandbag Press": "Upper", "Sandbag V-Push": "Upper", "Ball Shot": "Lower", "Heavy Ball Shot": "Buffer", "Bear Walk": "Buffer", "Inchworm": "Buffer", "KB Swing": "Buffer", "Loaded Lunge": "Lower", "Hip Thrust": "Lower", "Wall Sit": "Lower", "Skill Power Walk": "Cardio Tempo", "Rower": "Cardio Tempo", "Skierg": "Cardio Tempo", "Hip Bridge": "Lower", "Deadbug": "Core", "Landmine Twister": "Core", "Fitball Rollout": "Core", "Rollout": "Core", "Hug & Walk": "Core", "Skill Back Walk": "Lower", "Deep Split": "Lower", "Deep Split Row": "Buffer", "Cable Pull Down": "Upper", "Fitball Wall Squat": "Lower", "Box Squat": "Lower", "Crunch": "Core", "Thruster": "Buffer", "Sit Up": "Core", "Climber": "Buffer", "Rack Squat": "Lower", "Australian": "Upper", "Easy Australian": "Upper", "Easy Up & Down": "Buffer", "Prone SRT": "Buffer", "Sandbag Bent Over Row": "Upper", "Russian Twist": "Core", "Wall Rollout": "Core", "Stretchers": "Upper", "Reaper": "Buffer", "Spider Rack Push Up": "Upper", "Half/Half Push Up": "Upper", "Deadstop Push Up": "Upper", "Seated Press": "Upper", "Press": "Upper", "Frogger": "Buffer", "3 Impulse Squat": "Lower", "Standing Bike": "Buffer", "Skierg (Sprint)": "Buffer", "BBJ": "Buffer", "Rower Seat Plank": "Core", "Rower Seat Spider Plank": "Core", "Rower Seat Body Saw": "Core", "Jack Knife Rower Seat": "Core", "Piledriver Squat": "Lower", "Cable Lift": "Core"};
 function chiaveNome(n){ return String(n).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim(); }
 var OPEN_K={}; Object.keys(OPEN_BASE).forEach(function(n){ OPEN_K[chiaveNome(n)]=OPEN_BASE[n]; });
-var R=R0.map(function(r){ r.open=''; r.ost=''; r.fam=''; r._k=r.nome; r.label=pulisci(r.nome);
+/* ATTREZZO DELL'ESERCIZIO (campo "attr"): uno dei nomi dell'elenco della sala (attrezzi.js).
+   - vuoto          = non segnato
+   - "Corpo libero" = segnato: non serve niente
+   Gli attrezzi possono essere DUE (campo "attr2"), mai tre: il secondo esiste solo se c'è il primo, non può essere uguale al primo
+   e non c'è con "Corpo libero". Se si svuota il primo, il secondo prende il suo posto.
+   Nel file di partenza l'attrezzo aveva i nomi vecchi (Cable, Bench…): qui diventano quelli dell'elenco. Quelli che non sono nell'elenco si svuotano. */
+/* QUANTI PEZZI usa l'esercizio di quell'attrezzo (campi "attrN" e "attr2N"): il Goblet Squat usa 1 kettlebell, il Rack Squat 2.
+   Si parte da 1. Il massimo è quello della sala: per gli attrezzi a peso i pezzi dello stesso peso (kettlebell da 4: tre),
+   per gli altri quanti ce ne sono. Dove Paolo non ha ancora detto quanti sono, il massimo è 2 (scelta provvisoria). */
+function attMax(nome){ var a=null; (window.ATTREZZI||[]).forEach(function(x){ if(x.nome===nome) a=x; }); if(!a || a.nessuno) return 1;
+  if(a.pezzi){ var m=0, noto=true; a.pezzi.forEach(function(z){ if(z[1]==null) noto=false; else if(z[1]>m) m=z[1]; }); if(noto && m) return m; return 2; }
+  return a.quanti || 2; }
+function attN(r,f){ var v=r[f], n=parseInt(r[f+'N'],10)||1; if(!v) return 1; return Math.max(1, Math.min(n, attMax(v))); }
+var ATT=(window.ATTREZZI||[]), ATT_NOMI=ATT.map(function(a){ return a.nome; }), ATT_DA={}, ATT_TOLTI=(window.ATTREZZI_TOLTI||[]);
+ATT.forEach(function(a){ if(a.foglio) ATT_DA[a.foglio]=a.nome; });
+var R=R0.map(function(r){ r.attr=ATT_DA[r.attr]||''; r.attr2=''; r.attrN=1; r.attr2N=1;   /* solo gli attrezzi dell'elenco: gli altri (P.T., Stick, Tagadà…) non ci sono più, la casella resta vuota */
+  r.open=''; r.ost=''; r.fam=''; r._k=r.nome; r.label=pulisci(r.nome);
   var b=OPEN_K[chiaveNome(r.nome)]; if(b){ r.open='Sì'; r.fam=b; }
-  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam'].forEach(function(f){ if(f in m) r[f]=m[f]; }); } return r; });
+  var m=MOD[r._k]; if(m){ ['desc','pos','ste','open','ost','fam','fmv','attr','attr2','attrN','attr2N'].forEach(function(f){ if(f in m) r[f]=m[f]; }); }
+  if(r.attr && ATT_NOMI.indexOf(r.attr)<0) r.attr=''; if(r.attr2 && ATT_NOMI.indexOf(r.attr2)<0) r.attr2='';
+  if(!r.attr || r.attr==='Corpo libero' || r.attr2===r.attr) r.attr2='';
+  r.attrN=attN(r,'attr'); r.attr2N=attN(r,'attr2'); return r; });
 function salva(r,f,v){
   r[f]=v; MOD[r._k]=MOD[r._k]||{}; MOD[r._k][f]=v;
   autoSalva(r._k+'|'+f);
@@ -472,14 +731,28 @@ function opts(id,k){
  sel.value=cur;
 }
 opts('f-pos','pos');
+/* filtro Attrezzo: tutti · ogni attrezzo dell'elenco con quanti esercizi ha · non segnato · fuori elenco */
+function attFiltro(){
+  var sel=document.getElementById('f-att'), cur=sel.value, n={}, vuoti=0, fuori=0;
+  R.forEach(function(r){ if(!r.attr) vuoti++; else if(ATT_NOMI.indexOf(r.attr)<0) fuori++; else n[r.attr]=(n[r.attr]||0)+1; if(r.attr2) n[r.attr2]=(n[r.attr2]||0)+1; });
+  sel.innerHTML='<option value="">tutti</option>'+ATT_NOMI.map(function(x){ return '<option value="'+esc(x)+'">'+esc(x)+' · '+(n[x]||0)+'</option>'; }).join('')
+    +'<option value="?">non segnato · '+vuoti+'</option>'+(fuori?'<option value="!">fuori elenco · '+fuori+'</option>':'');
+  sel.value=cur; if(sel.value!==cur) sel.value=''; sel.dispatchEvent(new Event('input'));
+}
+attFiltro();
 var PILL={'Fondamentale':'p-fond','Complementare':'p-comp','Fond./Compl.':'p-fc'};
 /* casella a menu: stessa per Move e Load */
 var STE=['Fondamentale','Complementare','Fond./Compl.'];
-var LISTE={ open:['Sì','No'], fam:['Upper','Lower','Buffer','Core','Cardio Tempo'], ste:STE };
+/* LE FAMIGLIE DI MOVE (Paolo, 9/12/2026): classificano gli esercizi di Move. Sono di Move: le famiglie di Open, Self
+   e Open Load (Upper, Lower…) restano l'altra colonna. Si sceglie solo se l'esercizio è in Move (ha la posizione);
+   tolta la posizione si svuota. Una famiglia per esercizio, come in Open: è una scelta. Un colore solo, quello di Move. */
+var FAM_MOVE=['Mobilità dorsale','Mobilità anca','Mobilità colonna in rotazione','Coordinazione','Overhead','Stretching','Ritmo scapolo-omerale','Catene dinamiche'];
+var COL_MOVE='#78cd9b';
+var LISTE={ open:['Sì','No'], fam:['Upper','Lower','Buffer','Core','Cardio Tempo'], ste:STE, attr:ATT_NOMI, fmv:FAM_MOVE };
 var FAMCOL={Upper:'#408cff',Lower:'#f28030',Buffer:'#9060f0',Core:'#f0e846','Cardio Tempo':'#58d086'};
 function pickCls(f,v,r){
   return 'ed-pos'+(v?' on':'')+(f==='ste'&&v?' '+PILL[v]:'')+(f==='open'&&v?(v==='Sì'?' o-si':' o-no'):'')
-    +(f==='fam'&&(!r||!inProto(r))?' off':'');
+    +(f==='fam'&&(!r||!inProto(r))?' off':'')+(f==='fmv'&&(!r||!r.pos)?' off':'')+(f==='attr'&&v==='Corpo libero'?' libero':'')+(f==='attr2'?' due':'');
 }
 /* IN CHE PROTOCOLLO VA UN ESERCIZIO, E LA SUA FAMIGLIA
    - Open e Self: una spunta sola, la stessa (campo "open"). Per adesso usano gli stessi esercizi.
@@ -491,37 +764,57 @@ function inProto(r){ return r.open==='Sì' || r.ost==='Sì'; }
 function spunta(r,nome,campo){ campo=campo||'open'; var si=r[campo]==='Sì';
   return '<button class="spunta'+(si?' on':'')+'" data-f="'+campo+'" data-i="'+R.indexOf(r)+'" role="checkbox" aria-checked="'+si+'" aria-label="'+nome+'">'+(si?'\u2713':'')+'</button>'; }
 function pick(r,f){ var i=R.indexOf(r), v=r[f];
-  var st=(f==='fam'&&v&&FAMCOL[v])?' style="--fc:'+FAMCOL[v]+'"':'';
-  return '<button class="'+pickCls(f,v,r)+(f==='fam'&&v?' fam':'')+'"'+st+' data-i="'+i+'" data-f="'+f+'"'+(f==='fam'&&!inProto(r)?' disabled title="Serve almeno una spunta"':'')+'>'
-    +'<span class="pv">'+(esc(v)||'—')+'</span>'+(f==='pos'&&SRT[v]?'<em class="srt" title="Richiede SRT">SRT</em>':'')
+  var st=(f==='fam'&&v&&FAMCOL[v])?' style="--fc:'+FAMCOL[v]+'"':(f==='fmv'&&v?' style="--fc:'+COL_MOVE+'"':'');
+  return '<button class="'+pickCls(f,v,r)+((f==='fam'||f==='fmv')&&v?' fam':'')+'"'+st+' data-i="'+i+'" data-f="'+f+'"'+(f==='fam'&&!inProto(r)?' disabled title="Serve almeno una spunta"':'')+(f==='fmv'&&!r.pos?' disabled title="Serve la posizione in Move"':'')+(f==='attr2'&&(!r.attr||r.attr==='Corpo libero')?' disabled':'')+'>'
+    +'<span class="pv"'+(v?' title="'+esc(v)+'"':'')+'>'+(esc(v)||'—')+'</span>'
+    +((f==='attr'||f==='attr2')&&v&&v!=='Corpo libero'&&attMax(v)>1?'<i class="qn'+(r[f+'N']>1?' piu':'')+'" data-q="'+f+'N" title="Quanti pezzi usa \u00b7 clic per cambiare (massimo '+attMax(v)+')">\u00d7'+r[f+'N']+'</i>':'')+(f==='pos'&&SRT[v]?'<em class="srt" title="Richiede SRT">SRT</em>':'')
     +(f==='ste'&&window.INT_PROB&&INT_PROB[r._k]?'<em class="ste-x" title="'+esc(INT_PROB[r._k])+'">!</em>':'')+'<b>▾</b></button>'; }
 /* Move: queste posizioni richiedono l'SRT */
 var SRT={'Prono/Sup.':1,'Quadrupedia':1};
 var sortK='id',sortD=1;
 function draw(){
  var q=document.getElementById('q').value.trim().toLowerCase(),fs=document.getElementById('f-ste').value,
-  fp=document.getElementById('f-pos').value, fo=document.getElementById('f-open').value, fl=document.getElementById('f-ost').value, ff=document.getElementById('f-fam').value;
+  fp=document.getElementById('f-pos').value, fm=document.getElementById('f-fmv').value, fo=document.getElementById('f-open').value, fl=document.getElementById('f-ost').value, ff=document.getElementById('f-fam').value, fa=document.getElementById('f-att').value;
  var L=R.filter(function(r){
   if(q&&(r.nome+' '+r.label+' '+r.desc).toLowerCase().indexOf(q)<0)return false;
   if(fs==='!'?!(window.INT_PROB&&INT_PROB[r._k]):fs==='*'?!r.ste:(fs&&r.ste!==fs))return false;
-  if(fp&&r.pos!==fp)return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; return true;});
+  if(fp&&r.pos!==fp)return false; if(fm&&r.fmv!==fm)return false; if(fo&&((r.open==='Sì')!==(fo==='Sì')))return false; if(fl&&((r.ost==='Sì')!==(fl==='Sì')))return false; if(ff&&r.fam!==ff)return false; if(fa==='?'?!!r.attr:(fa&&r.attr!==fa&&r.attr2!==fa))return false; return true;});
  L.sort(function(a,b){var x=a[sortK],y=b[sortK];if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;
   return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*sortD;});
  document.getElementById('n').textContent=L.length;
+ /* di fianco a Cerca: quanti esercizi ha trovato la ricerca (o i filtri). Senza ricerca né filtri resta vuoto. */
+ var qn=document.getElementById('q-n'); if(qn) qn.textContent=(L.length!==R.length)?L.length:'';
  document.getElementById('tb').innerHTML=L.map(function(r){
   return '<tr'+(r.fonte==='solo Ste'?' class="solo"':'')+'>'
   +'<td class="id">'+r.id+'</td>'
   +'<td class="nm" title="'+esc(r.nome)+'">'
     +(r.link?'<a class="vid" href="'+esc(r.link)+'" target="_blank" rel="noopener" title="Apri il video">\u25b6</a>':'<span class="vid no">\u25b6</span>')
-    +esc(r.label)+(r.fonte==='solo Ste'?'<i>solo Load</i>':'')+(r.fonte==='aggiunto'?'<i class="nuovo"'+(r.da?' title="Inserito da '+esc(r.da)+'"':'')+'>nuovo'+(r.da?' \u00b7 '+esc(r.da):'')+'</i>':'')+'</td>'
+    +descSegno(r)+esc(r.label)+(r.fonte==='solo Ste'?'<i>solo Load</i>':'')+(r.fonte==='aggiunto'?'<i class="nuovo"'+(r.da?' title="Inserito da '+esc(r.da)+'"':'')+'>nuovo'+(r.da?' \u00b7 '+esc(r.da):'')+'</i>':'')+'</td>'
   +'<td class="sp">'+spunta(r,'Open')+'</td>'
   +'<td class="sp">'+spunta(r,'Self')+'</td>'
   +'<td class="sp">'+spunta(r,'Open Load','ost')+'</td>'
   +'<td>'+pick(r,'fam')+'</td>'
   +'<td>'+pick(r,'ste')+'</td>'
   +'<td>'+pick(r,'pos')+'</td>'
-  +'<td class="ds"><div class="ed" title="'+esc(r.desc)+'" contenteditable="plaintext-only" spellcheck="false" data-i="'+R.indexOf(r)+'" data-f="desc">'+esc(r.desc)+'</div></td></tr>';}).join('');
+  +'<td>'+pick(r,'fmv')+'</td>'
+  +'<td>'+pick(r,'attr')+'</td>'
+  +'<td>'+pick(r,'attr2')+'</td></tr>';}).join('');
 }
+/* DESCRIZIONE: non ha una colonna. Davanti al nome c'è un segno: pieno se la descrizione c'è, spento se manca.
+   Passandoci sopra si legge, col clic si apre un riquadro dove si scrive. */
+function descSegno(r){ return '<button type="button" class="hd'+(r.desc?' on':'')+'" data-i="'+R.indexOf(r)+'" title="'+(r.desc?esc(r.desc):'Descrizione')+'">\u2261</button>'; }
+var dp=document.createElement('div'); dp.id='dp'; dp.innerHTML='<div class="dp-t"></div><textarea rows="4" spellcheck="false"></textarea>'; document.body.appendChild(dp);
+var dpBtn=null;
+function dpChiudi(){ if(!dpBtn) return; var r=R[+dpBtn.dataset.i]; dpBtn.classList.toggle('on',!!r.desc); dpBtn.title=r.desc||'Descrizione'; dp.classList.remove('open'); dpBtn=null; }
+function dpApri(b){ if(dpBtn===b){ dpChiudi(); return; } dpChiudi(); pmChiudi(); dpBtn=b; var r=R[+b.dataset.i], ta=dp.querySelector('textarea');
+  dp.querySelector('.dp-t').textContent=r.label; ta.value=r.desc||''; dp.classList.add('open');
+  var rc=b.closest('td').getBoundingClientRect(), top=rc.bottom+2; if(top+dp.offsetHeight>window.innerHeight-8) top=rc.top-dp.offsetHeight-2;
+  dp.style.left=Math.max(8, Math.min(rc.left, window.innerWidth-dp.offsetWidth-8))+'px'; dp.style.top=Math.max(8,top)+'px'; ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); }
+dp.querySelector('textarea').addEventListener('input',function(){ if(dpBtn) salva(R[+dpBtn.dataset.i],'desc',this.value.trim()); });
+dp.querySelector('textarea').addEventListener('keydown',function(e){ if(e.key==='Escape' || (e.key==='Enter' && !e.shiftKey)){ e.preventDefault(); e.stopPropagation(); dpChiudi(); } });
+dp.addEventListener('click',function(e){ e.stopPropagation(); });
+document.addEventListener('click',function(){ dpChiudi(); });
+window.addEventListener('resize',dpChiudi);
 var tb=document.getElementById('tb');
 tb.addEventListener('input',function(e){ var t=e.target; if(t.dataset.f!=='desc') return;
   var r=R[+t.dataset.i], v=t.innerText.trim(); salva(r,'desc',v); t.title=v;
@@ -535,12 +828,20 @@ function pmChiudi(){ pm.classList.remove('open'); pmBtn=null; }
 function fltAgg(){ var sel=document.getElementById('f-pos'); if(sel) sel.dispatchEvent(new Event('input')); }
 function pmScegli(v){
   if(!pmBtn) return; var f=pmBtn.dataset.f, r=R[+pmBtn.dataset.i];
+  if((f==='attr'||f==='attr2') && r[f]===v){ pmChiudi(); return; }
   salva(r,f,v);
   /* Open diverso da Sì: la famiglia non ha senso e si svuota */
   if(f==='open' && v!=='Sì' && r.fam) salva(r,'fam','');
+  if(f==='pos' && !v && r.fmv) salva(r,'fmv','');   /* tolto da Move: la famiglia di Move si svuota */
+  if(f==='attr'){
+    if(!v && r.attr2){ salva(r,'attr',r.attr2); salva(r,'attrN',r.attr2N); salva(r,'attr2',''); salva(r,'attr2N',1); }   /* tolto il primo: il secondo prende il suo posto, con i suoi pezzi */
+    else { if(r.attrN!==1) salva(r,'attrN',1); if((v==='Corpo libero' || v===r.attr2) && r.attr2){ salva(r,'attr2',''); salva(r,'attr2N',1); } }
+  }
+  if(f==='attr2' && r.attr2N!==1) salva(r,'attr2N',1);                                /* attrezzo cambiato: i pezzi ripartono da 1 */
   var tr=pmBtn.closest('tr'); pmChiudi();
-  ['fam','ste','pos'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
+  ['fam','ste','pos','fmv','attr','attr2'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
   if(f==='pos') opts('f-pos','pos');
+  if(f==='attr' || f==='attr2') attFiltro();
 }
 tb.addEventListener('click',function(e){
   var sp=e.target.closest('.spunta');
@@ -551,18 +852,24 @@ tb.addEventListener('click',function(e){
     var tr0=sp.closest('tr'); [].forEach.call(tr0.querySelectorAll('.spunta[data-f="'+cf+'"]'),function(x){ x.classList.toggle('on',on); x.textContent=on?'\u2713':''; x.setAttribute('aria-checked',on); });
     var c0=tr0.querySelector('[data-f="fam"]'); if(c0) c0.outerHTML=pick(r0,'fam');
     return; }
+  var hd=e.target.closest('.hd'); if(hd){ dpApri(hd); e.stopPropagation(); return; }
+  var qn=e.target.closest('.qn');
+  if(qn){ var bq=qn.closest('.ed-pos'), rq=R[+bq.dataset.i], fq=bq.dataset.f, mx=attMax(rq[fq]); pmChiudi(); dpChiudi();
+    salva(rq, fq+'N', rq[fq+'N']>=mx ? 1 : rq[fq+'N']+1); bq.outerHTML=pick(rq,fq); e.stopPropagation(); return; }
   var b=e.target.closest('.ed-pos'); if(!b) return;
   if(pmBtn===b){ pmChiudi(); return; }
+  dpChiudi();
   pmBtn=b; var f=b.dataset.f, cur=R[+b.dataset.i][f], lista;
-  if(LISTE[f]) lista=LISTE[f];
+  if(f==='attr2'){ var a1=R[+b.dataset.i].attr; lista=ATT_NOMI.filter(function(x){ return x!=='Corpo libero' && x!==a1; }); }
+  else if(LISTE[f]) lista=LISTE[f];
   else lista=filVoci();
   pm.innerHTML='<button data-v="" class="'+(cur?'':'sel')+'">— vuoto</button>'
-    +lista.map(function(x){ return '<button data-v="'+esc(x)+'" class="'+(x===cur?'sel ':'')+(f==='ste'?'c-'+PILL[x]:'')+'"'+(f==='fam'?' style="color:'+FAMCOL[x]+'"':'')+'>'+esc(x)+(f==='pos'&&SRT[x]?'<em class="srt">SRT</em>':'')+'</button>'; }).join('')
+    +lista.map(function(x){ return '<button data-v="'+esc(x)+'" class="'+(x===cur?'sel ':'')+(f==='ste'?'c-'+PILL[x]:'')+'"'+(f==='fam'?' style="color:'+FAMCOL[x]+'"':'')+(f==='fmv'?' style="color:'+COL_MOVE+'"':'')+'>'+esc(x)+(f==='pos'&&SRT[x]?'<em class="srt">SRT</em>':'')+'</button>'; }).join('')
     ;
   var rc=b.getBoundingClientRect();
   pm.classList.add('open');
   var top=rc.bottom+4; if(top+pm.offsetHeight>window.innerHeight-8) top=rc.top-pm.offsetHeight-4;
-  pm.style.left=rc.left+'px'; pm.style.top=top+'px'; pm.style.minWidth=rc.width+'px';
+  pm.style.minWidth=rc.width+'px'; pm.style.left=Math.max(8, Math.min(rc.left, window.innerWidth-pm.offsetWidth-8))+'px'; pm.style.top=Math.max(8,top)+'px';
   e.stopPropagation();
 });
 pm.addEventListener('click',function(e){ var o=e.target.closest('button[data-v]'); if(o) pmScegli(o.dataset.v); e.stopPropagation(); });
@@ -570,7 +877,7 @@ pm.addEventListener('keydown',function(e){ if(e.key==='Enter' && e.target.tagNam
 document.addEventListener('click',function(){ if(pmBtn) pmChiudi(); });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') pmChiudi(); });
 document.querySelector('.wrap').addEventListener('scroll',pmChiudi);
-['f-open','f-ost','f-fam','f-ste','f-pos'].forEach(function(id){
+['f-open','f-ost','f-fam','f-ste','f-pos','f-fmv','f-att'].forEach(function(id){
   var sel=document.getElementById(id), b=document.createElement('button');
   b.className='flt'; b.type='button'; sel.style.display='none'; sel.parentNode.appendChild(b);
   function etichetta(){ var o=sel.options[sel.selectedIndex]; b.innerHTML=esc(o?o.text:'tutti')+'<b>▾</b>'; b.classList.toggle('on',!!sel.value); }
@@ -592,7 +899,7 @@ pm.addEventListener('click',function(e){
 });
 document.getElementById('exp').onclick=function(){
   var q=function(x){ return '"'+String(x||'').replace(/"/g,'""')+'"'; };
-  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
+  var csv='\ufeffN.;Esercizio;Open;Self;Open Load;Famiglia;Load;Move;Famiglia Move;Attrezzo;Pezzi;Attrezzo 2;Pezzi 2;Descrizione;Video;Inserito da\n'+R.map(function(r){ return [r.id,r.nome,(r.open==='Sì'?'Sì':''),(r.open==='Sì'?'Sì':''),(r.ost==='Sì'?'Sì':''),r.fam,r.ste,r.pos,r.fmv||'',r.attr,(r.attr&&r.attr!=='Corpo libero'?r.attrN:''),r.attr2,(r.attr2?r.attr2N:''),r.desc,r.link,r.da||''].map(q).join(';'); }).join('\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='esercizi-flow.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
 };
@@ -603,19 +910,33 @@ mostraStato();
 function addMostraId(){ document.getElementById('add-id').textContent=maxId+1; }
 /* UN ESERCIZIO NUOVO SI COMPILA: nome, link del video se c'è, in che protocollo va e con che famiglia, i due ruoli, la descrizione,
    e CHI lo ha inserito (il trainer), che resta salvato con l'esercizio. Obbligatori: il nome, chi lo inserisce, e la famiglia se c'è la spunta. */
-var NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',da:''};
+var NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',fmv:'',da:''};
 function trainer(){ var l=null; try{ if(window.parent!==window && Array.isArray(window.parent.PT_LIST)) l=window.parent.PT_LIST.slice(); }catch(e){} return l||['Ale','Fil','Flower','Ile','PR','Ste']; }
 function addGruppo(id,voci,campo){
-  document.getElementById(id).innerHTML=voci.map(function(x){ return '<button type="button" class="as-c'+(NUOVO[campo]===x?' on':'')+'" data-c="'+campo+'" data-v="'+esc(x)+'"'+(campo==='fam'?' style="--fc:'+FAMCOL[x]+'"':'')+'>'+esc(x)+'</button>'; }).join('');
+  document.getElementById(id).innerHTML=voci.map(function(x){ return '<button type="button" class="as-c'+(NUOVO[campo]===x?' on':'')+'" data-c="'+campo+'" data-v="'+esc(x)+'"'+(campo==='fam'?' style="--fc:'+FAMCOL[x]+'"':'')+(campo==='fmv'?' style="--fc:'+COL_MOVE+'"':'')+'>'+esc(x)+'</button>'; }).join('');
 }
 function addDisegna(){
   [['add-open','open'],['add-ost','ost']].forEach(function(x){ var o=document.getElementById(x[0]), v=NUOVO[x[1]]; o.classList.toggle('on',v); o.textContent=v?'✓':''; o.setAttribute('aria-checked',v); });
   document.getElementById('add-fam').classList.toggle('off',!(NUOVO.open||NUOVO.ost));
-  addGruppo('add-fam',LISTE.fam,'fam'); addGruppo('add-ste',STE,'ste'); addGruppo('add-pos',filVoci(),'pos'); addGruppo('add-da',trainer(),'da');
+  if(!NUOVO.pos) NUOVO.fmv='';
+  document.getElementById('add-fmv').classList.toggle('off',!NUOVO.pos);
+  addGruppo('add-fam',LISTE.fam,'fam'); addGruppo('add-ste',STE,'ste'); addGruppo('add-pos',filVoci(),'pos'); addGruppo('add-fmv',FAM_MOVE,'fmv'); addGruppo('add-da',trainer(),'da');
 }
-function addApri(){ var sc=document.getElementById('add-scheda'); sc.hidden=false; document.getElementById('add-apri').hidden=true; document.getElementById('add-msg').textContent=''; addDisegna(); document.getElementById('add-nome').focus(); }
-function addChiudi(){ NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',da:''}; ['add-nome','add-link','add-desc'].forEach(function(i){ document.getElementById(i).value=''; });
-  document.getElementById('add-err').textContent=''; document.getElementById('add-scheda').hidden=true; document.getElementById('add-apri').hidden=false; }
+function addApri(){ var sc=document.getElementById('add-scheda');
+  if(!sc.hidden){ addChiudi(); return; }                       /* il tasto apre e richiude */
+  sc.hidden=false; document.getElementById('add-apri').classList.add('aperto'); document.getElementById('add-msg').textContent='';
+  document.getElementById('add-att').innerHTML='<option value="">—</option>'+ATT_NOMI.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join('');
+  addAtt2();
+  addDisegna(); document.getElementById('add-nome').focus(); }
+document.getElementById('add-x').onclick=function(){ addChiudi(); };
+/* il secondo attrezzo della scheda: si sceglie solo dopo il primo, e non può essere lo stesso */
+function addAtt2(){ var a=document.getElementById('add-att').value, s2=document.getElementById('add-att2'), cur=s2.value, ok=!!a && a!=='Corpo libero';
+  s2.innerHTML='<option value="">—</option>'+(ok?ATT_NOMI.filter(function(x){ return x!=='Corpo libero' && x!==a; }).map(function(x){ return '<option>'+esc(x)+'</option>'; }).join(''):'');
+  s2.disabled=!ok; s2.value=ok?cur:''; if(s2.value!==cur) s2.value=''; }
+document.getElementById('add-att').addEventListener('change',addAtt2);
+document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !document.getElementById('add-scheda').hidden && !pmBtn) addChiudi(); });
+function addChiudi(){ NUOVO={open:false,ost:false,fam:'',ste:'',pos:'',fmv:'',da:''}; ['add-nome','add-link','add-desc'].forEach(function(i){ document.getElementById(i).value=''; });
+  document.getElementById('add-err').textContent=''; document.getElementById('add-att').value=''; addAtt2(); document.getElementById('add-scheda').hidden=true; document.getElementById('add-apri').classList.remove('aperto'); }
 document.getElementById('add-scheda').addEventListener('click',function(e){
   var c=e.target.closest('.as-c');
   if(c || e.target.closest('.spunta')) document.getElementById('add-err').textContent='';
@@ -631,12 +952,14 @@ function aggiungi(){
   if(R.some(function(r){ return r.nome.toLowerCase()===n.toLowerCase() || r.label.toLowerCase()===n.toLowerCase(); })){ no('C’è già un esercizio con questo nome'); return; }
   if(link && !/^https?:\/\//i.test(link)){ no('Il link deve cominciare con http'); return; }
   if((NUOVO.open || NUOVO.ost) && !NUOVO.fam){ no('Con una spunta serve la famiglia'); return; }
+  if(NUOVO.pos && !NUOVO.fmv){ no('In Move serve la famiglia di Move'); return; }
   if(!NUOVO.da){ no('Manca chi lo inserisce'); return; }
   var a={id:++maxId,nome:n,link:link,da:NUOVO.da,quando:new Date().toISOString()}; ADD.push(a);
-  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',ste:'',open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
+  var r={id:a.id,nome:n,label:pulisci(n),_k:n,link:link,da:a.da,desc:'',pos:'',fmv:'',ste:'',attr:'',attr2:'',attrN:1,attr2N:1,open:'',ost:'',fam:'',fonte:'aggiunto'}; R.push(r);
   autoSalva('nuovo|'+n);
   salva(r,'open',NUOVO.open?'Sì':'No'); salva(r,'ost',NUOVO.ost?'Sì':'No'); if(NUOVO.fam) salva(r,'fam',NUOVO.fam);
-  if(NUOVO.ste) salva(r,'ste',NUOVO.ste); if(NUOVO.pos) salva(r,'pos',NUOVO.pos); if(desc) salva(r,'desc',desc);
+  if(NUOVO.ste) salva(r,'ste',NUOVO.ste); if(NUOVO.pos) salva(r,'pos',NUOVO.pos); if(NUOVO.fmv) salva(r,'fmv',NUOVO.fmv); if(desc) salva(r,'desc',desc);
+  var att=document.getElementById('add-att').value, att2=document.getElementById('add-att2').value; if(att){ salva(r,'attr',att); if(att2) salva(r,'attr2',att2); attFiltro(); }
   addChiudi(); msg.textContent='Aggiunto n. '+a.id; msg.className='add-msg ok'; addMostraId(); opts('f-pos','pos');
   /* lo mostro subito in cima, anche se i filtri lo nasconderebbero */
   document.getElementById('q').value=''; sortK='id'; sortD=-1; draw();
@@ -647,7 +970,7 @@ document.getElementById('add-btn').onclick=aggiungi;
 ['add-nome','add-link','add-desc'].forEach(function(i){ document.getElementById(i).addEventListener('keydown',function(e){ if(e.key==='Enter') aggiungi(); if(e.key==='Escape') addChiudi(); }); });
 document.getElementById('add-nome').addEventListener('input',function(){ document.getElementById('add-msg').textContent=''; });
 addMostraId();
-['q','f-open','f-ost','f-fam','f-ste','f-pos'].forEach(function(i){document.getElementById(i).addEventListener('input',draw);});
+['q','f-open','f-ost','f-fam','f-ste','f-pos','f-fmv','f-att'].forEach(function(i){document.getElementById(i).addEventListener('input',draw);});
 document.querySelectorAll('th[data-k]').forEach(function(th){th.onclick=function(){var k=th.dataset.k;sortD=(sortK===k?-sortD:1);sortK=k;draw();};});
 draw();
 
@@ -956,13 +1279,30 @@ render();
 /* ═══ SCHEDE: Esercizi / Interdipendenze ═══ */
 function pagina(p){
   document.body.classList.toggle('p-int', p==='int');
+  document.body.classList.toggle('p-att', p==='att');
+  if(p==='att') attDisegna();
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){ t.classList.toggle('on', t.dataset.p===p); });
   try{ localStorage.setItem('esercizi-flow-pagina', p); }catch(e){}
   if(p==='int' && window.INT_DISEGNA) requestAnimationFrame(window.INT_DISEGNA);
   if(p!=='int' && window.INT_SPORCA){ window.INT_SPORCA=false; draw(); }
 }
 Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){ t.onclick=function(){ pagina(t.dataset.p); }; });
-try{ if(localStorage.getItem('esercizi-flow-pagina')==='int') pagina('int'); }catch(e){}
+/* ═══ ATTREZZI: l'elenco della sala e, di fianco, quanti esercizi del foglio usano quell'attrezzo ═══ */
+function attDisegna(){
+  var h = document.querySelector('header'); if(h) document.documentElement.style.setProperty('--att-su', h.getBoundingClientRect().bottom + 'px');
+  var A = window.ATTREZZI || [], conta = {}, presi = {};
+  (window.ATTREZZI_TOLTI || []).forEach(function(k){ presi[k] = 1; });
+  R.forEach(function(r){ [r.attr, r.attr2].forEach(function(a){ if(a) conta[a] = (conta[a]||0) + 1; }); });
+  function e(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+  var x = '<table><tr><th>Attrezzo</th><th>Quanti</th><th></th><th>Esercizi</th></tr>';
+  A.forEach(function(a){ presi[a.nome] = 1;
+    x += '<tr'+(a.nessuno?' class="nes"':'')+'><td class="an">'+e(a.nome)+(a.aPeso?'<em>peso</em>':'')+'</td><td class="aq">'+(a.quanti==null?'':a.quanti)+'</td><td>'+(a.pezzi?'<span class="pz">'+a.pezzi.map(function(z){ return '<b>'+String(z[0]).replace('.',',')+'</b>'+(z[1]>1?'<i>\u00d7'+z[1]+'</i>':''); }).join('')+'</span>':'')+(a.da!=null?'<span class="pz"><b>da '+a.da+' a '+a.a+'</b></span>':'')+e(a.nota||'')+'</td><td class="ae">'+(conta[a.nome]?conta[a.nome]:'')+'</td></tr>'; });
+  x += '</table>';
+  var fuori = Object.keys(conta).filter(function(k){ return !presi[k]; }).sort(function(a,b){ return conta[b]-conta[a]; });
+  if(fuori.length){ x += '<h3>Nel foglio Esercizi, non in elenco</h3><div class="manca">' + fuori.map(function(k){ return '<span>'+e(k)+'<b>'+conta[k]+'</b></span>'; }).join('') + '</div>'; }
+  document.getElementById('pg-att').innerHTML = x;
+}
+try{ var _pg = localStorage.getItem('esercizi-flow-pagina'); if(_pg==='int' || _pg==='att') pagina(_pg); }catch(e){}
 /* primo disegno della tabella con i segni del controllo */
 if(window.INT_SPORCA){ window.INT_SPORCA=false; draw(); }
 </script>

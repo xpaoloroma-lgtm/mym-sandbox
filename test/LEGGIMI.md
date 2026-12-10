@@ -2,7 +2,7 @@
 
 Le prove aprono le pagine vere in Chrome (Playwright) e controllano quello che si vede e quello che succede.
 
-- Supabase non viene mai toccato: ogni chiamata riceve una risposta vuota (o una risposta finta scritta apposta nella prova).
+- Supabase non viene mai toccato: ogni chiamata riceve una risposta vuota, o una risposta finta scritta apposta, o passa da un Supabase finto in memoria (finto_supabase.py) che salva e rilegge come quello vero e si può far sbagliare.
 - Il login vero non viene aggirato: dove serve stare dentro la Sandbox si usa una sessione finta, valida solo su localhost.
 - Le pagine si provano a 1920, a metà monitor (960, e 960x900 / 940x860 nelle prove dello schermo) e a 820.
 - Una prova fallisce anche se la pagina scrive errori JavaScript.
@@ -29,6 +29,20 @@ Un file solo: `bash test/esegui.sh test/test_self.py`. Una prova sola: `bash tes
 | test_header.py | barra in alto con le finestre aperte sopra: percorso, chiusura, Esc, tasto Indietro |
 | test_crescita.py | pagine stabili quando i dati crescono (tanti clienti, tanta storia) |
 | test_meta_schermo.py | a metà monitor (960x900, 940x860) controllo dello schermo in ogni momento: niente che scorre di lato, esce, si copre, è troppo piccolo (regole in schermo.js) |
+| test_modello.py | IL MODELLO DELLA SANDBOX: i concetti (stati del cliente, protocollo attuale, passaggi, red flag, fuori regola, Admin, storia, pagine coerenti, uscita) scritti come regole; clienti finti che vivono centinaia di passi a caso con le funzioni vere, e dopo ogni passo tutte le regole; la regola di ogni passaggio ricalcolata da zero dalle tabelle; guasti messi apposta che il modello deve vedere |
+| test_protocolli.py | PROTOCOLLI: elenco unico (PROTOCOLLI in index.html) e, per ognuno, tutto quello che serve (regole da e verso, red flag, grafico, filtri, pagina Red Flags); nessun elenco scritto a mano altrove; un protocollo finto "Prova" aggiunto con protoAggiungi e trattato come gli altri ovunque; regole e red flag come decise da Paolo; invarianti su clienti a caso; red flag nuova senza valutazione = si blocca |
+| test_date.py | il modello vale in tanti giorni dell'anno (orologio finto): inizio/fine mese e anno, febbraio bisestile, ora legale |
+| test_telefono.py | telefoni e tablet (iPhone SE/13/15 Pro Max, Pixel 7, Galaxy S8, orizzontale, iPad Mini, Galaxy Tab): Ore e Riunioni sullo schermo, ogni tasto si può toccare, niente scorre di lato; Ore: segnare, salvare, rileggere da un altro telefono, password, giornata vuota, fuori orario con motivo, annullare; Supabase che sbaglia o senza rete; Riunioni: Admin apre le ore, trainer risponde e conferma, errore che torna indietro |
+| test_struttura.py | i file caricati esistono; le tabelle di Supabase usate dal codice esistono; problemi noti in attesa di decisione |
 | test_resa.py | ogni apertura si vede in un colpo (al massimo due per le pagine in cornice) e nessuna scritta si riscrive da sola (misura in resa.py); Esercizi: ricarica nascosta, "caricamento" solo oltre 400 ms, nessun blocco sopra i 400 ms, salvataggio con una scritta sola; Open senza attesa fissa |
 
 Ogni modifica alla Sandbox porta con sé le prove della novità, e prima di consegnare si esegue tutta la suite.
+
+## Aggiungere un protocollo
+
+1. Una riga in `PROTOCOLLI` (index.html): chiave, nome, colore, come si entra.
+2. La sua riga e la sua colonna in `PAS_REGOLE`, e la sua colonna in `RF_PROTO`.
+3. Il suo posto nel grafico dei protocolli (`#mappa`).
+4. Le regole decise anche in `test_protocolli.py` (REGOLE_APPROVATE, RF_APPROVATE).
+
+`bash test/esegui.sh test/test_protocolli.py test/test_modello.py` dice cosa manca.

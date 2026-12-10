@@ -19,6 +19,7 @@ from playwright.sync_api import sync_playwright
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 LARGHEZZE = (1920, 960, 820)
+DISPOSITIVI = {}
 SESSIONE_FINTA = ("try{localStorage.setItem('sb_sandbox_sess',JSON.stringify({access_token:'prova',"
                   "refresh_token:'prova',expires_at:Date.now()+3600000}))}catch(e){}")
 
@@ -45,6 +46,7 @@ def base_url():
 @pytest.fixture(scope='session')
 def browser():
     with sync_playwright() as p:
+        DISPOSITIVI.update(p.devices)    # telefoni e tablet già descritti da Playwright (test_telefono.py)
         b = p.chromium.launch(executable_path=CHROME, args=['--no-proxy-server'])
         yield b
         b.close()
@@ -61,8 +63,10 @@ class Pagina:
     def nessun_errore(self): assert self.errori == [], 'errori JavaScript: %s' % self.errori
 
 
-def _contesto(browser, larghezza, altezza=1000, sessione=False, rotte=None):
+def _contesto(browser, larghezza, altezza=1000, sessione=False, rotte=None, orologio=None):
     cx = browser.new_context(viewport={'width': larghezza, 'height': altezza})
+    if orologio is not None:      # 10/12: il giorno "di oggi" per la pagina (le prove sulle date); il tempo poi scorre normale
+        cx.clock.install(time=orologio)
     if sessione:
         cx.add_init_script(SESSIONE_FINTA)
     cx.route('**/*supabase.co/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]'))
@@ -78,8 +82,8 @@ def _contesto(browser, larghezza, altezza=1000, sessione=False, rotte=None):
 def apri(browser, base_url):
     """apri('self.html', 960) → Pagina. Chiude tutto alla fine della prova."""
     aperti = []
-    def _apri(file, larghezza=960, altezza=1000, sessione=False, attesa=1200, rotte=None):
-        cx = _contesto(browser, larghezza, altezza, sessione, rotte); aperti.append(cx)
+    def _apri(file, larghezza=960, altezza=1000, sessione=False, attesa=1200, rotte=None, orologio=None):
+        cx = _contesto(browser, larghezza, altezza, sessione, rotte, orologio); aperti.append(cx)
         pg = Pagina(cx.new_page())
         pg.p.goto(base_url + '/' + file); pg.aspetta(attesa)
         return pg
@@ -114,8 +118,8 @@ def load_pagina(apri):
 @pytest.fixture
 def sandbox(apri):
     """La Sandbox (index.html) con la sessione finta, già dentro."""
-    def _f(larghezza=960, rotte=None, attesa=2500, altezza=1000):
-        pg = apri('index.html', larghezza, altezza, sessione=True, attesa=attesa, rotte=rotte)
+    def _f(larghezza=960, rotte=None, attesa=2500, altezza=1000, orologio=None):
+        pg = apri('index.html', larghezza, altezza, sessione=True, attesa=attesa, rotte=rotte, orologio=orologio)
         return pg
     return _f
 

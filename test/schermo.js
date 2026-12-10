@@ -3,7 +3,7 @@
    Restituisce l'elenco dei problemi, ognuno con tipo, dove e cosa. I limiti sono scelte, non misure:
      FONT_MIN 8px (sotto non si legge a metà monitor), TASTO_MIN 18px (sotto non si prende col mouse). */
 (function(){
-  var FONT_MIN = 8, TASTO_MIN = 18;
+  var FONT_MIN = window.__FONT_MIN || 8, TASTO_MIN = window.__TASTO_MIN || 18;   /* sul telefono le prove li alzano (test_telefono.py) */
   var PAGINE = ['login-splash', 'ingresso', 'proto-select', 'cs', 'duo-screen', 'load-screen', 'ore-screen', 'riu-screen', 'ese-screen', 'rfp-screen', 'cd-screen', 'nc-velo', 'ps-velo', 'admin-modal', 'admin-client-detail'];
   var FINESTRE = ['#admin-pw-modal.open', '#admin-client-detail.open', '#admin-modal.open', '#nc-velo.si', '#ps-velo.si',
                   '#rf-modal.open', '#ese-screen:not(.off)', '#rfp-screen:not(.off)', '#cd-screen:not(.off)'];

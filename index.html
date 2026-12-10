@@ -11053,8 +11053,39 @@ var _clAperto = null;
 var _clOrd = 'ultimo';      /* 'ultimo' | 'az' */
 var _clProto = '';          /* '' = tutti, oppure open, grid, ..., 'nuovo' */
 var _clRf = '';             /* '' = tutti, 'si', 'no', oppure l'id di un red flag */
-var CL_COLORE = {open:'#d4a84a', load:'#78a5e1', self:'#e08a6a', lift:'#c88ad8', move:'#78cd9b', grid:'#b4c3d2', skip:'#8f9aa5', pace:'#8f9aa5'};
-var CL_NOME   = {open:'Open', load:'Load', self:'Self', lift:'Lift', move:'Move', grid:'Grid', skip:'Skip', pace:'Pace'};
+/* ══ I PROTOCOLLI: UN ELENCO SOLO (10/12/2026) ══
+   Tutto il resto della Sandbox legge i protocolli da qui: nomi, colori, ordine dei filtri e delle corsie della timeline,
+   colonne della pagina Red Flags, scelta del primo protocollo, regole dei passaggi.
+   k       la chiave (si salva nei dati: non si cambia più)
+   nome    come si chiama a schermo
+   colore  il suo colore
+   entra   come si entra: 'open' (le colonne di Open), 'move' (la seduta di Move), 'grid' (il foglio di Grid),
+           'pagina.html' (una pagina in cornice, come Self e Load), null = non ha ancora una pagina (non ci si entra)
+   grafico dove sta nel grafico dei protocolli: nella mappa (di solito, non serve scriverlo) o 'barra' (Grid)
+   PER AGGIUNGERE UN PROTOCOLLO servono quattro cose, e le prove (test_protocolli.py) dicono quale manca:
+     1. una riga qui sotto;  2. la sua riga e la sua colonna in PAS_REGOLE (regole dei passaggi);
+     3. la sua colonna in RF_PROTO (red flag);  4. il suo posto nel grafico dei protocolli (#mappa).
+   protoAggiungi() fa le prime tre in un colpo (la usano le prove per simulare un protocollo nuovo). */
+var PROTOCOLLI = [
+  {k:'lift', nome:'Lift', colore:'#c88ad8', entra:null},
+  {k:'load', nome:'Load', colore:'#78a5e1', entra:'load.html'},
+  {k:'self', nome:'Self', colore:'#e08a6a', entra:'self.html'},
+  {k:'open', nome:'Open', colore:'#d4a84a', entra:'open'},
+  {k:'move', nome:'Move', colore:'#78cd9b', entra:'move'},
+  {k:'grid', nome:'Grid', colore:'#b4c3d2', entra:'grid', grafico:'barra'}   /* Grid non sta nella mappa: ha il suo tasto nella barra sopra */
+];
+/* l'ordine delle colonne nelle regole dei passaggi (Open per primo, come nel documento); un protocollo che qui manca va in fondo */
+var PROTOCOLLI_ORDINE_REGOLE = ['open','self','load','lift','move','grid'];
+/* protocolli tolti (7/12): restano solo per leggere i dati vecchi */
+var PROTOCOLLI_TOLTI = [{k:'skip', nome:'Skip', colore:'#8f9aa5'}, {k:'pace', nome:'Pace', colore:'#8f9aa5'}];
+var CL_COLORE = {}, CL_NOME = {};
+function protoChiavi(){ return PROTOCOLLI.map(function(p){ return p.k; }); }
+function protoChiaviRegole(){ var o = PROTOCOLLI_ORDINE_REGOLE.filter(function(k){ return !!protoDi(k); }); protoChiavi().forEach(function(k){ if(o.indexOf(k) < 0) o.push(k); }); return o; }
+function protoDi(k){ for(var i = 0; i < PROTOCOLLI.length; i++) if(PROTOCOLLI[i].k === k) return PROTOCOLLI[i]; return null; }
+function protoPronto(k){ var p = protoDi(k); return !!(p && p.entra); }
+function protoPagina(k){ var p = protoDi(k); return p && /\.html$/.test(p.entra || '') ? p.entra : null; }
+function protoNomi(){ PROTOCOLLI.concat(PROTOCOLLI_TOLTI).forEach(function(p){ CL_COLORE[p.k] = p.colore; CL_NOME[p.k] = p.nome; }); }
+protoNomi();
 var CL_GIORNI = ['dom','lun','mar','mer','gio','ven','sab'];
 var CL_MESI   = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 function clEsc(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -11268,7 +11299,7 @@ function clTimeline(c, dalGiorno){
   var fine = new Date(oggi); fine.setDate(fine.getDate() + 15);
   var durata = fine - inizio, ETI = 86, RH = clRigaTl(), TOP = 22;
   var tratti = c.state ? clTratti(c) : [], segni = c.state ? clSegni(c) : [];
-  var corsie = ['lift','load','self','open','move','grid'];
+  var corsie = protoChiavi();
   tratti.forEach(function(t){ if(corsie.indexOf(t.proto) === -1 && t.a > inizio) corsie.push(t.proto); });
   function x(d){ return Math.max(0, Math.min(100, (d - inizio) / durata * 100)); }
   function yy(p){ return TOP + corsie.indexOf(p) * RH + Math.floor(RH / 2); }
@@ -11332,13 +11363,12 @@ function clEntra(clientId){
   if(!pt || !c) return;
   if(c.state && !csCurrentProto(c) && typeof pasInAttesa === 'function' && pasInAttesa(c)) return;   /* nuovo, in attesa dell'approvazione: non ha ancora un protocollo */
   var proto = (c.state && csCurrentProto(c)) || (c.state ? null : 'open');   /* 7/12: senza protocollo non si entra (prima finiva in Open senza dirlo) */
-  if(!proto || proto === 'lift') return;
+  if(!proto || (protoDi(proto) && !protoPronto(proto))) return;   /* un protocollo senza pagina (Lift): non si entra */
   if(c.state && c.state.uscito) return;
   if(typeof pasEntrata === 'function') pasEntrata(c);   /* richiesta di cambio in attesa: l'entrata si conta, l'Admin la vede */
   if(proto === 'move'){ _currentPT = pt; _clAperto = null; window._navCli = clientId; moveSedutaApri(clientId); return; }
-  /* Self e Load per adesso sono prototipi: si aprono quelli (non salvano). Lift non ha ancora una pagina. */
-  if(proto === 'self' || proto === 'load'){ _currentPT = pt; _clAperto = null; window._navCli = clientId; prototipoOpen(proto + '.html', CL_NOME[proto]); return; }
-  if(proto === 'lift') return;
+  /* i protocolli con una pagina in cornice (Self e Load, per adesso prototipi che non salvano; domani quelli nuovi) */
+  if(protoPagina(proto)){ _currentPT = pt; _clAperto = null; window._navCli = clientId; prototipoOpen(protoPagina(proto), CL_NOME[proto]); return; }
   _currentPT = pt;
   if(proto === 'skip'){
     _currentProto = 'skip';
@@ -11390,7 +11420,7 @@ function clFiltri(tutti){
   tutti.forEach(function(c){ presenti[clProtoDi(c)] = true; });
   /* I FILTRI DEI PROTOCOLLI CI SONO SEMPRE TUTTI, anche quando un protocollo non ha ancora nessun cliente: Lift, Load, Self, Open, Move, Grid.
      (Skip, Pace e "nuovi" compaiono solo se qualcuno c'è davvero.) Scelto un protocollo vuoto, l'elenco dice che non c'è nessuno. */
-  var ordine = ['lift','load','self','open','move','grid'];   /* i clienti senza protocollo si trovano col filtro di stato "da impostare" */
+  var ordine = protoChiavi();   /* i clienti senza protocollo si trovano col filtro di stato "da impostare" */
   function t(attr, val, testo, sel){ return '<button type="button" class="cl-f' + (sel ? ' sel' : '') + '" ' + attr + '="' + val + '">' + testo + '</button>'; }
   /* ogni filtro è un gruppo che non si spezza: il suo nome resta attaccato ai suoi tasti quando la riga va a capo */
   var h = '<span class="cl-fg">' + t('data-proto', '', 'tutti', !_clProto)
@@ -11612,7 +11642,7 @@ var PAS_MOTIVI = [
   {id:'rientro',      nome:'Rientro dopo uno stop lungo'},
   {id:'frequenza',    nome:'Modifica frequenza settimanale'}
 ];
-var PAS_PROTO = ['lift','load','self','open','move','grid'];
+var PAS_PROTO = protoChiavi();   /* si aggiorna da protoAggiungi */
 var PAS_RF_GIORNI = 30;   /* "red flag nuova" = accesa negli ultimi 30 giorni: è una scelta, non una misura */
 var _pasApre = null, _pasVisto = null;
 
@@ -11729,7 +11759,7 @@ var RF_PROTO = {
 };
 var RF_PAROLA = {v:'sì', g:'con regole', a:'approvazione', r:'non è possibile'};
 var RF_PESO = {v:0, g:1, a:2, r:3};
-var LIFT_PRONTO = false;   /* quando Lift avrà la sua pagina: true */
+/* 10/12: "Lift non ha ancora una pagina" si legge da PROTOCOLLI (entra:null), non più da LIFT_PRONTO */
 var RF_SOMMA_APPROVA = 2, RF_SOMMA_NO = 3;
 /* un protocollo è valutato se ha una riga con tutte le red flag */
 function rfValutato(p){ var riga = RF_PROTO[p]; return !!riga && RF_VALUTATE.every(function(id){ return !!RF_PESO.hasOwnProperty(riga[id]); }); }
@@ -11752,7 +11782,7 @@ function rfLivello(c, p){
 function rfNomeId(id){ var d = (window.RF_DATA || []).filter(function(x){ return x.id === id; })[0]; return d ? d.name : id; }
 /* la riga che spiega perché un passaggio è cambiato per le red flag ('' = non cambia niente) */
 function rfPerche(c, p){
-  if(p === 'lift' && !LIFT_PRONTO) return 'Lift non ha ancora una pagina';
+  if(protoDi(p) && !protoPronto(p)) return CL_NOME[p] + ' non ha ancora una pagina';
   var l = rfLivello(c, p);
   if(l.manca) return CL_NOME[p] + ': manca la valutazione delle red flag';
   if(l.k === 'a') return l.da.map(rfNomeId).join(', ') + ': ' + CL_NOME[p] + ' va approvato';
@@ -11772,7 +11802,7 @@ function pasDopo(proto){
 function pasRegola(c, da, a){
   var riga = PAS_REGOLE[da === 'open' ? (pasOpenFinita(c) ? 'openFinita' : 'openMeta') : da], r = riga && riga[a];
   var base = r === 'L' ? 'libero' : r === 'X' ? 'no' : 'richiesta';
-  if(a === 'lift' && !LIFT_PRONTO) return 'no';   /* Lift non ha ancora una pagina: si entrerebbe nel vuoto */
+  if(protoDi(a) && !protoPronto(a)) return 'no';   /* un protocollo senza pagina (Lift): si entrerebbe nel vuoto */
   /* poi le red flag: possono solo stringere, mai allargare */
   var l = rfLivello(c, a);
   if(l.k === 'r') return 'no';
@@ -11975,8 +12005,9 @@ function pasAdmin(){
    Righe = da dove si parte, colonne = dove si va. */
 /* accese = le righe da mettere in evidenza (le altre si abbassano); note = con le righe di spiegazione sotto */
 function pasSchema(accese, note, titolo, cli){
-  var righe = [['nuovo','Cliente nuovo'],['openMeta','Open, a metà'],['openFinita','Open, finita'],['self','Self'],['load','Load'],['lift','Lift'],['move','Move'],['grid','Grid']];
-  var col = ['open','self','load','lift','move','grid'], nome = {L:'libero', R:'richiesta', X:'non è possibile'};
+  var col = protoChiaviRegole(), nome = {L:'libero', R:'richiesta', X:'non è possibile'};
+  var righe = [['nuovo','Cliente nuovo']];
+  col.forEach(function(k){ if(k === 'open') righe.push(['openMeta','Open, a metà'], ['openFinita','Open, finita']); else righe.push([k, CL_NOME[k]]); });
   accese = accese || [];
   var h = (titolo === false ? '' : '<h4 class="ps-tit">Regole dei passaggi</h4>') + '<div class="pas-schema' + (accese.length ? ' foco' : '') + '"><div class="ps-r ps-testa"><span>da \u2193 &nbsp; verso \u2192</span>'
         + col.map(function(a){ return '<b style="color:' + CL_COLORE[a] + '">' + CL_NOME[a] + '</b>'; }).join('') + '</div>';
@@ -11985,7 +12016,7 @@ function pasSchema(accese, note, titolo, cli){
     h += '<div class="ps-r' + (accese.indexOf(r[0]) !== -1 ? ' on' : '') + '" data-psk="' + r[0] + '"><span>' + r[1] + '</span>' + col.map(function(a){
       if(a === stesso) return '<i class="ps-v"></i>';
       var v = reg[a] || 'R';
-      if(a === 'lift' && !LIFT_PRONTO) return '<i class="ps-X" title="Lift non ha ancora una pagina">' + nome.X + '</i>';
+      if(!protoPronto(a)) return '<i class="ps-X" title="' + CL_NOME[a] + ' non ha ancora una pagina">' + nome.X + '</i>';
       if(cli && accese.indexOf(r[0]) !== -1){
         var vv = {libero:'L', richiesta:'R', no:'X'}[pasRegola(cli, r[0] === 'nuovo' ? 'nuovo' : stesso, a)] || v;
         if(vv !== v){ var per = rfPerche(cli, a); return '<i class="ps-' + vv + ' ps-rf"' + (per ? ' title="' + clEsc(per) + '"' : '') + '>' + nome[vv] + '</i>'; }
@@ -11999,8 +12030,8 @@ function pasSchema(accese, note, titolo, cli){
 /* sotto lo schema: perché le red flag del cliente cambiano la sua riga (una riga per protocollo cambiato) */
 function pasSchemaRf(c){
   var k = pasChiave(c), da = k === 'nuovo' ? 'nuovo' : (k.indexOf('open') === 0 ? 'open' : k), reg = PAS_REGOLE[k] || {}, out = [];
-  ['open','self','load','lift','move','grid'].forEach(function(a){
-    if(a === da || (a === 'lift' && !LIFT_PRONTO)) return;
+  protoChiaviRegole().forEach(function(a){
+    if(a === da || !protoPronto(a)) return;
     var base = {L:'libero', R:'richiesta', X:'no'}[reg[a] || 'R'], ora = pasRegola(c, da, a);
     if(ora !== base){ var per = rfPerche(c, a); if(per) out.push('<div><b>' + CL_NOME[a] + '</b> ' + clEsc(per) + '</div>'); }
   });
@@ -12360,6 +12391,15 @@ function demoGenera(){
       if(lv === 'a' || lv === 'r'){ p.stato = 'approvato'; p.deciso = p.fatto; p.visto = true; }
     });
   });
+  /* 10/12: nei clienti finti si è fuori regola solo per una red flag accesa DOPO l'ingresso. Con certe date di "oggi" le sedute
+     visibili cominciano dopo le red flag e il cliente risultava dentro "da prima dei passaggi" (trovato dalle prove sulle date):
+     le sue red flag si spostano a qualche giorno dopo l'ingresso. */
+  out.forEach(function(c){
+    var fr = null; try{ fr = fuoriRegola(c); }catch(e){}
+    if(!fr || fr.causa !== 'prima') return;
+    var fl = c.state.redFlags.flags, dopo = Math.min(Date.now() - 86400000, fr.dal + 3 * 86400000);
+    fr.da.forEach(function(id){ if(fl[id]) fl[id].dal = dopo; });
+  });
   window._demoStat = STAT;
   return out;
 }
@@ -12450,10 +12490,31 @@ window.addEventListener('load', function(){
    Post-malattia non ha semaforo: il cliente resta nel suo protocollo e si sta
    attenti ai carichi per due settimane dal rientro. Custom è da fare a parte. */
 /* 7/12: il semaforo non è più scritto qui. Si legge da RF_PROTO (accanto alle regole dei passaggi), che è quella che il programma usa. */
-var RFP_CHIAVI = ['lift','load','self','open','move','grid'];
-var RFP_PROTO = RFP_CHIAVI.map(function(p){ return CL_NOME[p]; });
-var RFP_MATCH = {};
-RF_VALUTATE.forEach(function(id){ RFP_MATCH[id] = RFP_CHIAVI.map(function(p){ return (RF_PROTO[p] || {})[id] || 'r'; }).join(''); });
+var RFP_CHIAVI = [], RFP_PROTO = [], RFP_MATCH = {};
+/* le colonne della pagina Red Flags: una per protocollo, nell'ordine di PROTOCOLLI (si ricalcolano se un protocollo si aggiunge) */
+function rfpRicalcola(){
+  RFP_CHIAVI.length = 0; Array.prototype.push.apply(RFP_CHIAVI, protoChiavi());
+  RFP_PROTO.length = 0; Array.prototype.push.apply(RFP_PROTO, RFP_CHIAVI.map(function(p){ return CL_NOME[p]; }));
+  Object.keys(RFP_MATCH).forEach(function(k){ delete RFP_MATCH[k]; });
+  RF_VALUTATE.forEach(function(id){ RFP_MATCH[id] = RFP_CHIAVI.map(function(p){ return (RF_PROTO[p] || {})[id] || 'r'; }).join(''); });
+}
+rfpRicalcola();
+/* AGGIUNGERE UN PROTOCOLLO in un colpo (vedi PROTOCOLLI). def = {k, nome, colore, entra,
+     da:   {open:'L'|'R'|'X', ...}   le regole DA questo protocollo verso gli altri (la sua riga),
+     verso:{nuovo:'L', openMeta:'R', openFinita:'R', self:'R', ...}   le regole DAGLI altri verso questo (la sua colonna),
+     rf:   {'beta-bloccanti':'v'|'g'|'a'|'r', ...}   le red flag (la sua colonna in RF_PROTO; mancante = da valutare)}
+   Quello che non si dice resta "richiesta", il passaggio più prudente. */
+function protoAggiungi(def){
+  if(!def || !def.k || protoDi(def.k)) return false;
+  PROTOCOLLI.push({k:def.k, nome:def.nome || def.k, colore:def.colore || '#b4c3d2', entra:def.entra || null});
+  protoNomi();
+  PAS_PROTO.length = 0; Array.prototype.push.apply(PAS_PROTO, protoChiavi());
+  PAS_REGOLE[def.k] = Object.assign({}, def.da || {});
+  Object.keys(def.verso || {}).forEach(function(r){ (PAS_REGOLE[r] = PAS_REGOLE[r] || {})[def.k] = def.verso[r]; });
+  if(def.rf) RF_PROTO[def.k] = Object.assign({}, def.rf);
+  rfpRicalcola();
+  return true;
+}
 var RFP_PAROLA = RF_PAROLA;
 var RFP_PEGGIO = {v:0, g:1, a:2, r:3};
 function rfpLuci(codice){
@@ -13983,7 +14044,7 @@ window.addEventListener('load', function(){
      protocollo sta un cliente: si ricava, ed è una scelta. */
   function mpConta(){
     var l = (Array.isArray(window._csList) ? window._csList : []).filter(function(c){ return c && c.id && c.state; });
-    ['open','load','self','move','grid'].forEach(function(p){
+    protoChiavi().forEach(function(p){   /* i protocolli senza un contatore nella legenda si saltano da soli */
       var el = document.getElementById('mp-n-' + p);
       if(!el) return;
       var n = l.filter(function(c){ try{ return csCurrentProto(c) === p; }catch(e){ return false; } }).length;

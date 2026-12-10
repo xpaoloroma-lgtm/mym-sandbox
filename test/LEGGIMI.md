@@ -2,9 +2,9 @@
 
 Le prove aprono le pagine vere in Chrome (Playwright) e controllano quello che si vede e quello che succede.
 
-- Supabase non viene mai toccato: ogni chiamata riceve una risposta vuota.
+- Supabase non viene mai toccato: ogni chiamata riceve una risposta vuota (o una risposta finta scritta apposta nella prova).
 - Il login vero non viene aggirato: dove serve stare dentro la Sandbox si usa una sessione finta, valida solo su localhost.
-- Le pagine si provano a 1920, a metà monitor (960) e a 820.
+- Le pagine si provano a 1920, a metà monitor (960, e 960x900 / 940x860 nelle prove dello schermo) e a 820.
 - Una prova fallisce anche se la pagina scrive errori JavaScript.
 
 Si lancia tutto con:
@@ -21,6 +21,14 @@ Un file solo: `bash test/esegui.sh test/test_self.py`. Una prova sola: `bash tes
 | test_load.py | stazioni di Open in Load come le celle di Open; carico che va nello storico; nota; cambio esercizio; passaggio in ipertrofia |
 | test_trainer.py | elenco unico dei trainer dalla tabella; solo gli attivi nelle scelte; nick; Self e Load con la lista della Sandbox; Admin: disattivare, riattivare, nick, aggiungere; Ore solo da leggere |
 | test_avvisi.py | Sandbox come app (manifest, icone, sw.js); avviso all'admin quando nasce una richiesta di passaggio, non nella demo; sezione Avvisi in Admin; apertura su Admin dalla notifica |
-| test_esercizi.py | elenco attrezzi e pesi; attrezzi fuori elenco; contatore della ricerca; pannello del nuovo esercizio; scheda Attrezzi |
+| test_esercizi.py | elenco attrezzi e pesi; attrezzi fuori elenco; contatore della ricerca; pannello del nuovo esercizio; scheda Attrezzi; famiglie di Move; colonne raggruppate per protocollo; spazio del nome; "Sandbox" in alto chiude la finestra |
+| test_percorsi.py | percorsi di un cliente: passaggi, richieste, approvazioni, fine seduta, rientro |
+| test_fuori_regola.py | clienti fuori regola per red flag accese dopo l'ingresso: elenco, quadro, timeline, Admin (Resta / Va cambiato) |
+| test_storico.py, test_storici.py | storici dei protocolli coerenti con i Dettagli; collegamento ai Dettagli da ogni storico |
+| test_uso_reale.py | coerenza e niente doppioni tra elenco, quadro, Dettagli e Admin (protocollo, red flag, fuori regola, fatti, sedute) |
+| test_header.py | barra in alto con le finestre aperte sopra: percorso, chiusura, Esc, tasto Indietro |
+| test_crescita.py | pagine stabili quando i dati crescono (tanti clienti, tanta storia) |
+| test_meta_schermo.py | a metà monitor (960x900, 940x860) controllo dello schermo in ogni momento: niente che scorre di lato, esce, si copre, è troppo piccolo (regole in schermo.js) |
+| test_resa.py | ogni apertura si vede in un colpo (al massimo due per le pagine in cornice) e nessuna scritta si riscrive da sola (misura in resa.py); Esercizi: ricarica nascosta, "caricamento" solo oltre 400 ms, nessun blocco sopra i 400 ms, salvataggio con una scritta sola; Open senza attesa fissa |
 
 Ogni modifica alla Sandbox porta con sé le prove della novità, e prima di consegnare si esegue tutta la suite.

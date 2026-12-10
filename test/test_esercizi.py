@@ -154,3 +154,15 @@ def test_nomi_degli_esercizi_hanno_spazio(esercizi, larghezza, altezza):
     assert tronchi('#tb td:nth-child(7) .ed-pos.on .pv') == 0
     assert tronchi('thead th') == 0
     assert not pg.js("var w=document.querySelector('.wrap'); w.scrollWidth>w.clientWidth"), 'niente scorrimento orizzontale'
+
+
+def test_sandbox_in_alto_chiude_la_finestra(sandbox):
+    """10/12/2026: dentro la Sandbox, "Sandbox" in alto nella pagina Esercizi chiude la finestra degli esercizi
+    (non deve caricare un'altra Sandbox dentro la finestra)."""
+    pg = sandbox(1920)
+    pg.js("eseOpen()"); pg.aspetta(2500)
+    f = [x for x in pg.p.frames if x.url.endswith('esercizi.html')][0]
+    f.evaluate("document.querySelector('header .bc a').click()"); pg.aspetta(400)   # nel ramo la barra è nascosta dalla Sandbox; in produzione si vede
+    assert pg.js("document.getElementById('ese-screen').classList.contains('off')")
+    assert f.url.endswith('esercizi.html'), 'la finestra resta sulla pagina Esercizi'
+    pg.nessun_errore()

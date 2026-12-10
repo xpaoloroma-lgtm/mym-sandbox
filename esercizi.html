@@ -609,7 +609,11 @@ body.p-int #sv{margin-left:auto}
 <script src="attrezzi.js"></script>
 <script>
 /* copia del sorgente presa prima di disegnare: serve per riscrivere il file con i dati dentro */
-var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;;
+/* 10/12: dentro la Sandbox questa pagina sta in una finestra sopra la Sandbox: "Sandbox" in alto la chiude e basta,
+   non apre un'altra Sandbox dentro la finestra */
+(function(){ var a=document.querySelector('header .bc a'); if(!a) return;
+  a.addEventListener('click',function(e){ try{ if(window.parent!==window && typeof window.parent.eseClose==='function'){ e.preventDefault(); window.parent.eseClose(); } }catch(_){} }); })();
 var SALV={ts:0,MOD:{},ADD:[]}; try{ SALV=JSON.parse(document.getElementById('salvati').textContent); }catch(e){}
 var LOC=null; try{ LOC=JSON.parse(localStorage.getItem('esercizi-flow-stato')||'null'); }catch(e){}
 /* vince il salvataggio più recente: quello nel file o quello del browser */

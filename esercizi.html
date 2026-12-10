@@ -278,6 +278,12 @@ tbody tr:hover .ed-pos .qn{opacity:1}
 .ed-pos:has(.qn) b{display:none}
 /* il secondo attrezzo: finché manca il primo non si può scegliere, e non si vede */
 .ed-pos.due:disabled{opacity:0!important}
+/* 10/12: col primo attrezzo c'è, il secondo vuoto si chiama "+ 2°" (passando sulla riga); appena scelto il primo resta acceso,
+   così si vede subito che se ne può aggiungere un altro */
+.ed-pos.due:not(.on):not(:disabled) .pv{font-size:0}
+.ed-pos.due:not(.on):not(:disabled) .pv::before{content:'+ 2\00b0';font-size:11px;letter-spacing:.4px}
+.ed-pos.due.appena:not(.on){border-color:rgba(212,168,74,.5)!important}
+.ed-pos.due.appena:not(.on) .pv{opacity:.85!important;color:var(--gold)}
 /* i due segni davanti al nome: video e descrizione */
 td.nm .hd{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;margin-right:7px;vertical-align:middle;border-radius:3px;
   border:1px solid rgba(180,195,210,.14);color:rgba(190,204,218,.25);font-size:12px;line-height:1;cursor:pointer}
@@ -294,9 +300,10 @@ td.nm .hd:hover{border-color:rgba(212,168,74,.7);color:var(--gold)}
 /* le caselle vuote non fanno rumore: il bordo compare passandoci sopra, così si vedono subito quelle piene */
 .ed-pos:not(.on){border-color:transparent!important;background:none!important}
 .ed-pos:not(.on) b{opacity:0}
-tbody tr:hover .ed-pos:not(.on){border-color:rgba(180,195,210,.22)!important}
-tbody tr:hover .ed-pos:not(.on) b{opacity:1}
+/* 10/12: passando sulla riga le caselle vuote mostrano solo il loro segno, senza bordi né frecce (prima si accendevano tutte
+   insieme e la riga "scattava"); il bordo e la freccia compaiono sulla casella sotto il mouse */
 .ed-pos:not(.on):not(:disabled):hover{border-color:rgba(180,195,210,.5)!important}
+.ed-pos:not(.on):not(:disabled):hover b{opacity:1}
 .ed-pos:disabled{opacity:.3!important}
 /* intestazioni delle colonne strette: scritte intere, centrate sulle spunte */
 thead tr.lb th:nth-child(3),thead tr.lb th:nth-child(4),thead tr.lb th:nth-child(5){text-align:center;padding-left:0!important;padding-right:0!important;letter-spacing:.8px!important;overflow:visible}
@@ -754,7 +761,7 @@ var LISTE={ open:['Sì','No'], fam:['Upper','Lower','Buffer','Core','Cardio Temp
 var FAMCOL={Upper:'#408cff',Lower:'#f28030',Buffer:'#9060f0',Core:'#f0e846','Cardio Tempo':'#58d086'};
 function pickCls(f,v,r){
   return 'ed-pos'+(v?' on':'')+(f==='ste'&&v?' '+PILL[v]:'')+(f==='open'&&v?(v==='Sì'?' o-si':' o-no'):'')
-    +(f==='fam'&&(!r||!inProto(r))?' off':'')+(f==='fmv'&&(!r||!r.pos)?' off':'')+(f==='attr'&&v==='Corpo libero'?' libero':'')+(f==='attr2'?' due':'');
+    +(f==='fam'&&(!r||!inProto(r))?' off':'')+(f==='fmv'&&(!r||!r.pos)?' off':'')+(f==='attr'&&v==='Corpo libero'?' libero':'')+(f==='attr2'?' due'+(r&&r._k===ATT_APPENA&&!r.attr2?' appena':''):'');
 }
 /* IN CHE PROTOCOLLO VA UN ESERCIZIO, E LA SUA FAMIGLIA
    - Open e Self: una spunta sola, la stessa (campo "open"). Per adesso usano gli stessi esercizi.
@@ -801,7 +808,7 @@ function draw(){
     e le righe aspettano, così quando compare Chrome non deve sistemare tutta la tabella in un colpo (vedi anche SBX_VISTA) */
  if(L.length>PRIMO) requestAnimationFrame(avanti);
 }
-var DRAW_N=0;
+var DRAW_N=0, ATT_APPENA=null;   /* ATT_APPENA: la riga dove si è appena scelto il primo attrezzo */
 function rigaTab(r){
   return '<tr'+(r.fonte==='solo Ste'?' class="solo"':'')+'>'
   +'<td class="id">'+r.id+'</td>'
@@ -858,6 +865,10 @@ function pmScegli(v){
   if(f==='attr2' && r.attr2N!==1) salva(r,'attr2N',1);                                /* attrezzo cambiato: i pezzi ripartono da 1 */
   var tr=pmBtn.closest('tr'); pmChiudi();
   ['fam','ste','pos','fmv','attr','attr2'].forEach(function(k){ var c=tr.querySelector('[data-f="'+k+'"]'); if(c) c.outerHTML=pick(r,k); });
+  /* il secondo attrezzo della riga dove si è appena scelto il primo resta acceso (anche se la tabella si ridisegna) */
+  ATT_APPENA=(f==='attr' && r.attr && r.attr!=='Corpo libero' && !r.attr2) ? r._k : null;
+  document.querySelectorAll('.ed-pos.appena').forEach(function(x){ x.classList.remove('appena'); });
+  if(ATT_APPENA){ var d2=tr.querySelector('[data-f="attr2"]'); if(d2) d2.classList.add('appena'); }
   if(f==='pos') opts('f-pos','pos');
   if(f==='attr' || f==='attr2') attFiltro();
 }

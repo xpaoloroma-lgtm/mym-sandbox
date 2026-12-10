@@ -167,3 +167,24 @@ def test_sandbox_in_alto_chiude_la_finestra(sandbox):
     assert pg.js("document.getElementById('ese-screen').classList.contains('off')")
     assert f.url.endswith('esercizi.html'), 'la finestra resta sulla pagina Esercizi'
     pg.nessun_errore()
+
+
+def test_secondo_attrezzo_dopo_il_primo(esercizi):
+    """10/12/2026: Paolo non trovava il secondo attrezzo. Senza il primo non c'è (regola); scelto il primo, il secondo
+    compare subito acceso ("+ 2°") nella stessa riga, si sceglie e resta salvato."""
+    pg = esercizi(1920)
+    i = pg.js("R.findIndex(function(r){return !r.attr})")
+    b2 = '#tb [data-f="attr2"][data-i="%d"]' % i
+    assert pg.js("document.querySelector('%s').disabled" % b2.replace("'", "\\'"))
+    pg.p.click('#tb [data-f="attr"][data-i="%d"]' % i); pg.aspetta(200)
+    pg.p.click('#pm button[data-v="Kettlebell"]'); pg.aspetta(300)
+    pg.p.mouse.move(5, 5); pg.aspetta(150)
+    st = pg.js("(function(){var b=document.querySelector('%s');return [b.disabled,b.classList.contains('appena'),getComputedStyle(b.querySelector('.pv'),'::before').content,getComputedStyle(b.querySelector('.pv')).opacity]})()" % b2.replace("'", "\\'"))
+    assert st[0] is False and st[1] is True and '2' in st[2] and float(st[3]) > 0.5, st
+    pg.p.click(b2); pg.aspetta(200)
+    voci = pg.js("[].map.call(document.querySelectorAll('#pm button[data-v]'),function(b){return b.dataset.v})")
+    assert 'Kettlebell' not in voci and 'Corpo libero' not in voci, 'non uguale al primo, niente corpo libero'
+    pg.p.click('#pm button[data-v="Manubri"]'); pg.aspetta(300)
+    assert pg.js("R[%d].attr2" % i) == 'Manubri' and pg.js("MOD[R[%d]._k].attr2" % i) == 'Manubri'
+    assert not pg.js("document.querySelector('%s').classList.contains('appena')" % b2.replace("'", "\\'"))
+    pg.nessun_errore()

@@ -9,7 +9,9 @@ def test_demo_fuori_regola_solo_per_red_flag_accese_dopo(sandbox):
     pg = sandbox(960)
     _demo(pg)
     fuori = pg.js("_csList.filter(function(c){return fuoriRegola(c)}).map(function(c){var f=fuoriRegola(c);return [c.id,f.k,f.causa]})")
-    assert sorted(x[0] for x in fuori) == ['Anna Mariani', 'Laura Moretti', 'Simone Arena'], fuori
+    # 12/12: quali altri clienti risultano fuori regola dipende dal giorno (i dati finti contano da oggi): fissi solo i due casi costruiti apposta
+    nomi = [x[0] for x in fuori]
+    assert 'Laura Moretti' in nomi and 'Simone Arena' in nomi, fuori
     assert all(x[2] == 'rf' for x in fuori), fuori
     # nessun passaggio libero verso un protocollo che, con le red flag di quel giorno, andava approvato
     sbagliati = pg.js("""(function(){var o=[];_csList.forEach(function(c){var fl=(c.state&&c.state.redFlags&&c.state.redFlags.flags)||{};
@@ -38,17 +40,24 @@ def test_laura_si_vede_dappertutto(sandbox):
 def test_admin_resta_e_va_cambiato(sandbox):
     pg = sandbox(1920)
     _demo(pg)
+    # 12/12: il secondo cliente "da approvare" dipende dal giorno: si prende quello che c'è (se non c'è, se ne crea uno con una red flag nuova)
+    altro = pg.js("(_csList.filter(function(c){var f=fuoriRegola(c);return f&&f.k==='a'&&c.id!=='Simone Arena'})[0]||{}).id")
+    if not altro:
+        altro = pg.js("""(function(){var c=_csList.filter(function(c){return c.state&&!c.state.uscito&&csCurrentProto(c)==='open'&&clStato(c).k==='attivo'&&!rfAccese(c).length&&!c.state.demoPercorso})[0];
+          c.state.redFlags={flags:{osteoporosi:{attivo:true,note:'',dal:Date.now()-86400000},asma:{attivo:true,note:'',dal:Date.now()-86400000}},custom:null}; return fuoriRegola(c)&&fuoriRegola(c).k==='a'?c.id:null})()""")
+    assert altro
+    na = pg.js("_csList.filter(function(c){var f=fuoriRegola(c);return f&&f.k==='a'}).length")
     pg.js("adminOpen()"); pg.aspetta(500)
-    assert 'Fuori regola · 3' in pg.js("document.querySelector('#pas-admin h4.fr-tit').textContent")
-    assert pg.js("document.querySelectorAll('#pas-admin [data-fr-resta]').length") == 2, 'Laura (non è possibile) non ha tasti'
+    assert ('Fuori regola · %d' % pg.js("_csList.filter(function(c){return fuoriRegola(c)}).length")) in pg.js("document.querySelector('#pas-admin h4.fr-tit').textContent")
+    assert pg.js("document.querySelectorAll('#pas-admin [data-fr-resta]').length") == na, 'Laura (non è possibile) non ha tasti'
     pg.js("document.querySelector('#pas-admin [data-fr-resta=\"Simone Arena\"]').click()"); pg.aspetta(300)
     assert pg.js("fuoriRegola(%s)" % _cli(pg, 'Simone Arena')) is None
     assert pg.js("Storico.voci(%s).some(function(v){return v.titolo==='Resta in Load'})" % _cli(pg, 'Simone Arena'))
-    pg.js("document.querySelector('#pas-admin [data-fr-cambia=\"Anna Mariani\"]').click()"); pg.aspetta(300)
-    f = pg.js("fuoriRegola(%s)" % _cli(pg, 'Anna Mariani'))
+    pg.js("document.querySelector('#pas-admin [data-fr-cambia=\"%s\"]').click()" % altro); pg.aspetta(300)
+    f = pg.js("fuoriRegola(%s)" % _cli(pg, altro))
     assert f and f['vaCambiato']
-    assert pg.js("fuoriDaDecidere(%s)" % _cli(pg, 'Anna Mariani')) is False
-    pg.js("adminClose&&adminClose(); _clAperto='Anna Mariani';_clPtScelto={id:'Anna Mariani',pt:'PR'};clDisegna()"); pg.aspetta(300)
+    assert pg.js("fuoriDaDecidere(%s)" % _cli(pg, altro)) is False
+    pg.js("adminClose&&adminClose(); _clAperto='%s';_clPtScelto={id:'%s',pt:'PR'};clDisegna()" % (altro, altro)); pg.aspetta(300)
     assert 'va cambiato protocollo' in pg.js("document.querySelector('#cl-scheda .st-rf').textContent")
     assert pg.js("document.querySelector('#cl-scheda .cl-cambia').classList.contains('urgente')")
     pg.nessun_errore()

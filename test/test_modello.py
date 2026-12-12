@@ -25,6 +25,9 @@ I CONCETTI
 7. STORIA. Niente si cancella: i passaggi e il diario crescono soltanto. Ogni passaggio fatto ha il suo segno nel diario.
 8. LE PAGINE DICONO LA STESSA COSA. L'elenco e il quadro mostrano lo stesso protocollo e lo stesso stato del modello.
 9. USCITA. Un cliente uscito non entra e non chiede passaggi; rientrando torna com'era (stesso protocollo, stessa storia).
+10. GRID A TEMPO (12/12). In Grid si scrive solo fino alla scadenza che l'Admin ha dato (da 1 a 6 mesi). Dopo, Grid si vede
+   ma non si scrive. Per restare il trainer chiede negli ultimi 15 giorni (10 se il periodo è di 1 mese) o dopo la scadenza;
+   c'è al massimo una richiesta aperta; i mesi di una proroga partono dalla scadenza. Uscendo da Grid il periodo si chiude.
 """
 import json
 import pytest
@@ -54,6 +57,15 @@ window.MODELLO = {
       if((p.stato === 'approvato' || p.stato === 'libero') && !p.fatto) e.push('3 passaggio fatto senza data');
       if((p.stato === 'attesa' || p.stato === 'rifiutato') && p.fatto) e.push('2 richiesta non fatta ma con data');
     });
+    var g = gridStatoTempo(c), t = gridTempo(c);
+    if(proto !== 'grid' && g) e.push('10 stato di Grid fuori da Grid');
+    if(g){
+      if((g.k === 'scaduto') === gridModificabile(c)) e.push('10 scaduto ma si scrive (o il contrario)');
+      if(t && (t.richieste || []).filter(function(r){ return r.stato === 'attesa'; }).length > 1) e.push('10 più di una richiesta di restare');
+      if(t && t.scadenza){ var ult = t.periodi[t.periodi.length - 1]; if(!ult || ult.al !== t.scadenza || ult.mesi < 1 || ult.mesi > GRID_MESI_MAX) e.push('10 scadenza senza il suo periodo');
+        else if(ult.al !== gridPiuMesi(ult.dal, ult.mesi)) e.push('10 periodo di ' + ult.mesi + ' mesi sbagliato'); }
+    }
+    if(proto !== 'grid' && t && t.scadenza) e.push('10 fuori da Grid con una scadenza aperta');
     var fr = null; try{ fr = fuoriRegola(c); }catch(x){ e.push('5 fuoriRegola: ' + x.message); }
     if(fr){
       if(!proto || ['a','r'].indexOf(rfLivello(c, proto).k) < 0) e.push('5 fuori regola senza motivo');
@@ -82,6 +94,7 @@ window.MODELLO = {
     var e = [], att = 0, avv = 0;
     pasClienti().forEach(function(c){ pasLista(c).forEach(function(p){ if(p.stato === 'attesa') att++; if(p.stato === 'libero' && !p.visto) avv++; });
       var fr = fuoriRegola(c); if(fr && fr.k === 'a' && !fr.vaCambiato && !c.state.uscito) att++; });
+    att += gridDaDecidere().length;
     if(pasDaApprovare() !== att) e.push('6 Admin: da approvare ' + pasDaApprovare() + ' invece di ' + att);
     if(pasAvvisi() !== avv) e.push('6 Admin: avvisi ' + pasAvvisi() + ' invece di ' + avv);
     return e;
@@ -110,7 +123,7 @@ CAMMINO = r"""(function(PASSI, SEME){
   var prima = {}; clienti.forEach(function(c){ prima[c.id] = {p:pasLista(c).length, j:(c.state.journal || []).length}; });
   var MOTIVI = ['obiettivo','infortunio','rientro','frequenza'];
   for(var i = 0; i < PASSI; i++){
-    var c = uno(clienti), da = csCurrentProto(c) || 'nuovo', k = clStato(c).k, az = uno(['chiedi','chiedi','decidi','decidi','redflag','esce','seduta','vede']);
+    var c = uno(clienti), da = csCurrentProto(c) || 'nuovo', k = clStato(c).k, az = uno(['chiedi','chiedi','decidi','decidi','redflag','esce','seduta','vede','giorni','grid','grid']);
     fatti[az] = (fatti[az] || 0) + 1;
     if(az === 'chiedi'){
       var verso = uno(protoChiavi().filter(function(p){ return p !== da; })), regola = pasRegola(c, da, verso), att = pasInAttesa(c), n0 = pasLista(c).length;
@@ -123,8 +136,9 @@ CAMMINO = r"""(function(PASSI, SEME){
       else if(regola === 'richiesta' && (csCurrentProto(c) || 'nuovo') !== da) errori.push('2 la richiesta ha cambiato il protocollo ' + da + '>' + verso);
     } else if(az === 'decidi'){
       var r = pasInAttesa(c); if(!r) continue;
-      var si = caso() < 0.6, ora = pasRegola(c, r.da, r.a);
-      pasDecidi(c.id, r.id, si ? 'si' : 'no');
+      var si = caso() < 0.6, ora = pasRegola(c, r.da, r.a), mesi = 1 + Math.floor(caso() * 6);
+      pasDecidi(c.id, r.id, si ? 'si' : 'no', r.a === 'grid' ? mesi : undefined);
+      if(si && ora !== 'no' && r.a === 'grid' && (gridTempo(c) || {}).scadenza !== gridPiuMesi(giornoVero(), mesi)) errori.push('10 approvato Grid per ' + mesi + ' mesi ma la scadenza è ' + (gridTempo(c) || {}).scadenza);
       if(si && ora !== 'no' && csCurrentProto(c) !== r.a) errori.push('2 approvato ma il protocollo non è cambiato');
       if(si && ora === 'no' && r.stato === 'approvato') errori.push('4 approvato un passaggio diventato impossibile');
       if(!si && (csCurrentProto(c) || 'nuovo') !== (r.da === 'nuovo' ? 'nuovo' : r.da) && r.da !== 'nuovo') errori.push('2 rifiutato ma il protocollo è cambiato');
@@ -143,6 +157,19 @@ CAMMINO = r"""(function(PASSI, SEME){
       if(c.state.open && Array.isArray(c.state.open.log) && p === 'open') c.state.open.log.push({date:new Date().toISOString().slice(0,10), type:'session', pt:'PR'});
       pasSalva(c);
       if(['attivo'].indexOf(clStato(c).k) < 0) errori.push('1 dopo una seduta di oggi lo stato è ' + clStato(c).k);
+    } else if(az === 'giorni'){
+      /* il tempo passa: da 1 a 40 giorni (l'ora "vera" della Sandbox si sposta) */
+      var sc0 = Number(localStorage.getItem('sb_ora_scarto')) || 0; localStorage.setItem('sb_ora_scarto', String(sc0 + (1 + Math.floor(caso() * 40)) * 86400000));
+    } else if(az === 'grid'){
+      var gs = gridStatoTempo(c); if(!gs) continue;
+      var ok = gridChiediProroga(c, 'PR');
+      if(ok !== (!gs.attesa && (gs.k === 'proroga' || gs.k === 'scaduto'))) errori.push('10 richiesta di restare ' + (ok ? 'accettata' : 'rifiutata') + ' con Grid ' + gs.k);
+      if(ok && caso() < 0.7){ var sc1 = gridTempo(c).scadenza, scaduto = gs.k === 'scaduto', m = 1 + Math.floor(caso() * 6);
+        gridDecidiProroga(c.id, m);
+        var atteso = gridPiuMesi(scaduto ? giornoVero() : sc1, m);
+        if(gridTempo(c).scadenza !== atteso) errori.push('10 proroga di ' + m + ' mesi: scadenza ' + gridTempo(c).scadenza + ' invece di ' + atteso);
+        if(!gridModificabile(c)) errori.push('10 prorogato ma non si scrive'); }
+      else if(ok){ gridDecidiProroga(c.id, 'no'); }
     } else if(az === 'vede'){
       _clAperto = c.id; _clPtScelto = {id:c.id, pt:'PR'};
     }

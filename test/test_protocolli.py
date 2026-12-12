@@ -156,7 +156,7 @@ def test_finestra_regole_disegnata_dalla_tabella(sandbox):
 def test_niente_elenchi_di_protocolli_scritti_a_mano():
     """un elenco di protocolli scritto a mano fuori da PROTOCOLLI si dimentica quando se ne aggiunge uno.
     Ammessi solo: l'ordine delle colonne delle regole (che si completa da solo) e i percorsi dei clienti finti."""
-    ammessi = ('PROTOCOLLI_ORDINE_REGOLE', 'ALTROVE', 'tappe')
+    ammessi = ('PROTOCOLLI_ORDINE_REGOLE', 'ALTROVE', 'tappe', "'giro',")   # 12/12: i percorsi dei clienti finti che girano
     trovati = []
     for n, riga in enumerate(SORGENTE.splitlines(), 1):
         if re.search(r"\[\s*'(lift|load|self|open|move|grid)'\s*,\s*'(lift|load|self|open|move|grid)'\s*,\s*'(lift|load|self|open|move|grid)'", riga):

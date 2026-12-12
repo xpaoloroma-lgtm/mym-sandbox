@@ -1,0 +1,187 @@
+"""
+GRID A TEMPO (12/12/2026, Paolo). Le regole sono in test_modello.py (concetto 10); qui i casi uno per uno.
+- L'ingresso in Grid si approva scegliendo i mesi (1…6). Senza mesi non si approva.
+- Fino alla scadenza si scrive; dopo, Grid si vede ma non si scrive (le sedute sì).
+- Il trainer chiede di restare negli ultimi 15 giorni (10 se il periodo è di 1 mese) o dopo la scadenza; una richiesta alla volta.
+- Proroga: i mesi partono dalla scadenza. Riattivazione (era scaduto): partono da oggi. No: alla scadenza si blocca.
+- I clienti in Grid senza scadenza (di prima) restano scrivibili e compaiono in Admin finché l'Admin non la imposta.
+- Uscendo da Grid il periodo si chiude e la richiesta decade.
+- La data è quella di Supabase (scarto salvato al rinnovo dell'accesso), non quella del computer.
+Il tempo che passa si simula spostando l'ora "vera" della Sandbox (sb_ora_scarto).
+"""
+import json
+import pytest
+
+DEMO = "window.MYM_DEMO=true; _csList=demoGenera(); ingressoClose(); csOpen()"
+
+
+def _c(cid):
+    return "_csList.filter(function(c){return c.id===%s})[0]" % json.dumps(cid)
+
+
+def _sposta(pg, giorni):
+    pg.js("localStorage.setItem('sb_ora_scarto', String((Number(localStorage.getItem('sb_ora_scarto'))||0) + %d*86400000)); clDisegna()" % giorni)
+
+
+@pytest.fixture
+def g(sandbox):
+    def _f(larghezza=1920):
+        pg = sandbox(larghezza)
+        pg.js("localStorage.removeItem('sb_ora_scarto')")
+        pg.js(DEMO); pg.aspetta(600)
+        return pg
+    return _f
+
+
+def _in_grid(pg, mesi=2):
+    """un cliente in Self che chiede Grid e l'Admin approva per N mesi"""
+    cid = pg.js("_csList.filter(function(c){return c.state&&!c.state.uscito&&csCurrentProto(c)==='self'&&!pasInAttesa(c)})[0].id")
+    c = _c(cid)
+    pg.js("delete %s.state.demoProto; %s.state.redFlags={flags:{}}" % (c, c))
+    pg.js("_pasApre={id:%s,a:'grid',motivo:'infortunio',nota:''}; pasManda(%s,'Ale')" % (json.dumps(cid), c))
+    pid = pg.js("pasInAttesa(%s).id" % c)
+    assert pg.js("csCurrentProto(%s)" % c) == 'self', 'finché non approvi resta dov\'è'
+    pg.js("pasDecidi(%s,%s,'si')" % (json.dumps(cid), json.dumps(pid)))
+    assert pg.js("pasInAttesa(%s)" % c) is not None, 'senza i mesi non si approva'
+    pg.js("pasDecidi(%s,%s,'si',%d)" % (json.dumps(cid), json.dumps(pid), mesi))
+    assert pg.js("csCurrentProto(%s)" % c) == 'grid'
+    return cid, c
+
+
+def test_ingresso_con_i_mesi(g):
+    pg = g()
+    cid, c = _in_grid(pg, 2)
+    oggi = pg.js("giornoVero()")
+    assert pg.js("gridTempo(%s).scadenza" % c) == pg.js("gridPiuMesi(%s,2)" % json.dumps(oggi))
+    assert pg.js("gridStatoTempo(%s).k" % c) == 'attivo' and pg.js("gridModificabile(%s)" % c)
+    pg.js("_clAperto=%s;_clPtScelto={id:%s,pt:'Ale'};clDisegna()" % (json.dumps(cid), json.dumps(cid))); pg.aspetta(200)
+    assert 'Grid fino al' in pg.js("document.getElementById('cl-scheda').textContent")
+    assert 'Grid approvato' in pg.js("JSON.stringify(%s.state.journal)" % c), 'nel diario'
+    pg.nessun_errore()
+
+
+def test_admin_approva_grid_coi_tasti_dei_mesi(g):
+    pg = g()
+    cid = pg.js("_csList.filter(function(c){return c.state&&!c.state.uscito&&csCurrentProto(c)==='self'&&!pasInAttesa(c)})[0].id"); c = _c(cid)
+    pg.js("delete %s.state.demoProto; %s.state.redFlags={flags:{}}" % (c, c))
+    pg.js("_pasApre={id:%s,a:'grid',motivo:'infortunio',nota:''}; pasManda(%s,'Ale')" % (json.dumps(cid), c))
+    pg.js("adminOpen()"); pg.aspetta(400)
+    pid = pg.js("pasInAttesa(%s).id" % c)
+    sel = '[data-pas-si="%s"][data-mesi="3"]' % pid
+    assert pg.js("!!document.querySelector(%s)" % json.dumps(sel)), 'al posto di Approva, i mesi'
+    pg.p.click(sel); pg.aspetta(300)
+    assert pg.js("csCurrentProto(%s)" % c) == 'grid'
+    assert pg.js("gridTempo(%s).periodi[0].mesi" % c) == 3
+    pg.nessun_errore()
+
+
+@pytest.mark.parametrize('da,mesi,atteso', [('2027-01-31', 1, '2027-02-28'), ('2028-01-31', 1, '2028-02-29'), ('2026-12-12', 2, '2027-02-12'),
+                                             ('2026-08-31', 6, '2027-02-28'), ('2026-12-12', -2, '2026-10-12')])
+def test_mesi_di_calendario(g, da, mesi, atteso):
+    pg = g(960)
+    assert pg.js("gridPiuMesi(%s,%d)" % (json.dumps(da), mesi)) == atteso
+
+
+def test_scadenza_solo_lettura_e_riattivazione(g):
+    pg = g()
+    cid, c = _in_grid(pg, 1)
+    sc = pg.js("gridTempo(%s).scadenza" % c)
+    _sposta(pg, 25)
+    gs = pg.js("gridStatoTempo(%s)" % c)
+    assert gs['k'] == 'proroga' and gs['finestra'] == 10, gs
+    _sposta(pg, 10)
+    assert pg.js("gridStatoTempo(%s).k" % c) == 'scaduto' and not pg.js("gridModificabile(%s)" % c)
+    # in Grid: solo lettura
+    pg.js("_clAperto=%s;_clPtScelto={id:%s,pt:'Ale'};clDisegna()" % (json.dumps(cid), json.dumps(cid))); pg.aspetta(200)
+    assert 'solo lettura' in pg.js("document.getElementById('cl-scheda').textContent")
+    pg.js("clEntra(%s)" % json.dumps(cid)); pg.aspetta(2500)
+    assert pg.js("window._gridBloccato") is True
+    assert not pg.js("document.getElementById('grid-solo-lettura').hidden")
+    assert pg.js("document.getElementById('grid-toolbar').classList.contains('sola-lettura')")
+    pg.js("gridNewSchedaOpen()"); pg.aspetta(200)
+    assert not pg.js("var m=document.getElementById('grid-new-modal'); !!(m && m.classList.contains('open'))")
+    # riattivazione: chiede il trainer, l'Admin dà 2 mesi da oggi
+    assert pg.js("gridChiediProroga(%s,'Ale')" % c) is True
+    assert pg.js("gridChiediProroga(%s,'Ale')" % c) is False, 'una richiesta alla volta'
+    pg.js("gridDecidiProroga(%s,2)" % json.dumps(cid))
+    assert pg.js("gridTempo(%s).scadenza" % c) == pg.js("gridPiuMesi(giornoVero(),2)") != sc
+    assert pg.js("gridModificabile(%s)" % c)
+    pg.nessun_errore()
+
+
+def test_proroga_parte_dalla_scadenza(g):
+    pg = g()
+    cid, c = _in_grid(pg, 3)
+    sc = pg.js("gridTempo(%s).scadenza" % c)
+    assert pg.js("gridChiediProroga(%s,'Ale')" % c) is False, 'troppo presto'
+    _sposta(pg, pg.js("gridGiorniFra(giornoVero(),%s)" % json.dumps(sc)) - 14)
+    assert pg.js("gridStatoTempo(%s).k" % c) == 'proroga'
+    pg.js("_clAperto=%s;_clPtScelto={id:%s,pt:'Ale'};clDisegna()" % (json.dumps(cid), json.dumps(cid))); pg.aspetta(200)
+    pg.p.click('#cl-scheda [data-grid-chiedi]'); pg.aspetta(200)
+    assert 'richiesta inviata' in pg.js("document.getElementById('cl-scheda').textContent")
+    assert cid in pg.js("gridDaDecidere().map(function(c){return c.id})")
+    pg.js("adminOpen()"); pg.aspetta(300)
+    pg.p.click('[data-grid-cl=%s][data-mesi="2"]' % json.dumps(cid)); pg.aspetta(300)
+    assert pg.js("gridTempo(%s).scadenza" % c) == pg.js("gridPiuMesi(%s,2)" % json.dumps(sc))
+    assert cid not in pg.js("gridDaDecidere().map(function(c){return c.id})")
+    pg.nessun_errore()
+
+
+def test_proroga_rifiutata_alla_scadenza_si_blocca(g):
+    pg = g()
+    cid, c = _in_grid(pg, 2)
+    sc = pg.js("gridTempo(%s).scadenza" % c)
+    _sposta(pg, pg.js("gridGiorniFra(giornoVero(),%s)" % json.dumps(sc)) - 3)
+    pg.js("gridChiediProroga(%s,'Ale')" % c); pg.js("adminOpen()"); pg.aspetta(300)
+    pg.p.click('[data-grid-no=%s]' % json.dumps(cid)); pg.aspetta(200)
+    assert pg.js("gridModificabile(%s)" % c), 'fino alla scadenza si scrive ancora'
+    _sposta(pg, 4)
+    assert not pg.js("gridModificabile(%s)" % c)
+    assert 'Grid non prorogato' in pg.js("JSON.stringify(%s.state.journal)" % c)
+    pg.nessun_errore()
+
+
+def test_uscire_da_grid_chiude_il_periodo(g):
+    pg = g()
+    cid, c = _in_grid(pg, 2)
+    sc = pg.js("gridTempo(%s).scadenza" % c)
+    _sposta(pg, pg.js("gridGiorniFra(giornoVero(),%s)" % json.dumps(sc)) - 5)
+    pg.js("gridChiediProroga(%s,'Ale')" % c)
+    pg.js("_pasApre={id:%s,a:'open',motivo:'obiettivo',nota:''}; pasManda(%s,'Ale')" % (json.dumps(cid), c))   # da Grid a Open è libero
+    assert pg.js("csCurrentProto(%s)" % c) == 'open'
+    assert pg.js("gridTempo(%s).scadenza" % c) is None and pg.js("gridProrogaInAttesa(%s)" % c) is None
+    assert cid not in pg.js("gridDaDecidere().map(function(c){return c.id})")
+    pg.nessun_errore()
+
+
+def test_clienti_di_prima_senza_scadenza(g):
+    pg = g()
+    cid = pg.js("_csList.filter(function(c){var s=gridStatoTempo(c);return s&&s.k==='senza'})[0].id"); c = _c(cid)
+    assert pg.js("gridModificabile(%s)" % c), 'finché non la imposti si scrive'
+    assert cid in pg.js("gridDaDecidere().map(function(c){return c.id})")
+    pg.js("adminOpen()"); pg.aspetta(300)
+    assert 'senza scadenza' in pg.js("document.getElementById('admin-modal').textContent")
+    pg.p.click('[data-grid-cl=%s][data-mesi="4"]' % json.dumps(cid)); pg.aspetta(300)
+    assert pg.js("gridTempo(%s).scadenza" % c) == pg.js("gridPiuMesi(giornoVero(),4)")
+    pg.nessun_errore()
+
+
+def test_data_di_supabase_non_del_computer(g):
+    """l'accesso rinnovato da Supabase porta la sua ora: se il computer è indietro di 10 giorni, la scadenza non si sposta"""
+    pg = g(960)
+    pg.js("localStorage.removeItem('sb_ora_scarto')")
+    pg.js("_sbSessSave({access_token:'x',refresh_token:'y',expires_in:3600,expires_at:Math.floor((Date.now()+10*86400000)/1000)+3600})")
+    assert pg.js("gridGiorniFra(pasGiorno(Date.now()), giornoVero())") == 10
+    pg.js("localStorage.removeItem('sb_ora_scarto')")
+
+
+def test_i_clienti_finti_mostrano_i_quattro_casi(g):
+    pg = g()
+    k = sorted(pg.js("_csList.map(function(c){var s=gridStatoTempo(c);return s&&s.k}).filter(Boolean)"))
+    assert {'attivo', 'proroga', 'scaduto', 'senza'} <= set(k), k
+
+
+def test_verso_grid_sempre_richiesta(sandbox):
+    """senza richiesta non c'è il momento in cui l'Admin sceglie i mesi: verso Grid non può essere libero"""
+    pg = sandbox(960)
+    assert pg.js("Object.keys(PAS_REGOLE).filter(function(r){return r!=='grid' && PAS_REGOLE[r].grid!=='R'})") == []

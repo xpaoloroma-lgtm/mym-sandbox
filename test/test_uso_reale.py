@@ -48,7 +48,8 @@ def test_coerenza_protocollo_ovunque(sandbox):
     _demo(pg)
     errori = pg.js("""(function(){var o=[];_csList.forEach(function(c){
         if(!c.state||c.state.uscito) return; var p=csCurrentProto(c); if(!p) return; var N=CL_NOME[p];
-        var r=document.querySelector('.cl-r[data-cl-id="'+CSS.escape(c.id)+'"] .cl-proto'); if(r&&r.textContent!==N) o.push(c.id+' elenco '+r.textContent);
+        var r=document.querySelector('.cl-r[data-cl-id="'+CSS.escape(c.id)+'"] .cl-proto'); var rt=r?r.textContent.replace((r.querySelector('.gr-segno')||{}).textContent||'',''):'';   /* 12/12: in Grid accanto al nome c'è la scadenza */
+        if(r&&rt!==N) o.push(c.id+' elenco '+r.textContent);
         _clAperto=c.id; clDisegna(); var q=document.querySelector('#cl-scheda .cs-testa .cl-proto'); if(!q||q.textContent!==N) o.push(c.id+' quadro '+(q&&q.textContent));
         var t=clTratti(c); if(t.length&&t[t.length-1].proto!==p) o.push(c.id+' timeline '+t[t.length-1].proto);
         var per=cdPeriodi(c); if(per.length&&per[0].proto!==p) o.push(c.id+' dettagli '+per[0].proto);

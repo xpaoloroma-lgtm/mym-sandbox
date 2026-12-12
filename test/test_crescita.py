@@ -66,7 +66,8 @@ def test_admin_non_diventa_un_muro(sandbox):
     assert pg.js("document.querySelectorAll('#pas-admin .pas-riga.attesa').length") == 8
     pg.js("document.querySelector('[data-pas-tutte]').click()"); pg.aspetta(300)
     assert pg.js("document.querySelectorAll('#pas-admin .pas-riga.attesa').length") == 26   # +1: Ilaria Conte, richiesta in attesa tra i casi demo
-    assert pg.js("document.querySelectorAll('#pas-admin .pas-riga:not(.attesa):not(.fuori)').length") <= 5
+    assert pg.js("document.querySelectorAll('#pas-admin .pas-riga:not(.attesa):not(.fuori):not(.grid-t)').length") <= 5   # avvisi
+    assert pg.js("document.querySelectorAll('#pas-admin .pas-riga.grid-t').length") <= 5   # 12/12: decisioni di Grid a tempo
     assert pg.js("document.querySelectorAll('#pas-admin .pas-riga.fuori').length") <= 5, 'fuori regola: al massimo 5, gli altri a richiesta'
     if pg.js("!!document.querySelector('[data-fr-tutti]')"):
         pg.js("document.querySelector('[data-fr-tutti]').click()"); pg.aspetta(300)

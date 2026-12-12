@@ -150,9 +150,11 @@ def test_casi_demo_si_vedono_nel_quadro(sandbox):
 def test_caso_riprendi_in_open(sandbox):
     pg = sandbox(960)
     _demo(pg)
+    # 12/12: il cliente di partenza può avere già, più indietro, un'altra progressione chiusa per lo stesso motivo: si conta prima e dopo
+    prima = pg.js("(%s.state.openArchive||[]).filter(function(a){return a.motivo==='Infortunio o dolore'}).length" % _cli(pg, 'Giorgia Ferrara'))
     _entra(pg, 'Giorgia Ferrara'); pg.aspetta(8000)
     fr = _cornice(pg, 'pannello=')
     assert fr.evaluate("getComputedStyle(document.getElementById('chooser-riprendi')).display") != 'none'
     fr.locator('#chooser-riprendi button').click(); pg.aspetta(2500)
     assert fr.evaluate("!!(state && state.type)")
-    assert pg.js("(%s.state.openArchive||[]).filter(function(a){return a.motivo==='Infortunio o dolore'}).length" % _cli(pg, 'Giorgia Ferrara')) == 0
+    assert pg.js("(%s.state.openArchive||[]).filter(function(a){return a.motivo==='Infortunio o dolore'}).length" % _cli(pg, 'Giorgia Ferrara')) == prima - 1

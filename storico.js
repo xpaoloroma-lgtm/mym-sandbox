@@ -24,7 +24,7 @@
   var PAS_STATO = {libero:'', approvato:'approvato', attesa:'in attesa', rifiutato:'rifiutato'};
   var APERTI = 2;   /* mesi aperti in cima: una scelta, non una misura */
   var FATTI_MAX = 10;   /* fatti mostrati per periodo prima di "altri N": una scelta, non una misura */
-  var PERCORSO = {passaggio:1, progressione:1, redflag:1, uscito:1};   /* i fatti del percorso: vanno ovunque */
+  var PERCORSO = {passaggio:1, progressione:1, redflag:1, uscito:1, tempo:1};   /* tempo: le scadenze di Grid (12/12) */   /* i fatti del percorso: vanno ovunque */
   var LAVORO = {avanzamento:1, variazione:1};                          /* i fatti del lavoro: solo nello storico del loro protocollo */
   var MESI3 = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 
@@ -86,6 +86,7 @@
                dett:(pz[0] || '') + (nt.length === 2 ? ' · a ' + nt[0] + ' di ' + nt[1] : ''), dett2:pz.slice(3).join(' · ') || 'motivo non segnato', pt:j.pt});
       }
       else if(j.kind === 'progression_reset') metti({giorno:g, ts:t, proto:j.proto || 'open', tipo:'progressione', titolo:'Progressione azzerata', dett:j.detail, pt:j.pt});
+      else if(j.kind === 'grid_tempo') metti({giorno:g, ts:t, proto:'grid', tipo:'tempo', titolo:j.titolo || 'Grid', dett:j.detail, pt:j.pt});   /* 12/12: Grid a tempo */
       else if(j.kind === 'protocol_change' && !pas.length) metti({giorno:g, ts:t, proto:j.proto, tipo:'passaggio', titolo:'Passaggio', dett:j.detail, pt:j.pt, tutti:true});
     });
     /* passaggi: valgono per tutti i protocolli */
@@ -390,6 +391,13 @@
     var tratti = clTratti(c), sed = clSedute(c), oggi = clOggi ? clOggi() : new Date();
     var cd = clData || function(x){ return new Date(x); };
     var fatti = voci(c).filter(function(v){ return PERCORSO[v.tipo] || (lavoro && LAVORO[v.tipo] && v.proto === lavoro); });
+    /* 12/12: protocollo scelto ma mai iniziato (nessuna seduta, quindi nessun tratto): un periodo solo, dal primo fatto a oggi,
+       così i fatti che il quadro mostra ci sono anche nei Dettagli */
+    var cp = F('csCurrentProto'), adesso = cp ? cp(c) : null;
+    if(!tratti.length && fatti.length && adesso){
+      var primo = fatti.reduce(function(m, v){ var d = cd(v.giorno); return d < m ? d : m; }, oggi);
+      tratti = [{proto:adesso, da:primo, a:oggi}];
+    }
     var per = tratti.map(function(t, i){
       var ult = i === tratti.length - 1, fine = ult ? new Date(oggi.getTime() + 864e5) : t.a;
       var dentro = sed.filter(function(s){ var d = cd(s.date); return s.proto === t.proto && d >= t.da && d < fine; });

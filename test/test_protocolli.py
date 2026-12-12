@@ -33,15 +33,15 @@ CHIAVI = _chiavi_dal_codice()
 DEMO = "window.MYM_DEMO=true; _csList=demoGenera(); ingressoClose(); csOpen()"
 
 # ── le regole come le ha decise Paolo (documento "regole-passaggi-protocollo", 26/11, 7/12, 9/12/2026) ──
-REGOLE_APPROVATE = {
-    'nuovo':      {'open': 'L', 'self': 'R', 'load': 'L', 'lift': 'R', 'move': 'L', 'grid': 'R'},
-    'openMeta':   {'self': 'R', 'load': 'R', 'lift': 'X', 'move': 'R', 'grid': 'R'},
-    'openFinita': {'self': 'L', 'load': 'L', 'lift': 'X', 'move': 'R', 'grid': 'R'},
-    'self':       {'open': 'L', 'load': 'L', 'lift': 'R', 'move': 'R', 'grid': 'R'},
-    'load':       {'open': 'L', 'self': 'L', 'lift': 'L', 'move': 'R', 'grid': 'R'},
-    'lift':       {'open': 'R', 'self': 'L', 'load': 'L', 'move': 'R', 'grid': 'R'},
-    'move':       {'open': 'L', 'self': 'X', 'load': 'X', 'lift': 'X', 'grid': 'R'},
-    'grid':       {'open': 'L', 'self': 'R', 'load': 'R', 'lift': 'R', 'move': 'L'},
+REGOLE_APPROVATE = {   # 12/12/2026: riscritta come l'ha dettata Paolo; lo stesso protocollo è il reset
+    'nuovo':      {'open': 'L', 'self': 'R', 'load': 'R', 'lift': 'R', 'move': 'L', 'grid': 'R'},
+    'openMeta':   {'open': 'R', 'self': 'L', 'load': 'L', 'lift': 'R', 'move': 'R', 'grid': 'R'},
+    'openFinita': {'open': 'X', 'self': 'L', 'load': 'L', 'lift': 'R', 'move': 'R', 'grid': 'R'},
+    'self':       {'open': 'L', 'self': 'L', 'load': 'L', 'lift': 'R', 'move': 'R', 'grid': 'R'},
+    'load':       {'open': 'L', 'self': 'L', 'load': 'L', 'lift': 'R', 'move': 'R', 'grid': 'R'},
+    'lift':       {'open': 'L', 'self': 'L', 'load': 'L', 'lift': 'X', 'move': 'R', 'grid': 'R'},
+    'move':       {'open': 'L', 'self': 'X', 'load': 'X', 'lift': 'X', 'move': 'X', 'grid': 'R'},
+    'grid':       {'open': 'L', 'self': 'L', 'load': 'R', 'lift': 'R', 'move': 'L', 'grid': 'X'},
 }
 # ── red flag e protocolli (documento "red-flag-protocolli", 7/12/2026): v sì · g sì con le regole · a approvazione · r non possibile ──
 RF_APPROVATE = {
@@ -131,27 +131,23 @@ def test_regole_e_red_flag_come_decise(sandbox):
 
 
 def test_finestra_regole_disegnata_dalla_tabella(sandbox):
-    """la finestra "Regole dei passaggi" mostra esattamente PAS_REGOLE: ogni casella, ogni protocollo"""
+    """la finestra "Regole dei passaggi" mostra esattamente PAS_REGOLE: ogni partenza, ogni protocollo, nel gruppo giusto
+    (12/12: come flusso, libero · con richiesta · non si può; il reset compare solo dove c'è)"""
     pg = sandbox(1920)
     pg.js(DEMO); pg.aspetta(400)
     pg.js("pasSchemaApri('regole')"); pg.aspetta(300)
-    letto = pg.js("""(function(){var col=[].slice.call(document.querySelectorAll('.pas-schema .ps-testa b')).map(function(b){return b.textContent}), o={};
-      [].forEach.call(document.querySelectorAll('.pas-schema .ps-r[data-psk]'),function(r){ var k=r.dataset.psk; o[k]={};
-        [].slice.call(r.querySelectorAll('i')).forEach(function(i,n){ o[k][col[n]]=i.className.indexOf('ps-v')>=0?'-':i.className.match(/ps-([LRX])/)?i.className.match(/ps-([LRX])/)[1]:'?'; }); });
-      return {col:col,o:o}})()""")
-    assert letto['col'] == [{'open': 'Open', 'self': 'Self', 'load': 'Load', 'lift': 'Lift', 'move': 'Move', 'grid': 'Grid'}[k]
-                            for k in ['open', 'self', 'load', 'lift', 'move', 'grid']]
-    nomi = {'Open': 'open', 'Self': 'self', 'Load': 'load', 'Lift': 'lift', 'Move': 'move', 'Grid': 'grid'}
-    for riga, celle in letto['o'].items():
-        for nome, v in celle.items():
-            a = nomi[nome]
-            if v == '-': continue
-            atteso = 'X' if a == 'lift' else REGOLE_APPROVATE[riga][a]   # Lift senza pagina: "non è possibile" per tutti
-            assert v == atteso, (riga, a, v, atteso)
+    letto = pg.js("""(function(){var o={};[].forEach.call(document.querySelectorAll('#ps-box .pf-r[data-psk]'),function(r){var k=r.dataset.psk;o[k]={};
+  [].forEach.call(r.querySelectorAll('.pf-g'),function(g){[].forEach.call(g.querySelectorAll('[data-pf-a]'),function(i){o[k][i.getAttribute('data-pf-a')]=g.getAttribute('data-pf-g');});});});return o})()""")
+    assert set(letto) == set(REGOLE_APPROVATE), letto.keys()
+    for riga, regole in REGOLE_APPROVATE.items():
+        da = 'open' if riga.startswith('open') else riga
+        for a, v in regole.items():
+            if a == da and v == 'X':
+                assert a not in letto[riga], (riga, 'reset che non esiste')
+            else:
+                assert letto[riga].get(a) == v, (riga, a, letto[riga].get(a), v)
+    assert pg.js("[].map.call(document.querySelectorAll('#ps-box .pf-testa b'),function(b){return b.textContent})") == ['Libero', 'Con richiesta', 'Non si può']
     pg.nessun_errore()
-
-
-# ═══════════ 2. NIENTE ELENCHI SPARSI ═══════════
 
 def test_niente_elenchi_di_protocolli_scritti_a_mano():
     """un elenco di protocolli scritto a mano fuori da PROTOCOLLI si dimentica quando se ne aggiunge uno.
@@ -185,11 +181,11 @@ def test_prova_registro_completo(sandbox):
 def test_prova_regole_e_finestra(sandbox):
     pg = _sandbox_prova(sandbox)
     pg.js("pasSchemaApri('regole')"); pg.aspetta(300)
-    col = pg.js("[].map.call(document.querySelectorAll('.pas-schema .ps-testa b'),function(b){return b.textContent})")
-    assert col[-1] == 'Prova'
-    riga = pg.js("[].map.call(document.querySelectorAll('.pas-schema .ps-r[data-psk=\"prova\"] i'),function(i){return i.className})")
-    assert len(riga) == len(col), 'la riga di Prova ha una casella per ogni colonna'
-    assert pg.js("document.querySelector('.pas-schema .ps-r[data-psk=\"nuovo\"] i:last-child').className").find('ps-R') >= 0
+    letto = pg.js("""(function(){var o={};[].forEach.call(document.querySelectorAll('#ps-box .pf-r[data-psk]'),function(r){var k=r.dataset.psk;o[k]={};
+  [].forEach.call(r.querySelectorAll('.pf-g'),function(g){[].forEach.call(g.querySelectorAll('[data-pf-a]'),function(i){o[k][i.getAttribute('data-pf-a')]=g.getAttribute('data-pf-g');});});});return o})()""")
+    assert 'prova' in letto, 'la riga di Prova'
+    assert set(letto['prova']) == set(k for k in PROVA['da']) - {'prova'}, ('la riga di Prova ha tutti i protocolli', letto['prova'])
+    assert letto['nuovo'].get('prova') == 'R' and letto['openFinita'].get('prova') == 'L', 'la colonna di Prova nelle altre righe'
     pg.nessun_errore()
 
 
@@ -252,7 +248,7 @@ def test_prova_senza_pagina_non_si_entra(sandbox):
     assert pg.js("pasRegola(%s,'open','prova')" % cli) == 'no'
     assert 'non ha ancora una pagina' in pg.js("rfPerche(%s,'prova')" % cli)
     pg.js("pasSchemaApri('regole')"); pg.aspetta(300)
-    assert pg.js("[].every.call(document.querySelectorAll('.pas-schema .ps-r[data-psk]:not([data-psk=\"prova\"]) i:last-child'),function(i){return i.className.indexOf('ps-X')>=0})")
+    assert pg.js("[].every.call(document.querySelectorAll('#ps-box .pf-r[data-psk]:not([data-psk=\"prova\"]) [data-pf-a=prova]'),function(i){return i.classList.contains('pf-senza')})"), 'Prova senza pagina: sbiadito ovunque'
     pg.nessun_errore()
 
 
@@ -332,17 +328,17 @@ def test_invarianti_su_clienti_a_caso(sandbox, con_prova):
 
 
 def test_red_flag_stringono_cambiando_le_regole(sandbox):
-    """se Paolo cambia una regola (qui: da Grid verso Self diventa libero), la Sandbox segue la tabella senza altro da toccare"""
+    """se Paolo cambia una regola (qui: da Grid verso Load diventa libero), la Sandbox segue la tabella senza altro da toccare"""
     pg = sandbox(960)
     pg.js(DEMO); pg.aspetta(400)
     cid = pg.js("_csList.filter(function(c){return c.state&&!c.state.uscito})[0].id")
     cli = "_csList.filter(function(c){return c.id===%s})[0]" % json.dumps(cid)
     pg.js("%s.state.redFlags={flags:{}}" % cli)
-    assert pg.js("pasRegola(%s,'grid','self')" % cli) == 'richiesta'
-    pg.js("PAS_REGOLE.grid.self='L'")
-    assert pg.js("pasRegola(%s,'grid','self')" % cli) == 'libero'
+    assert pg.js("pasRegola(%s,'grid','load')" % cli) == 'richiesta'
+    pg.js("PAS_REGOLE.grid.load='L'")
+    assert pg.js("pasRegola(%s,'grid','load')" % cli) == 'libero'
     pg.js("pasSchemaApri('regole')"); pg.aspetta(300)
-    assert 'ps-L' in pg.js("document.querySelectorAll('.pas-schema .ps-r[data-psk=\"grid\"] i')[1].className")
+    assert pg.js("document.querySelector('#ps-box .pf-r[data-psk=\"grid\"] [data-pf-a=load]').parentNode.getAttribute('data-pf-g')") == 'L'
     pg.nessun_errore()
 
 

@@ -34,6 +34,8 @@ Un file solo: `bash test/esegui.sh test/test_self.py`. Una prova sola: `bash tes
 | test_date.py | il modello vale in tanti giorni dell'anno (orologio finto): inizio/fine mese e anno, febbraio bisestile, ora legale |
 | test_grid_tempo.py | Grid a tempo: scadenza, proroga 15 giorni prima (10 per un mese), solo lettura dopo la scadenza, mesi dati dall'Admin |
 | test_frequenza_date.py | frequenza media a settimana nell'elenco, date a schermo giorno/mese/anno, clienti finti tanti e distribuiti (fedele, giro, saltuario) |
+| test_reset.py | reset (stesso protocollo): Open a metà con richiesta e la progressione va in archivio, Self e Load liberi, altrove niente |
+| test_grafico_rf.py | grafico: cornice di Grid intorno al piano, red flag accese sopra il piano con lo stesso conto dei passaggi |
 | test_telefono.py | telefoni e tablet (iPhone SE/13/15 Pro Max, Pixel 7, Galaxy S8, orizzontale, iPad Mini, Galaxy Tab): Ore e Riunioni sullo schermo, ogni tasto si può toccare, niente scorre di lato; Ore: segnare, salvare, rileggere da un altro telefono, password, giornata vuota, fuori orario con motivo, annullare; Supabase che sbaglia o senza rete; Riunioni: Admin apre le ore, trainer risponde e conferma, errore che torna indietro |
 | test_struttura.py | i file caricati esistono; le tabelle di Supabase usate dal codice esistono; problemi noti in attesa di decisione |
 | test_resa.py | ogni apertura si vede in un colpo (al massimo due per le pagine in cornice) e nessuna scritta si riscrive da sola (misura in resa.py); Esercizi: ricarica nascosta, "caricamento" solo oltre 400 ms, nessun blocco sopra i 400 ms, salvataggio con una scritta sola; Open senza attesa fissa |

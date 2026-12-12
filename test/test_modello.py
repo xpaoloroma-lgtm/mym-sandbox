@@ -76,9 +76,8 @@ window.MODELLO = {
   /* la regola di un passaggio calcolata da zero, solo dalle tabelle e dalle leggi scritte qui sopra (non dalle funzioni della Sandbox):
      se la Sandbox dà un'altra risposta, una delle due ha capito male */
   regola: function(c, da, a){
-    if(da === a) return null;
     var riga = PAS_REGOLE[da === 'open' ? (pasOpenFinita(c) ? 'openFinita' : 'openMeta') : da] || {};
-    var base = {L:'libero', R:'richiesta', X:'no'}[riga[a] || 'R'];
+    var base = {L:'libero', R:'richiesta', X:'no'}[riga[a] || (da === a ? 'X' : 'R')];   /* 12/12: lo stesso protocollo è il reset, solo dove la tabella lo dice */
     if(!protoPronto(a)) return 'no';
     var tab = RF_PROTO[a]; if(!tab || RF_VALUTATE.some(function(id){ return !tab[id]; })) return 'no';
     var f = (c.state.redFlags && c.state.redFlags.flags) || {}, accese = RF_VALUTATE.filter(function(id){ return f[id] && f[id].attivo; });
@@ -126,7 +125,7 @@ CAMMINO = r"""(function(PASSI, SEME){
     var c = uno(clienti), da = csCurrentProto(c) || 'nuovo', k = clStato(c).k, az = uno(['chiedi','chiedi','decidi','decidi','redflag','esce','seduta','vede','giorni','grid','grid']);
     fatti[az] = (fatti[az] || 0) + 1;
     if(az === 'chiedi'){
-      var verso = uno(protoChiavi().filter(function(p){ return p !== da; })), regola = pasRegola(c, da, verso), att = pasInAttesa(c), n0 = pasLista(c).length;
+      var verso = uno(protoChiavi()),   /* anche il reset (verso lo stesso protocollo) */ regola = pasRegola(c, da, verso), att = pasInAttesa(c), n0 = pasLista(c).length;
       if(regola !== MODELLO.regola(c, da, verso)) errori.push('4 la Sandbox dice ' + regola + ', le tabelle dicono ' + MODELLO.regola(c, da, verso) + ' · ' + da + '>' + verso);
       _pasApre = {id:c.id, a:verso, motivo:da === 'nuovo' ? 'primo' : uno(MOTIVI), nota:''};
       pasManda(c, 'PR');

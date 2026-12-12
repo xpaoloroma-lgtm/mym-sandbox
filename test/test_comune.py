@@ -158,14 +158,14 @@ def test_protocolli_finestra_grafico_e_regole(sandbox):
     pg.js("document.querySelector('[data-ps-tab=regole]').click()"); pg.aspetta(300)
     r = pg.js("(function(){var r=document.getElementById('ps-box').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]})()")
     assert g == r, ('grafico e regole: la stessa finestra, la stessa grandezza', g, r)
-    assert pg.js("document.querySelector('#ps-box .pas-schema').getBoundingClientRect().width") > r[0] * 0.9, 'la tabella riempie la finestra'
+    assert pg.js("document.querySelector('#ps-box .pf').getBoundingClientRect().width") > r[0] * 0.9, 'le regole riempiono la finestra'
     assert pg.js("document.getElementById('mappa').getBoundingClientRect().height") == 0
-    assert pg.js("document.querySelector('#ps-box .ps-r.on span').textContent") == 'Move'
+    assert pg.js("document.querySelector('#ps-box .pf-r.on span').textContent") == 'Move'
     # le red flag del cliente cambiano la sua riga: si vede dove e perché
-    assert pg.js("document.querySelectorAll('#ps-box .ps-r.on .ps-rf').length") >= 1
+    assert pg.js("document.querySelectorAll('#ps-box .pf-r.on .pf-rf').length") >= 1
     assert pg.js("document.querySelector('#ps-box .ps-rfperche').textContent.length") > 10
     # Lift non c'è ancora: non è possibile per tutti, non è una red flag
-    assert pg.js("[].every.call(document.querySelectorAll('#ps-box .ps-r[data-psk]'),function(r){var i=r.querySelectorAll('i')[3];return i.classList.contains('ps-X')||i.classList.contains('ps-v')})")
+    assert pg.js("[].every.call(document.querySelectorAll('#ps-box .pf-r[data-psk] [data-pf-a=lift]'),function(i){return i.classList.contains('pf-senza')&&!i.classList.contains('pf-rf')})")
     assert 'Lift' not in pg.js("document.querySelector('#ps-box .ps-rfperche').textContent")
     pg.js("document.querySelector('#ps-box [data-ps-chiudi]').click()"); pg.aspetta(300)
     assert not pg.js("document.getElementById('ps-velo').classList.contains('si')")
@@ -259,12 +259,12 @@ def test_non_viene_piu_e_rientra(sandbox):
 
 
 def test_cliente_nuovo_regole_e_dati_demo(sandbox):
-    """7/12: il nuovo parte libero in Open, Move, Load; Self, Lift, Grid su richiesta. Demo: pochi fermi e usciti, più casi caldi."""
+    """12/12: il nuovo parte libero in Open e Move; Self, Load, Lift, Grid su richiesta. Demo: pochi fermi e usciti, più casi caldi."""
     pg = sandbox(960)
     _demo(pg)
-    assert pg.js("JSON.stringify(PAS_REGOLE.nuovo)") == '{"open":"L","self":"R","load":"L","lift":"R","move":"L","grid":"R"}'
+    assert pg.js("JSON.stringify(PAS_REGOLE.nuovo)") == '{"open":"L","self":"R","load":"R","lift":"R","move":"L","grid":"R"}'
     pg.js("_clAperto='Nadia Conti'; clDisegna()"); pg.aspetta(400)
-    for a, lib in (('open', True), ('move', True), ('load', True), ('self', False), ('grid', False)):
+    for a, lib in (('open', True), ('move', True), ('load', False), ('self', False), ('grid', False)):
         t = pg.js("document.querySelector('#cl-scheda [data-primo=\"%s\"]').textContent.toLowerCase()" % a)
         assert ('libero' in t) == lib, (a, t)
     assert 'non è possibile' in pg.js("document.querySelector('#cl-scheda [data-primo=\"lift\"]') ? '' : [].filter.call(document.querySelectorAll('#cl-scheda .cl-primo .pas-c'),function(b){return b.textContent.indexOf('Lift')===0})[0].textContent.toLowerCase()"), 'Lift non ha una pagina: non si sceglie'

@@ -10303,6 +10303,20 @@ tr.ore-scala td{border-top:1px solid var(--border);}
   .mp-ey{right:0;width:112px;transform:translateY(-50%);text-align:right;}
   .mp-ex{top:0;width:27%;transform:translateX(-50%);text-align:center;padding:0 4px;box-sizing:border-box;}
   @media (max-height:860px), (max-width:1500px){ .mp-e{font-size:8.5px;letter-spacing:0.6px;line-height:1.25;} .mp-ex{font-size:8px;letter-spacing:0.1px;} }
+  /* 12/12 GRID NEL GRAFICO: non ha una casella perché vale ovunque. Una cornice tratteggiata (lo stesso segno di Grid nella barra) intorno a tutto il piano */
+  .mp-gc{position:absolute;left:-1px;right:-1px;top:-1px;bottom:-1px;border:1px dashed rgba(200,214,228,0.55);border-radius:6px;pointer-events:none;}
+  .mp-gc > span{position:absolute;right:6px;top:-17px;font-size:10px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#b4c3d2;pointer-events:auto;cursor:default;}
+  .mp-gc.rf-a{border-color:rgba(228,184,90,.85);} .mp-gc.rf-r{border-color:rgba(229,100,100,.7);} .mp-gc.rf-r > span{text-decoration:line-through;color:rgba(240,150,150,.9);}
+  /* 12/12 RED FLAG NEL GRAFICO: accese dalla riga sopra il piano, usano lo stesso conto dei passaggi (rfLivello, con la somma) */
+  #mappa .mp-p.rf-a{box-shadow:inset 0 0 0 1px rgba(228,184,90,.9);color:#E4B85A;}
+  #mappa .mp-p.rf-r{opacity:.35;text-decoration:line-through;}
+  #ps-box .ps-rfsel{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 12px;font-family:var(--font);}
+  #ps-box .ps-rfsel > em{font-style:normal;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(190,204,218,.6);margin-right:6px;}
+  #ps-box .ps-rfsel button{background:none;border:1px solid rgba(229,100,100,.35);color:rgba(240,200,200,.8);font:inherit;font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:5px 10px;border-radius:2px;cursor:pointer;}
+  #ps-box .ps-rfsel button:hover{border-color:rgba(229,100,100,.7);}
+  #ps-box .ps-rfsel button.on{background:rgba(229,100,100,.16);border-color:rgba(229,100,100,.9);color:#f6c8c8;}
+  #ps-box .ps-rfsel .ps-rfleg{margin-left:auto;font-size:11px;color:rgba(200,214,228,.75);display:flex;gap:16px;}
+  #ps-box .ps-rfleg b{font-weight:600;letter-spacing:1px;text-transform:uppercase;font-size:10px;margin-right:6px;}
   .mp-k{
     position:absolute;width:calc(25% - 8px);height:calc(20% - 8px);box-sizing:border-box;overflow:hidden;padding-top:3px;
     border:1px solid rgba(180,195,210,0.18);border-radius:4px;
@@ -10713,6 +10727,7 @@ body #cd-screen{z-index:10003;}
       <div class="mp-l mp-lh" style="left:0;top:40%;width:100%"></div>
       <div class="mp-l mp-lh" style="left:0;top:60%;width:100%"></div>
       <div class="mp-l mp-lh" style="left:0;top:80%;width:100%"></div>
+      <div class="mp-gc" title="Grid: scheda fatta su misura, può stare in qualunque punto del grafico"><span>Grid</span></div>
       <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(0% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i></div><button type="button" class="mp-p" style="--c:#c88ad8" disabled title="Non esiste ancora">Lift</button></div>
       <div class="mp-k mp-n1" style="left:calc(25% + 4px);top:calc(0% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i></div><button type="button" class="mp-p" style="--c:#c88ad8" disabled title="Non esiste ancora">Lift</button></div>
       <div class="mp-k mp-n1" style="left:calc(0% + 4px);top:calc(20% + 4px)"><div class="mp-s"><i style="background:#c88ad8"></i></div><button type="button" class="mp-p" style="--c:#c88ad8" disabled title="Non esiste ancora">Lift</button></div>
@@ -11749,15 +11764,20 @@ function pasRfNuova(c){
    - Grid non è collegato a niente: ci si arriva da qualunque protocollo, sempre con l'approvazione. Da Grid si esce libero
      verso Open e verso Move (il trainer va, l'Admin riceve l'avviso); verso Self, Load e Lift serve l'approvazione (Paolo, 9/12).
    - "nuovo" è il cliente appena inserito, che sceglie il primo protocollo: libero in Open, Move e Load; Self, Lift e Grid passano dall'Admin (Paolo, 7/12). */
+/* 12/12/2026: tabella riscritta come l'ha dettata Paolo. Lo stesso protocollo verso se stesso è il RESET (si ricomincia):
+   Open a metà con richiesta, Self e Load liberi (Self e Load: "vedi te", scelta di Claude: libero come il resto da lì);
+   Open finita, Move, Grid e Lift non hanno reset (X).
+   Load → Lift: Paolo lo vuole libero solo a progressione di Load completa. La Sandbox non sa ancora quando Load è completa,
+   quindi resta richiesta (la scelta più prudente) finché Load non lo dice. Lift → Lift: il protocollo non esiste ancora. */
 var PAS_REGOLE = {
-  openMeta:   {self:'R', load:'R', lift:'X', move:'R', grid:'R'},
-  openFinita: {self:'L', load:'L', lift:'X', move:'R', grid:'R'},
-  self:       {open:'L', load:'L', lift:'R', move:'R', grid:'R'},   /* Self non ha una fine: verso Open si va in qualunque momento */
-  load:       {open:'L', self:'L', lift:'L', move:'R', grid:'R'},
-  lift:       {load:'L', self:'L', open:'R', move:'R', grid:'R'},
-  move:       {open:'L', self:'X', load:'X', lift:'X', grid:'R'},
-  grid:       {open:'L', self:'R', load:'R', lift:'R', move:'L'},   /* 9/12: verso Open e Move libero, con l'avviso */
-  nuovo:      {open:'L', self:'R', load:'L', lift:'R', move:'L', grid:'R'}   /* 7/12: il nuovo parte libero solo in Open, Move, Load */
+  nuovo:      {open:'L', self:'R', load:'R', lift:'R', move:'L', grid:'R'},
+  openMeta:   {open:'R', self:'L', load:'L', lift:'R', move:'R', grid:'R'},
+  openFinita: {open:'X', self:'L', load:'L', lift:'R', move:'R', grid:'R'},
+  self:       {open:'L', self:'L', load:'L', lift:'R', move:'R', grid:'R'},   /* Self non ha una fine: verso Open si va in qualunque momento */
+  load:       {open:'L', self:'L', load:'L', lift:'R', move:'R', grid:'R'},
+  lift:       {open:'L', self:'L', load:'L', lift:'X', move:'R', grid:'R'},
+  move:       {open:'L', self:'X', load:'X', lift:'X', move:'X', grid:'R'},
+  grid:       {open:'L', self:'L', load:'R', lift:'R', move:'L', grid:'X'}    /* Grid verso Grid: c'è la proroga di Grid a tempo */
 };
 /* RED FLAG E PROTOCOLLI (7/12/2026). Chi può fare cosa: per ogni protocollo, per ogni red flag.
    v = sì · g = sì, con le regole della red flag · a = serve l'approvazione dell'Admin (il passaggio diventa una richiesta) · r = non è possibile.
@@ -11826,6 +11846,7 @@ function pasDopo(proto){
 }
 function pasRegola(c, da, a){
   var riga = PAS_REGOLE[da === 'open' ? (pasOpenFinita(c) ? 'openFinita' : 'openMeta') : da], r = riga && riga[a];
+  if(da === a && !r) r = 'X';   /* il reset esiste solo dove la tabella lo dice */
   var base = r === 'L' ? 'libero' : r === 'X' ? 'no' : 'richiesta';
   if(protoDi(a) && !protoPronto(a)) return 'no';   /* un protocollo senza pagina (Lift): si entrerebbe nel vuoto */
   /* poi le red flag: possono solo stringere, mai allargare */
@@ -11866,12 +11887,23 @@ function pasSalva(c){
   if(typeof sbSave === 'function') sbSave(c.id, c.state);
   if(typeof navAggiorna === 'function') navAggiorna();
 }
+/* RESET (12/12): stesso protocollo, si ricomincia. In Open la progressione in corso va in archivio (interrotta, con il motivo)
+   e il trainer ne sceglie una nuova; Self e Load non hanno una progressione salvata qui: resta il fatto nel diario. */
+function pasReset(c, p){
+  if(p.a !== 'open') return;
+  var st = c.state; if(typeof migrateStateShape === 'function') migrateStateShape(st);
+  if(!st.type) return;
+  window._chiusuraMotivo = 'Reset · ' + pasMotivoDi(p); try{ archiviaOpen(st, 'interrotta'); } finally { window._chiusuraMotivo = ''; }
+  ['type','scheda','levels','current','calibration','notes','startDate','completedAt'].forEach(function(k){ st[k] = null; if(st.open) st.open[k] = null; });
+  st.log = []; if(st.open) st.open.log = [];
+}
 function pasEsegui(c, p, mesi){
   p.fatto = Date.now();
+  if(p.a === p.da) pasReset(c, p);
   if(p.da === 'grid' && p.a !== 'grid') gridChiudi(c);
   if(c.state.demoProto) c.state.demoProto = p.a;
   if(!Array.isArray(c.state.journal)) c.state.journal = [];
-  c.state.journal.push({ts:new Date(p.fatto).toISOString(), kind:'protocol_change', proto:p.a, pt:p.pt, detail:pasNome(p.da) + ' → ' + CL_NOME[p.a] + ' · ' + pasMotivoDi(p)});
+  c.state.journal.push({ts:new Date(p.fatto).toISOString(), kind:'protocol_change', proto:p.a, pt:p.pt, detail:(p.a === p.da ? 'Reset di ' + CL_NOME[p.a] : pasNome(p.da) + ' → ' + CL_NOME[p.a]) + ' · ' + pasMotivoDi(p)});
   if(p.a === 'grid' && mesi){ var t = gridTempoDi(c); t.scadenza = null; gridDaiMesi(c, mesi, 'ingresso'); }
 }
 /* il trainer manda la richiesta (o fa il cambio, se è libero) */
@@ -12049,11 +12081,11 @@ function pasNellaFinestra(c, proto){
     h += '<div class="pas-box">'
        + '<div class="pas-su"><span class="pas-k">Adesso</span><span class="pas-punto">' + clEsc(pasPunto(c, proto)) + '</span></div>'
        + '<div class="pas-k">Verso</div>'
-       + '<div class="pas-g pas-verso">' + PAS_PROTO.filter(function(p){ return p !== proto; }).map(function(p){
+       + '<div class="pas-g pas-verso">' + PAS_PROTO.filter(function(p){ return p !== proto || pasRegola(c, proto, p) !== 'no'; }).map(function(p){
            /* ogni destinazione dice subito com'è il passaggio: libero, richiesta, oppure non si può (spento) */
            var rg = pasRegola(c, proto, p), no = rg === 'no', rfp = rfPerche(c, p);
            var tit = no ? (rfp || 'Da ' + pasNome(proto) + ' non si passa a ' + CL_NOME[p]) : rfp;
-           return '<button type="button" class="pas-c ' + rg + (rfp ? ' rf' : '') + (q.a === p ? ' sel' : '') + '"' + (no ? ' disabled' : ' data-pas-a="' + p + '"') + (tit ? ' title="' + clEsc(tit) + '"' : '') + ' style="--lc:' + CL_COLORE[p] + '"><b>' + CL_NOME[p] + '</b><i>' + (no ? 'non è possibile' : rg) + '</i></button>';
+           return '<button type="button" class="pas-c ' + rg + (rfp ? ' rf' : '') + (q.a === p ? ' sel' : '') + '"' + (no ? ' disabled' : ' data-pas-a="' + p + '"') + (tit ? ' title="' + clEsc(tit) + '"' : '') + ' style="--lc:' + CL_COLORE[p] + '"><b>' + (p === proto ? 'Reset' : CL_NOME[p]) + '</b><i>' + (no ? 'non è possibile' : rg) + '</i></button>';
          }).join('') + '</div>'
        + (primo ? '' : '<div class="pas-k">Motivo</div>'
        + '<div class="pas-g pas-motivi">' + PAS_MOTIVI.map(function(m){ return '<button type="button" class="pas-c' + (q.motivo === m.id ? ' sel' : '') + '" data-pas-m="' + m.id + '">' + clEsc(m.nome) + '</button>'; }).join('')
@@ -12159,6 +12191,29 @@ function pasSchema(accese, note, titolo, cli){
   h += '</div>';
   return h;
 }
+/* 12/12 LE REGOLE COME FLUSSO (Paolo: "non capisco il flusso"). Una riga per punto di partenza e tre gruppi, come le detta lui:
+   dove va libero, dove va con la richiesta, dove non può andare. Lo stesso protocollo è il "Reset" (solo dove la tabella lo prevede).
+   Con un cliente aperto la sua riga è accesa e segue le sue red flag (contorno rosso sui protocolli spostati, il perché nel titolo). */
+function pasFlusso(accese, cli){
+  var col = protoChiaviRegole(), righe = [['nuovo', 'Cliente nuovo', null]];
+  col.forEach(function(k){ if(k === 'open') righe.push(['openMeta', 'Open, a metà', 'open'], ['openFinita', 'Open, finita', 'open']); else righe.push([k, CL_NOME[k], k]); });
+  accese = accese || [];
+  var h = '<div class="pf' + (accese.length ? ' foco' : '') + '"><div class="pf-r pf-testa"><span>Da</span><b class="pf-L">Libero</b><b class="pf-R">Con richiesta</b><b class="pf-X">Non si può</b></div>';
+  righe.forEach(function(r){
+    var reg = PAS_REGOLE[r[0]] || {}, da = r[2], on = accese.indexOf(r[0]) !== -1, g = {L:[], R:[], X:[]};
+    col.forEach(function(a){
+      var v = reg[a] || (a === da ? 'X' : 'R'), rf = '';
+      if(a === da && v === 'X') return;               /* niente reset: non si scrive */
+      if(cli && on){ var vv = {libero:'L', richiesta:'R', no:'X'}[pasRegola(cli, r[0] === 'nuovo' ? 'nuovo' : da, a)]; if(vv && vv !== v && protoPronto(a)){ v = vv; rf = rfPerche(cli, a); } }
+      var senza = !protoPronto(a);
+      g[v].push('<i class="pf-p' + (senza ? ' pf-senza' : '') + (rf ? ' pf-rf' : '') + '" data-pf-a="' + a + '" style="--lc:' + CL_COLORE[a] + '"'
+        + ((rf || senza) ? ' title="' + clEsc(rf || (CL_NOME[a] + ' non ha ancora una pagina: oggi non si entra')) + '"' : '') + '>' + (a === da ? 'Reset' : CL_NOME[a]) + '</i>');
+    });
+    h += '<div class="pf-r' + (on ? ' on' : '') + '" data-psk="' + r[0] + '"><span style="--lc:' + (da ? CL_COLORE[da] : 'rgba(180,195,210,.5)') + '">' + r[1] + '</span>'
+       + ['L', 'R', 'X'].map(function(k){ return '<div class="pf-g" data-pf-g="' + k + '">' + g[k].join('') + '</div>'; }).join('') + '</div>';
+  });
+  return h + '</div>';
+}
 /* sotto lo schema: perché le red flag del cliente cambiano la sua riga (una riga per protocollo cambiato) */
 function pasSchemaRf(c){
   var k = pasChiave(c), da = k === 'nuovo' ? 'nuovo' : (k.indexOf('open') === 0 ? 'open' : k), reg = PAS_REGOLE[k] || {}, out = [];
@@ -12197,17 +12252,33 @@ function pasSchemaApri(tab){
               + '<button type="button" data-ps-tab="regole"' + (tab === 'regole' ? ' class="on"' : '') + '>Regole dei passaggi</button>'
               + dove + '<button type="button" class="ps-x" data-ps-chiudi="1" title="Chiudi (Esc)">\u00d7</button></div>'
               + (tab === 'grafico'
-                  ? '<div id="ps-mappa"></div>'
-                  : pasSchema(c ? [pasChiave(c)] : [], true, false, c)
-                    + '<div class="ps-leg"><span><i class="ps-L">libero</i> il trainer passa, l\u2019Admin riceve l\u2019avviso</span><span><i class="ps-R">richiesta</i> decide l\u2019Admin</span><span><i class="ps-X">non \u00e8 possibile</i></span>'
-                    + (c ? '<span><i class="ps-R ps-rf">richiesta</i> cambiata dalle red flag del cliente</span>' : '') + '</div>'
+                  ? '<div class="ps-rfsel"></div><div id="ps-mappa"></div>'
+                  : pasFlusso(c ? [pasChiave(c)] : [], c)
+                    + '<div class="ps-leg"><span><i class="ps-L">libero</i> il trainer passa, l\u2019Admin riceve l\u2019avviso</span><span><i class="ps-R">richiesta</i> decide l\u2019Admin</span><span><i class="pf-p" style="--lc:#E4B85A">Reset</i> si ricomincia nello stesso protocollo</span>'
+                    + (protoChiavi().some(function(k){ return !protoPronto(k); }) ? '<span><i class="pf-p pf-senza" style="--lc:rgba(200,214,228,.6)">' + protoChiavi().filter(function(k){ return !protoPronto(k); }).map(function(k){ return CL_NOME[k]; }).join(', ') + '</i> non ha ancora una pagina</span>' : '') + ''
+                    + (c ? '<span><i class="pf-p pf-rf" style="--lc:rgba(200,214,228,.6)">protocollo</i> spostato dalle red flag del cliente</span>' : '') + '</div>'
                     + (c ? pasSchemaRf(c) : ''))
               + '</div>';
   /* 8/12: nella finestra il grafico è pulito, senza niente acceso: si accende solo quello che si indica col mouse */
-  if(tab === 'grafico' && map){ map.classList.remove('foco', 'lieve'); [].forEach.call(map.querySelectorAll('.dentro, .verso'), function(e){ e.classList.remove('dentro', 'verso'); }); v.querySelector('#ps-mappa').appendChild(map); }
+  if(tab === 'grafico'){ _psRf = {}; }
+  if(tab === 'grafico' && map){ map.classList.remove('foco', 'lieve'); [].forEach.call(map.querySelectorAll('.dentro, .verso'), function(e){ e.classList.remove('dentro', 'verso'); }); v.querySelector('#ps-mappa').appendChild(map); psRfDisegna(); }
   v.classList.add('si');
   if(window.navAggiorna) window.navAggiorna();   /* la barra in alto dice quale scheda è aperta */
 }
+/* le red flag scelte nel grafico (si azzerano a ogni apertura) e cosa fanno a ogni protocollo */
+var _psRf = {};
+function psRfDisegna(){
+  var box = document.querySelector('#ps-box .ps-rfsel'), map = document.getElementById('mappa'); if(!box || !map) return;
+  var ids = Object.keys(_psRf).filter(function(k){ return _psRf[k]; }), finto = {id:'', state:{redFlags:{flags:{}}}};
+  ids.forEach(function(k){ finto.state.redFlags.flags[k] = {attivo:true, note:'', dal:0}; });
+  box.innerHTML = '<em>Red flag</em>' + RF_VALUTATE.map(function(id){ return '<button type="button" data-ps-rf="' + id + '"' + (_psRf[id] ? ' class="on"' : '') + '>' + clEsc(rfNomeId(id)) + '</button>'; }).join('')
+    + (ids.length ? '<span class="ps-rfleg"><span><b style="color:#E4B85A">ambra</b>va approvato</span><span><b style="color:rgba(240,150,150,.9);text-decoration:line-through">barrato</b>non si può</span></span>' : '');
+  function livello(p){ return ids.length ? rfLivello(finto, p).k : 'v'; }
+  [].forEach.call(map.querySelectorAll('.mp-p[data-fp]'), function(b){ var k = livello(b.getAttribute('data-fp')); b.classList.toggle('rf-a', k === 'a'); b.classList.toggle('rf-r', k === 'r');
+    var per = ids.length && (k === 'a' || k === 'r') ? rfPerche({id:'', state:finto.state}, b.getAttribute('data-fp')) : ''; if(per) b.setAttribute('data-rf-perche', per); else b.removeAttribute('data-rf-perche'); b.title = per || ''; });
+  var gc = map.querySelector('.mp-gc'); if(gc){ var kg = livello('grid'); gc.classList.toggle('rf-a', kg === 'a'); gc.classList.toggle('rf-r', kg === 'r'); }
+}
+document.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('[data-ps-rf]'); if(!b) return; var id = b.getAttribute('data-ps-rf'); _psRf[id] = !_psRf[id]; psRfDisegna(); });
 function pasSchemaChiudi(){ var v = document.getElementById('ps-velo'); if(v) v.classList.remove('si'); if(window.navAggiorna) window.navAggiorna(); }
 /* (lo schema fisso nella pagina non c'è più: questa resta e non fa niente se il suo contenitore manca) */
 function pasSchemaPagina(chiave){
@@ -13208,6 +13279,22 @@ window.addEventListener('load', function(){
   #ps-mappa{flex:1 1 auto;min-height:0;padding-bottom:40px;box-sizing:border-box;}
   #ps-mappa #mappa{display:block !important;height:100% !important;width:100%;}
   #ps-box .ps-nota{min-height:16px;margin-top:6px;font-family:var(--font);font-size:12px;color:rgba(190,204,218,0.7);}
+  /* le regole come flusso: da dove, poi libero · con richiesta · non si può */
+  #ps-box .pf{display:grid;gap:6px;font-family:var(--font);}
+  #ps-box .pf-r{display:grid;grid-template-columns:150px 1.3fr 1.6fr 1fr;gap:6px;align-items:stretch;}
+  #ps-box .pf-r > span{display:flex;align-items:center;font-size:14px;color:#f0ebdc;padding-left:10px;border-left:3px solid var(--lc);}
+  #ps-box .pf-testa > span, #ps-box .pf-testa > b{border:0;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:2px 10px;}
+  #ps-box .pf-testa > span{color:rgba(190,204,218,.6);padding-left:13px;}
+  #ps-box .pf-testa .pf-L{color:#9fe0bb;} #ps-box .pf-testa .pf-R{color:#E4B85A;} #ps-box .pf-testa .pf-X{color:rgba(240,150,150,.9);}
+  #ps-box .pf-g{display:flex;flex-wrap:wrap;align-content:center;gap:5px;min-height:min(46px, 5.6vh);padding:6px 8px;box-sizing:border-box;border-radius:2px;}
+  #ps-box .pf-g[data-pf-g="L"]{background:rgba(120,205,155,.07);} #ps-box .pf-g[data-pf-g="R"]{background:rgba(228,184,90,.07);} #ps-box .pf-g[data-pf-g="X"]{background:rgba(229,100,100,.05);}
+  #ps-box .pf-p{display:inline-flex;align-items:center;font-style:normal;padding:5px 10px;font-size:10.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#f0ebdc;background:rgba(255,255,255,.04);border-bottom:2px solid var(--lc);border-radius:2px;}
+  #ps-box .pf-g[data-pf-g="X"] .pf-p{color:rgba(240,235,220,.55);}
+  #ps-box .pf-p.pf-senza{opacity:.45;border-bottom-style:dashed;}
+  #ps-box .pf-p.pf-rf{box-shadow:inset 0 0 0 1px rgba(229,100,100,.85);}
+  #ps-box .pf.foco .pf-r[data-psk]:not(.on){opacity:.3;}
+  #ps-box .pf-r.on > span{color:#E4B85A;font-weight:600;}
+  @media (max-width:1100px){ #ps-box .pf-r{grid-template-columns:118px 1.3fr 1.6fr 1fr;} #ps-box .pf-p{padding:4px 7px;font-size:9.5px;letter-spacing:1px;} #ps-box .pf-r > span{font-size:12.5px;} }
   #ps-box .ps-leg{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;font-family:var(--font);font-size:12px;color:rgba(200,214,228,0.8);align-items:center;}
   #ps-box .ps-leg i{display:inline-block;font-style:normal;margin-right:8px;padding:4px 10px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;border-radius:2px;}
   #ps-box .ps-rf{box-shadow:inset 0 2px 0 #e07a7a;}

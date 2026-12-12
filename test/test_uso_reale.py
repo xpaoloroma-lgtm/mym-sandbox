@@ -202,7 +202,7 @@ def test_grafico_e_regole_a_un_clic(sandbox):
     clic('#pg-apri')
     assert pg.js("!!document.querySelector('#ps-mappa #mappa')")
     clic('[data-ps-tab="regole"]')
-    assert pg.js("!!document.querySelector('#ps-box .pas-schema')")
+    assert pg.js("!!document.querySelector('#ps-box .pf')")
     pg.p.keyboard.press('Escape'); pg.aspetta(200)
     assert pg.js("!document.getElementById('ps-velo').classList.contains('si')")
     pg.nessun_errore()

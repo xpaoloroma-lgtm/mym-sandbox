@@ -400,7 +400,7 @@
     }
     var per = tratti.map(function(t, i){
       var ult = i === tratti.length - 1, fine = ult ? new Date(oggi.getTime() + 864e5) : t.a;
-      var dentro = sed.filter(function(s){ var d = cd(s.date); return s.proto === t.proto && d >= t.da && d < fine; });
+      var dentro = sed.filter(function(s){ var d = cd(s.date); return s.proto === t.proto && d >= t.da && (ult ? d < fine : d <= fine); });   /* 14/12: la seduta del giorno del passaggio, nel protocollo di prima, conta (prima si perdeva) */
       var chi = {}; dentro.forEach(function(s){ if(s.pt) chi[s.pt] = (chi[s.pt] || 0) + 1; });
       return {i:i, proto:t.proto, da:t.da, a:ult ? oggi : t.a, ultimo:ult, sedute:dentro.length,
               chi:Object.keys(chi).sort(function(x, y){ return chi[y] - chi[x]; }).map(function(p){ return [p, chi[p]]; }), fatti:[]};

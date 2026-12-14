@@ -11304,19 +11304,21 @@ function clGiu(c, proto){
             return '<button type="button" class="pas-c ' + rg + (primoA === p ? ' sel' : '') + '"' + (no ? ' disabled' : ' data-primo="' + p + '"') + (per ? ' title="' + clEsc(per) + '"' : '') + ' style="--lc:' + CL_COLORE[p] + '"><b>' + CL_NOME[p] + '</b><i>' + (no ? 'non è possibile' : rg) + '</i></button>';
           }).join('') + '</div>' + (primoA && rfPerche(c, primoA) ? '<div class="pas-rf">' + clEsc(rfPerche(c, primoA)) + '</div>' : '') : '')
         + (c.state && c.state.notaCliente ? '<div class="cl-nota" title="' + clEsc(c.state.notaCliente) + '">' + clEsc(c.state.notaCliente) + '</div>' : '')
-        + (k === 'nuovo' || k === 'attesa' || !(c.state && clTratti(c).length) ? '' : clTimeline(c, null));   /* niente storia, niente timeline vuota */
+        + (k === 'nuovo' || k === 'attesa' || !(c.state && clSedute(c).length) ? '' : clTimeline(c, null));   /* 14/12: senza sedute niente timeline (il primo protocollo da solo la faceva comparire vuota) */   /* niente storia, niente timeline vuota */
   /* in fondo: i due simboli, poi chi sei e "Entra" */
   var ptScelto = clPt();
   var pts = (typeof PT_LIST !== 'undefined' && Array.isArray(PT_LIST)) ? PT_LIST : [];
-  h += k === 'uscito' ? '' : pasNellaFinestra(c, proto);
+  h += k === 'uscito' ? clEventi(c, clQuantiFatti()) : pasNellaFinestra(c, proto);   /* 14/12: anche chi è uscito ha la sua storia nel quadro */
   var bloccato = (k === 'nuovo' && !primoA) || k === 'attesa' || k === 'uscito';
   var chiedi = k === 'nuovo' && primoRg === 'richiesta';
-  h += '<div class="cl-piede">' + (k === 'nuovo' || k === 'attesa' ? '<div class="cl-legenda"></div>' : '<div class="cl-legenda"><span><b>★</b>progressione finita</span><span><b>✕</b>progressione chiusa</span></div>')
-     + ((proto || (c.state && pasLista(c).length)) && !pasInAttesa(c) ? '<button type="button" class="cl-entra cl-cambia' + (_pasApre && _pasApre.id === c.id ? ' sel' : '') + (fr && (fr.k === 'r' || fr.vaCambiato) ? ' urgente' : '') + '" data-cambia="' + clEsc(c.id) + '"' + (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"') + '>Cambia protocollo</button>' : '')
+  /* 14/12: la legenda spiega solo i segni che nella timeline ci sono */
+  var conStella = h.indexOf('\u2605') !== -1 || h.indexOf('★') !== -1, conX = h.indexOf('\u2715') !== -1 || h.indexOf('✕') !== -1;
+  h += '<div class="cl-piede"><div class="cl-legenda">' + (conStella ? '<span><b>★</b>progressione finita</span>' : '') + (conX ? '<span><b>✕</b>progressione chiusa</span>' : '') + '</div>'
+     + ((proto || (c.state && pasLista(c).length)) && !pasInAttesa(c) && k !== 'uscito' ? '<button type="button" class="cl-entra cl-cambia' + (_pasApre && _pasApre.id === c.id ? ' sel' : '') + (fr && (fr.k === 'r' || fr.vaCambiato) ? ' urgente' : '') + '" data-cambia="' + clEsc(c.id) + '"' + (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"') + '>Cambia protocollo</button>' : '')
      + '<div class="cl-azioni"><div class="cl-pts">'
      + pts.map(function(p){ return '<button type="button" class="cl-pt' + (p === ptScelto ? ' sel' : '') + '" data-pt="' + clEsc(p) + '">' + clEsc(ptNick(p)) + '</button>'; }).join('')
      + '</div><button type="button" class="cl-entra" data-dettagli="' + clEsc(c.id) + '">Dettagli</button>'
-     + '<button type="button" class="cl-entra" data-entra="' + clEsc(c.id) + '"' + (bloccato ? ' disabled title="' + (k === 'uscito' ? 'Prima fallo rientrare' : 'Prima il protocollo') + '"' : (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"')) + '>' + (chiedi ? 'Chiedi' : 'Entra →') + '</button></div></div>'
+     + '<button type="button" class="cl-entra" data-entra="' + clEsc(c.id) + '"' + (bloccato ? ' disabled title="' + (k === 'uscito' ? 'Prima fallo rientrare' : k === 'attesa' ? 'Il primo protocollo aspetta l\u2019Admin' : 'Prima il protocollo') + '"' : (ptScelto ? '' : ' disabled title="Seleziona prima chi sei"')) + '>' + (chiedi ? 'Chiedi' : 'Entra →') + '</button></div></div>'
      + '<div class="cl-uscita">' + (k === 'uscito'
          ? '<button type="button" class="cl-usc" data-rientra="' + clEsc(c.id) + '">Rientra</button>'
          : (k === 'nuovo' ? '' : '<button type="button" class="cl-usc" data-esce="' + clEsc(c.id) + '">Non viene pi\u00f9</button>')) + '</div>';
@@ -11376,7 +11378,7 @@ function clTimeline(c, dalGiorno){
     var d = clData(pasGiorno(p.fatto)); if(d <= inizio) return;
     var ya = yy(p.da), yb = yy(p.a), ym = (corsie.indexOf(p.da) === -1) ? yb : Math.round((ya + yb) / 2);
     occ.push({x:x(d), t:ym - 10, b:ym + 10});
-    h += '<button type="button" class="cl-tl-pas ' + p.stato + (_pasVisto === p.id ? ' sel' : '') + '" data-pas="' + clEsc(p.id) + '" style="left:calc(' + x(d) + '% - 10px);top:' + (ym - 10) + 'px" aria-label="Passaggio di protocollo"></button>';
+    h += '<button type="button" class="cl-tl-pas ' + p.stato + (_pasVisto === p.id ? ' sel' : '') + '" data-pas="' + clEsc(p.id) + '" style="left:calc(' + x(d) + '% - 10px);top:' + (ym - 10) + 'px" aria-label="Passaggio di protocollo" title="' + clEsc((p.da === p.a ? 'Reset di ' + CL_NOME[p.a] : pasNome(p.da) + ' \u2192 ' + CL_NOME[p.a]) + ' \u00b7 ' + pasQuando(p.fatto)) + '"></button>';   /* 14/12: si legge anche passandoci sopra */
   });
   segni.forEach(function(s){
     if(s.d <= inizio) return;
@@ -11470,8 +11472,8 @@ function clFiltri(tutti){
   /* il menu delle red flag sta nella riga del cerca: così la riga sotto è tutta dei protocolli */
   var posto = document.getElementById('cl-rf-posto');
   /* lo stato: a filtro spento dice cos'è ("stato"); gli usciti si vedono solo scegliendoli */
-  var conta = {}; tutti.forEach(function(c){ var k = clStato(c).k; if(k === 'attesa') k = 'nuovo'; conta[k] = (conta[k] || 0) + 1; });
-  var ops = [['', _clStato ? 'tutti' : 'stato']].concat(['nuovo','pronto','attivo','fermo','uscito'].map(function(k){ return [k, CL_STATI[k] + (conta[k] ? ' \u00b7 ' + conta[k] : '')]; }));
+  var conta = {}; tutti.forEach(function(c){ var k = clStato(c).k; conta[k] = (conta[k] || 0) + 1; });
+  var ops = [['', _clStato ? 'tutti' : 'stato']].concat(['nuovo','attesa','pronto','attivo','fermo','uscito'].filter(function(k){ return k !== 'attesa' || conta[k]; }).map(function(k){ return [k, CL_STATI[k] + (conta[k] ? ' \u00b7 ' + conta[k] : '')]; }));
   /* stato e red flag in una tendina sola ("filtri"): a metà monitor due tendine schiacciavano il campo cerca.
      Si sceglie una cosa alla volta; "tutti" toglie il filtro. */
   var acceso = _clStato ? 'st:' + _clStato : (_clRf ? 'rf:' + _clRf : '');
@@ -11493,7 +11495,7 @@ function clDisegna(){
     if(q && c.id.toLowerCase().indexOf(q) === -1) return false;
     if(_clProto && clProtoDi(c) !== _clProto) return false;
     var sk = clStato(c).k;
-    if(_clStato ? (_clStato === 'nuovo' ? (sk !== 'nuovo' && sk !== 'attesa') : sk !== _clStato) : sk === 'uscito') return false;   /* gli usciti solo col loro filtro */
+    if(_clStato ? sk !== _clStato : sk === 'uscito') return false;   /* 14/12: "in attesa" ha la sua voce nel filtro */   /* gli usciti solo col loro filtro */
     if(_clRf){
       var rf = clRfDi(c);
       if(_clRf === 'si') return rf.length > 0;
@@ -12162,7 +12164,8 @@ function pasAdmin(){
     h += '<h4 style="margin-top:18px">Avvisi · ' + avv.length + (avv.length > 1 ? ' <button type="button" class="pas-altre" data-pas-tuttivisti>tutti visti</button>' : '') + '</h4>'
        + avv.slice(-V_MAX).reverse().map(function(x){ return '<div class="pas-riga">' + pasRigaTesto(x[0], x[1], true) + '<span class="pas-fa"><button type="button" data-pas-ok="' + clEsc(x[1].id) + '" data-pas-cl="' + clEsc(x[0].id) + '">Visto</button></span></div>'; }).join('');
   }
-  h += pasSchema([], true);
+  /* 14/12: le regole come flusso, le stesse della finestra "Regole dei passaggi" (prima qui c'era ancora la tabella vecchia) */
+  h += '<h4 style="margin-top:18px">Regole dei passaggi</h4>' + pasFlusso([], null);
   box.innerHTML = h;
 }
 /* LO SCHEMA DELLE REGOLE DEI PASSAGGI. Si disegna da PAS_REGOLE, la stessa tabella che il programma usa: non può dire una cosa diversa da quello che succede.
@@ -12576,7 +12579,15 @@ function demoGenera(){
     if(i < 3) return;
     if(i < 5){ st.uscito = new Date(Date.now() - (i === 3 ? 12 : 40) * 864e5).toISOString(); return; }
     /* da iniziare: protocollo scelto, nessuna seduta. Si toglie anche lo storico vecchio, se no il diario lo farebbe risultare in Open da prima */
-    if(i < 7){ st.log = []; if(st.open) st.open.log = []; st.openArchive = []; st.journal = (st.journal || []).filter(function(e){ return e.kind === 'progression_start' && e.proto === 'open'; }).slice(-1); st.passaggi = []; st.demoPercorso = []; return; }
+    if(i < 7){ st.log = []; if(st.open) st.open.log = []; st.openArchive = []; st.journal = (st.journal || []).filter(function(e){ return e.kind === 'progression_start' && e.proto === 'open'; }).slice(-1); st.passaggi = []; st.demoPercorso = [];
+      /* 14/12: chi è da iniziare è arrivato da poco: scheda creata, primo protocollo segnato e red flag registrate negli ultimi giorni
+         (prima restavano le date vecchie: "progressione iniziata" sei mesi fa e nessuna seduta). Il secondo parte in Move. */
+      var t0 = giorno(i === 5 ? 6 : 4).getTime(), t1 = t0 + 864e5, verso = i === 5 ? 'open' : 'move';
+      st.passaggi = [{id:'dp' + i, da:'nuovo', a:verso, motivo:'primo', nota:'', pt:st.pt || 'PR', ts:t1, fatto:t1, deciso:t1, punto:'', stato:'libero', visto:true}];
+      if(verso === 'open'){ st.journal.forEach(function(e){ e.ts = new Date(t1 + 3600e3).toISOString(); }); st.startDate = new Date(t1).toISOString(); if(st.open) st.open.startDate = st.startDate; }
+      else { st.journal = []; st.demoProto = 'move'; ['type','scheda','levels','current','calibration','notes','startDate','completedAt'].forEach(function(k){ st[k] = null; if(st.open) st.open[k] = null; }); }
+      var rf = st.redFlags && st.redFlags.flags; if(rf) Object.keys(rf).forEach(function(k){ if(rf[k] && rf[k].dal < t0) rf[k].dal = t0; });
+      return; }
     via[c.id] = true;
   });
   /* altri due nuovi, inseriti negli ultimi giorni, con le loro red flag: il caso più caldo */
@@ -12602,7 +12613,7 @@ function demoGenera(){
     while(st.completedAt && u - 2 > a){ chiudi(st, 'completata', u); apri(st, altroTipo(st.type), u - 1, st.pt); u = sedute(st, u - 1, a, cli, passo); }
     return u;
   }
-  function saltuario(lung){ return function(g){ return Math.floor(g / lung) % 2 ? 0.8 : 0.05; }; }
+  function saltuario(lung){ return function(g){ return Math.floor(g / lung) % 2 ? 0.92 : 0.02; }; }   /* 14/12: periodi più netti, qualunque sia il giorno di oggi */
   var NUOVI = [
     ['Ettore Morandi',   'fedele',    ['open']],
     ['Rita Bonfanti',    'fedele',    ['load']],
@@ -13140,9 +13151,12 @@ function cdDisegna(){
   document.getElementById('cd-rf').innerHTML = h;
   /* la timeline: la stessa del quadro, da quando il cliente è arrivato */
   var per = c.state ? cdPeriodi(c) : [], primo = per.length ? per[per.length - 1].da : null;
-  document.getElementById('cd-tl').innerHTML = per.length ? clTimeline(c, primo) : '';
+  /* 14/12: la timeline c'è solo se c'è almeno una seduta, come nel quadro (prima qui compariva vuota per chi è da iniziare) */
+  document.getElementById('cd-tl').innerHTML = per.length && c.state && clSedute(c).length ? clTimeline(c, primo) : '';
   /* il percorso: il periodo di adesso aperto, gli altri chiusi (si aprono con un clic) */
-  if(!per.length){ document.getElementById('cd-per').innerHTML = '<div class="cd-niente">Ancora niente</div>'; return; }
+  if(!per.length){   /* 14/12: senza protocollo i fatti ci sono lo stesso (red flag, richiesta del primo protocollo): gli stessi del quadro */
+    var ev0 = c.state ? clEventi(c, 999) : '';
+    document.getElementById('cd-per').innerHTML = ev0 || '<div class="cd-niente">Ancora niente</div>'; return; }
   document.getElementById('cd-per').innerHTML = per.map(function(p){
     return Storico.periodo(p, (p.i in _cdAperti) ? _cdAperti[p.i] : p.ultimo, _cdTutti[p.i], k === 'uscito');
   }).join('');
@@ -13280,21 +13294,21 @@ window.addEventListener('load', function(){
   #ps-mappa #mappa{display:block !important;height:100% !important;width:100%;}
   #ps-box .ps-nota{min-height:16px;margin-top:6px;font-family:var(--font);font-size:12px;color:rgba(190,204,218,0.7);}
   /* le regole come flusso: da dove, poi libero · con richiesta · non si può */
-  #ps-box .pf{display:grid;gap:6px;font-family:var(--font);}
-  #ps-box .pf-r{display:grid;grid-template-columns:150px 1.3fr 1.6fr 1fr;gap:6px;align-items:stretch;}
-  #ps-box .pf-r > span{display:flex;align-items:center;font-size:14px;color:#f0ebdc;padding-left:10px;border-left:3px solid var(--lc);}
-  #ps-box .pf-testa > span, #ps-box .pf-testa > b{border:0;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:2px 10px;}
-  #ps-box .pf-testa > span{color:rgba(190,204,218,.6);padding-left:13px;}
-  #ps-box .pf-testa .pf-L{color:#9fe0bb;} #ps-box .pf-testa .pf-R{color:#E4B85A;} #ps-box .pf-testa .pf-X{color:rgba(240,150,150,.9);}
-  #ps-box .pf-g{display:flex;flex-wrap:wrap;align-content:center;gap:5px;min-height:min(46px, 5.6vh);padding:6px 8px;box-sizing:border-box;border-radius:2px;}
-  #ps-box .pf-g[data-pf-g="L"]{background:rgba(120,205,155,.07);} #ps-box .pf-g[data-pf-g="R"]{background:rgba(228,184,90,.07);} #ps-box .pf-g[data-pf-g="X"]{background:rgba(229,100,100,.05);}
-  #ps-box .pf-p{display:inline-flex;align-items:center;font-style:normal;padding:5px 10px;font-size:10.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#f0ebdc;background:rgba(255,255,255,.04);border-bottom:2px solid var(--lc);border-radius:2px;}
-  #ps-box .pf-g[data-pf-g="X"] .pf-p{color:rgba(240,235,220,.55);}
-  #ps-box .pf-p.pf-senza{opacity:.45;border-bottom-style:dashed;}
-  #ps-box .pf-p.pf-rf{box-shadow:inset 0 0 0 1px rgba(229,100,100,.85);}
-  #ps-box .pf.foco .pf-r[data-psk]:not(.on){opacity:.3;}
-  #ps-box .pf-r.on > span{color:#E4B85A;font-weight:600;}
-  @media (max-width:1100px){ #ps-box .pf-r{grid-template-columns:118px 1.3fr 1.6fr 1fr;} #ps-box .pf-p{padding:4px 7px;font-size:9.5px;letter-spacing:1px;} #ps-box .pf-r > span{font-size:12.5px;} }
+  :is(#ps-box,#pas-admin) .pf{display:grid;gap:6px;font-family:var(--font);}
+  :is(#ps-box,#pas-admin) .pf-r{display:grid;grid-template-columns:150px 1.3fr 1.6fr 1fr;gap:6px;align-items:stretch;}
+  :is(#ps-box,#pas-admin) .pf-r > span{display:flex;align-items:center;font-size:14px;color:#f0ebdc;padding-left:10px;border-left:3px solid var(--lc);}
+  :is(#ps-box,#pas-admin) .pf-testa > span, :is(#ps-box,#pas-admin) .pf-testa > b{border:0;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:2px 10px;}
+  :is(#ps-box,#pas-admin) .pf-testa > span{color:rgba(190,204,218,.6);padding-left:13px;}
+  :is(#ps-box,#pas-admin) .pf-testa .pf-L{color:#9fe0bb;} :is(#ps-box,#pas-admin) .pf-testa .pf-R{color:#E4B85A;} :is(#ps-box,#pas-admin) .pf-testa .pf-X{color:rgba(240,150,150,.9);}
+  :is(#ps-box,#pas-admin) .pf-g{display:flex;flex-wrap:wrap;align-content:center;gap:5px;min-height:min(46px, 5.6vh);padding:6px 8px;box-sizing:border-box;border-radius:2px;}
+  :is(#ps-box,#pas-admin) .pf-g[data-pf-g="L"]{background:rgba(120,205,155,.07);} :is(#ps-box,#pas-admin) .pf-g[data-pf-g="R"]{background:rgba(228,184,90,.07);} :is(#ps-box,#pas-admin) .pf-g[data-pf-g="X"]{background:rgba(229,100,100,.05);}
+  :is(#ps-box,#pas-admin) .pf-p{display:inline-flex;align-items:center;font-style:normal;padding:5px 10px;font-size:10.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#f0ebdc;background:rgba(255,255,255,.04);border-bottom:2px solid var(--lc);border-radius:2px;}
+  :is(#ps-box,#pas-admin) .pf-g[data-pf-g="X"] .pf-p{color:rgba(240,235,220,.55);}
+  :is(#ps-box,#pas-admin) .pf-p.pf-senza{opacity:.45;border-bottom-style:dashed;}
+  :is(#ps-box,#pas-admin) .pf-p.pf-rf{box-shadow:inset 0 0 0 1px rgba(229,100,100,.85);}
+  :is(#ps-box,#pas-admin) .pf.foco .pf-r[data-psk]:not(.on){opacity:.3;}
+  :is(#ps-box,#pas-admin) .pf-r.on > span{color:#E4B85A;font-weight:600;}
+  @media (max-width:1100px){ :is(#ps-box,#pas-admin) .pf-r{grid-template-columns:118px 1.3fr 1.6fr 1fr;} :is(#ps-box,#pas-admin) .pf-p{padding:4px 7px;font-size:9.5px;letter-spacing:1px;} :is(#ps-box,#pas-admin) .pf-r > span{font-size:12.5px;} }
   #ps-box .ps-leg{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;font-family:var(--font);font-size:12px;color:rgba(200,214,228,0.8);align-items:center;}
   #ps-box .ps-leg i{display:inline-block;font-style:normal;margin-right:8px;padding:4px 10px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;border-radius:2px;}
   #ps-box .ps-rf{box-shadow:inset 0 2px 0 #e07a7a;}
@@ -13450,6 +13464,7 @@ window.addEventListener('load', function(){
   .cl-chiera b{font-size:14px !important;letter-spacing:0.5px !important;}
   .cl-ultimo{width:66px !important;height:62px !important;}
   .cl-ultimo span{letter-spacing:0.5px !important;font-size:8px !important;}
+  .cl-ultimo span{max-width:100%;padding:0 3px;box-sizing:border-box;text-align:center;line-height:1.2;white-space:normal;}   /* 14/12: "da impostare" va a capo dentro la casella invece di uscire */
   .cl-ultimo b{font-size:21px !important;}
   @media (min-width:1500px){ #cl-testa .c{font-size:9px;letter-spacing:2px;} .cl-r.st-nuovo .cl-ultimo b,.cl-r.st-attesa .cl-ultimo b{font-size:15px !important;letter-spacing:2px !important;} .cl-chiera, #cl-testa .b{width:76px !important;} .cl-chiera b{font-size:16px !important;} #cl-testa .b{font-size:9px;letter-spacing:2px;} .cl-ultimo, #cl-testa .c{width:96px !important;} }
   .cl-sotto{overflow:hidden;margin-top:6px !important;}

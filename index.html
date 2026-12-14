@@ -11344,7 +11344,33 @@ function clTimeline(c, dalGiorno){
   tratti.forEach(function(t){ if(corsie.indexOf(t.proto) === -1 && t.a > inizio) corsie.push(t.proto); });
   function x(d){ return Math.max(0, Math.min(100, (d - inizio) / durata * 100)); }
   function yy(p){ return TOP + corsie.indexOf(p) * RH + Math.floor(RH / 2); }
-  var h = '<div class="cl-tl" style="height:' + (TOP + corsie.length * RH + 4) + 'px"><div style="position:absolute;left:0;right:' + ETI + 'px;top:0;bottom:0">';
+  /* 15/12 LA FREQUENZA SOTTO LE CORSIE: una barra per settimana (sedute, un giorno conta una volta) nel colore del protocollo di quelle
+     sedute, e per ogni periodo una linea alla sua media. Si vede da sola la differenza tra un protocollo e l'altro (quanto viene quando
+     fa Self, quanto quando fa Load). Scala fissa a 4 a settimana, uguale per tutti i clienti: è una scelta, così si confrontano. */
+  var FH = 34, FMAX = 4, fTop = TOP + corsie.length * RH + 10, conFreq = !!(c.state && clSedute(c).length);
+  var altezza = TOP + corsie.length * RH + 4 + (conFreq ? FH + 12 : 0);
+  var h = '<div class="cl-tl" style="height:' + altezza + 'px"><div style="position:absolute;left:0;right:' + ETI + 'px;top:0;bottom:0">';
+  if(conFreq){
+    var sett = {}, lun = new Date(inizio); lun.setHours(12, 0, 0, 0); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
+    var visti = {};
+    clSedute(c).forEach(function(z){ var k0 = z.date + '|' + z.proto, d = clData(z.date); if(visti[z.date] || d < lun || d > oggi) return; visti[z.date] = 1;
+      var w = Math.floor((d - lun) / (7 * 864e5)); (sett[w] = sett[w] || {})[z.proto] = ((sett[w] || {})[z.proto] || 0) + 1; });
+    [1, 2, 3].forEach(function(v){ h += '<div class="cl-tl-fq-riga" style="top:' + (fTop + FH - v / FMAX * FH) + 'px"></div>'; });
+    Object.keys(sett).forEach(function(w){
+      var d0 = new Date(lun.getTime() + w * 7 * 864e5), d1 = new Date(d0.getTime() + 7 * 864e5), xa = x(d0), xb = x(d1), base = 0;
+      Object.keys(sett[w]).forEach(function(p){ var n = sett[w][p], hh = Math.min(n, FMAX - base) / FMAX * FH; if(hh <= 0) return;
+        h += '<div class="cl-tl-fq" style="--lc:' + (CL_COLORE[p] || '#8f9aa5') + ';left:' + xa + '%;width:calc(' + (xb - xa) + '% - 1px);top:' + (fTop + FH - (base / FMAX * FH) - hh) + 'px;height:' + hh + 'px" title="' + clEsc('settimana del ' + gridFmt(pasGiorno(d0.getTime())).slice(0, 5) + ': ' + n + (n === 1 ? ' seduta' : ' sedute') + ' in ' + CL_NOME[p]) + '"></div>';
+        base += n; });
+    });
+    tratti.forEach(function(t){
+      if(t.a <= inizio) return;
+      var da0 = t.da < inizio ? inizio : t.da, a0 = t.a > oggi ? oggi : t.a, giorniT = {};
+      clSedute(c).forEach(function(z){ var d = clData(z.date); if(z.proto === t.proto && d >= da0 && d <= a0) giorniT[z.date] = 1; });
+      var nT = Object.keys(giorniT).length, settT = Math.max(1, (a0 - da0) / (7 * 864e5)), med = nT / settT;
+      if(!nT || x(a0) - x(da0) < 0.5) return;
+      h += '<div class="cl-tl-fq-media" style="--lc:' + (CL_COLORE[t.proto] || '#8f9aa5') + ';left:' + x(da0) + '%;width:' + (x(a0) - x(da0)) + '%;top:' + (fTop + FH - Math.min(med, FMAX) / FMAX * FH - 1) + 'px" title="' + clEsc(CL_NOME[t.proto] + ': ' + (Math.round(med * 10) / 10).toFixed(1).replace('.', ',') + ' a settimana') + '"></div>';
+    });
+  }
   /* i mesi */
   var m = new Date(inizio.getFullYear(), inizio.getMonth() + 1, 1, 12);
   while(m < fine){
@@ -11377,6 +11403,12 @@ function clTimeline(c, dalGiorno){
   var occ = [];   /* 9/12: dove sono già i punti e i segni, perché non si coprano a metà monitor (x in %, y in px) */
   if(c.state && typeof pasFatti === 'function') pasFatti(c).forEach(function(p){
     var d = clData(pasGiorno(p.fatto)); if(d <= inizio) return;
+    /* 15/12: il punto sta SUL salto disegnato. Il salto è dove comincia il protocollo nuovo (la prima seduta lì), che può essere
+       qualche giorno dopo il passaggio: si prende il salto da p.da a p.a più vicino (entro 60 giorni, una scelta) */
+    var vic = null;
+    tratti.forEach(function(t, ti){ var pr = tratti[ti - 1]; if(!pr || pr.proto !== p.da || t.proto !== p.a) return;
+      var dd = Math.abs(t.da - d); if(dd < 60 * 864e5 && (!vic || dd < Math.abs(vic - d))) vic = t.da; });
+    if(vic && vic > inizio) d = vic;
     var ya = yy(p.da), yb = yy(p.a), ym = (corsie.indexOf(p.da) === -1) ? yb : Math.round((ya + yb) / 2);
     occ.push({x:x(d), t:ym - 10, b:ym + 10});
     h += '<button type="button" class="cl-tl-pas ' + p.stato + (_pasVisto === p.id ? ' sel' : '') + '" data-pas="' + clEsc(p.id) + '" style="left:calc(' + x(d) + '% - 10px);top:' + (ym - 10) + 'px" aria-label="Passaggio di protocollo" title="' + clEsc((p.da === p.a ? 'Reset di ' + CL_NOME[p.a] : pasNome(p.da) + ' \u2192 ' + CL_NOME[p.a]) + ' \u00b7 ' + pasQuando(p.fatto)) + '"></button>';   /* 14/12: si legge anche passandoci sopra */
@@ -11391,6 +11423,7 @@ function clTimeline(c, dalGiorno){
        + '<button type="button" class="cl-tl-segno' + (_pasVisto === s.voce.id ? ' sel' : '') + '" data-pas="' + clEsc(s.voce.id) + '" style="left:calc(' + px + '% - 9px);top:' + top + 'px"' + (s.perche ? ' title="' + clEsc(s.perche) + '"' : '') + '>' + s.simb + '</button>';
   });
   h += '</div>';
+  if(conFreq) h += '<div class="cl-tl-nome cl-tl-fq-nome" style="top:' + fTop + 'px;height:' + FH + 'px"><span>a settimana</span><em>4</em><em style="top:' + (FH / 2 - 6) + 'px">2</em></div>';
   corsie.forEach(function(p){
     var cls = p === 'grid' ? ' tratt' : ((p === 'skip' || p === 'pace') ? ' spento' : '');
     h += '<div class="cl-tl-nome' + cls + '" style="--lc:' + (CL_COLORE[p] || '#8f9aa5') + ';top:' + (TOP + corsie.indexOf(p) * RH) + 'px;height:' + RH + 'px"><i></i>' + CL_NOME[p] + '</div>';
@@ -12584,7 +12617,8 @@ function demoGenera(){
     st.demoProto = dove;
     /* 7/12: qualche seduta recente nel protocollo nuovo, se no risultano tutti fermi */
     for(var g = tra(1, 6); g < fa; g += tra(4, 9)) st.journal.push({ts:ts(g, 18), kind:'session', proto:dove, pt:st.pt || uno(PT), detail:null});
-    st.demoPercorso = (st.demoPercorso || []).filter(function(t){ return t.da < dal; }).concat([{proto:dove, da:dal, a:iso(0)}]);
+    /* 15/12: un periodo che finiva dopo "dal" si accorcia a "dal" (prima si accavallava: in Self e in Move insieme, punti fuori posto) */
+    st.demoPercorso = (st.demoPercorso || []).filter(function(t){ return t.da < dal; }).map(function(t){ return t.a > dal ? {proto:t.proto, da:t.da, a:dal} : t; }).concat([{proto:dove, da:dal, a:iso(0)}]);
   });
   /* I PASSAGGI dei clienti finti: ogni periodo passato fuori da Open ha il suo passaggio di andata (e di ritorno), con un motivo,
      così sulla timeline si vedono i punti. I motivi sono scelti a caso, ma il tipo di passaggio segue le regole vere (PAS_REGOLE):
@@ -12594,9 +12628,14 @@ function demoGenera(){
   function quando(isoG){ var p = isoG.split('-'); return new Date(+p[0], +p[1]-1, +p[2], 18).getTime(); }
   function percorsoPassaggi(c){
     var st = c.state; st.passaggi = [];
-    (st.demoPercorso || []).forEach(function(t, k){
-      var pt = st.pt || uno(PT), t0 = quando(t.da);
-      st.passaggi.push({id:'d' + k + 'a', da:'open', a:t.proto, motivo:uno(MOT), nota:'', pt:pt, ts:t0, fatto:t0, punto:'Open', stato:'approvato', soloSegno:true});
+    /* 15/12: due periodi attaccati (Self che finisce il giorno in cui comincia Load) sono un passaggio diretto, senza tornare in Open;
+       libero o approvato come dice la tabella */
+    var per = st.demoPercorso || [];
+    per.forEach(function(t, k){
+      var pt = st.pt || uno(PT), t0 = quando(t.da), prima = per[k - 1], dopo = per[k + 1];
+      var da = prima && prima.a === t.da ? prima.proto : 'open', reg = (PAS_REGOLE[da === 'open' ? 'openMeta' : da] || {})[t.proto];
+      st.passaggi.push({id:'d' + k + 'a', da:da, a:t.proto, motivo:uno(MOT), nota:'', pt:pt, ts:t0, fatto:t0, punto:CL_NOME[da], stato:(da !== 'open' && reg === 'L') ? 'libero' : 'approvato', visto:true, soloSegno:true});
+      if(dopo && dopo.da === t.a) return;
       if(t.a < iso(0)){ var t1 = quando(t.a); st.passaggi.push({id:'d' + k + 'r', da:t.proto, a:'open', motivo:uno(MOT), nota:'', pt:pt, ts:t1, fatto:t1, punto:CL_NOME[t.proto], stato:((PAS_REGOLE[t.proto] || {}).open === 'L' ? 'libero' : 'approvato'), visto:true, soloSegno:true}); }
     });
   }
@@ -12660,11 +12699,20 @@ function demoGenera(){
   var NUOVI = [
     ['Ettore Morandi',   'fedele',    ['open']],
     ['Rita Bonfanti',    'fedele',    ['load']],
-    ['Gabriele Ferraris','giro',      ['open','load','open','self','open','move','open','self']],
-    ['Noemi Valsecchi',  'giro',      ['open','move','open','load','open','self','open','load']],
-    ['Ugo Cereda',       'giro',      ['open','self','open','load','open','move']],
-    ['Diana Pirovano',   'giro',      ['open','load','open','move','open']],
-    ['Vittoria Sangalli','giro',      ['open','self','open','move','open','grid']],
+    ['Gabriele Ferraris','giro',      ['open','load','open','self','open','move','open','self'], 'self'],
+    ['Noemi Valsecchi',  'giro',      ['open','move','open','load','open','self','open','load'], 'load'],
+    ['Ugo Cereda',       'giro',      ['open','self','open','load','open','move'], 'open'],
+    ['Diana Pirovano',   'giro',      ['open','load','open','move','open'], 'move'],
+    ['Vittoria Sangalli','giro',      ['open','self','open','move','open','grid'], 'open'],
+    /* 15/12 più cambi e passaggi diretti (Self ↔ Load, da Grid a Self o Move), ognuno con il suo protocollo preferito */
+    ['Marina Gatti',     'giro',      ['open','self','load','self','open','load'], 'self'],
+    ['Riccardo Fumagalli','giro',     ['open','load','self','load','open'], 'load'],
+    ['Paola Redaelli',   'giro',      ['open','self','load','open','self'], 'self'],
+    ['Davide Colombo',   'giro',      ['open','move','open','self','load'], 'load'],
+    ['Serena Galimberti','giro',      ['open','load','open','move','open','self'], 'move'],
+    ['Alberto Sala',     'giro',      ['open','self','open','load','self','load'], 'open'],
+    ['Lisa Cattaneo',    'giro',      ['open','move','open','load','self','open'], 'open'],
+    ['Franco Tagliabue', 'giro',      ['open','self','load','open','move'], 'move'],
     ['Oscar Mauri',      'saltuario', ['open']],
     ['Bianca Zanetti',   'saltuario', ['open','self']],
     ['Leonardo Corti',   'saltuario', ['open','load']],
@@ -12688,7 +12736,8 @@ function demoGenera(){
     st.demoPercorso = [];
     tappe.forEach(function(proto, k){
       var a = k === tappe.length - 1 ? 0 : Math.max(1, da - Math.round(lungo * pesi[k] / tot));
-      if(tipo === 'giro') cli.slot = uno(GIORNI).map(function(wd){ return {wd:wd, ora:tra(7, 20)}; });
+      /* 15/12: chi gira ha un protocollo che gli piace (n[3]): lì viene di più, negli altri meno. Così il grafico della frequenza dice qualcosa */
+      if(tipo === 'giro'){ var nv = proto === n[3] ? uno([3, 3, 2]) : uno([1, 1, 2]); cli.slot = uno(GIORNI.filter(function(x){ return x.length === nv; })).map(function(wd){ return {wd:wd, ora:tra(7, 20)}; }); }
       if(proto === 'open') openTratto(st, da, a, cli, passo);
       else if(proto === 'grid') griglia(st, da, a, cli, pt);
       else { seduteIn(st, proto, da, a, cli); st.demoPercorso.push({proto:proto, da:iso(da), a:iso(a)}); }
@@ -13579,6 +13628,13 @@ window.addEventListener('load', function(){
   .cl-tl-nome.tratt i{background:none;border-left:3px dashed rgba(200,214,228,0.7);box-sizing:border-box;}
   .cl-tl-nome.tratt,.cl-tl-nome.spento{color:#b4c3d2;}
   .cl-tl-riga{position:absolute;height:0;border-top:1px dotted rgba(180,195,210,0.12);}
+  .cl-tl-fq{position:absolute;background:var(--lc);opacity:.38;border-radius:1px 1px 0 0;}
+  .cl-tl-fq:hover{opacity:.8;}
+  .cl-tl-fq-media{position:absolute;height:2px;background:var(--lc);box-shadow:0 0 6px var(--lc);}
+  .cl-tl-fq-riga{position:absolute;left:0;right:0;height:0;border-top:1px dashed rgba(200,214,228,.08);}
+  .cl-tl-fq-nome{align-items:flex-end !important;}
+  .cl-tl-fq-nome span{font-size:8.5px;letter-spacing:1.5px;color:rgba(200,214,228,.6);line-height:1.2;}
+  .cl-tl-fq-nome em{position:absolute;left:-14px;top:-6px;font-style:normal;font-size:9px;letter-spacing:0;color:rgba(200,214,228,.45);}
   .cl-tl-linea{position:absolute;height:3px;border-radius:2px;background:var(--lc);box-shadow:0 0 8px var(--lc), 0 0 2px var(--lc);}
   .cl-tl-salto{position:absolute;width:1px;background:rgba(240,235,220,0.45);}
   .cl-tl-taglio{position:absolute;width:2px;height:9px;background:#0c0b0a;}

@@ -141,3 +141,87 @@ def test_demo_passaggi_coerenti_col_percorso(sandbox):
         }); });
       return e.slice(0,20); })()""")
     assert e == [], '\n'.join(e)
+
+
+# ── 15/12: la frequenza nel grafico del cliente ───────────────────────
+
+def test_frequenza_sotto_la_timeline(sandbox):
+    """sotto le corsie, una barra per settimana nel colore del protocollo e una linea alla media di ogni periodo;
+    le barre contano le sedute vere (un giorno una volta), la scala è la stessa per tutti"""
+    pg = _demo(sandbox, 960)
+    pg.js("csOpen()")
+    for cid in pg.js("_csList.filter(function(c){return c.state&&clSedute(c).length>10}).slice(0,12).map(function(c){return c.id})"):
+        pg.js("_clProto=''; _clAperto=%s;_clPtScelto={id:%s,pt:'PR'};clDisegna()" % (json.dumps(cid), json.dumps(cid))); pg.aspetta(80)
+        r = pg.js("""(function(){var b=document.querySelector('#cl-scheda .cl-tl'); if(!b) return null;
+          var tot=0; [].forEach.call(b.querySelectorAll('.cl-tl-fq'),function(e){var m=e.title.match(/: (\\d+) sedut/); tot+=+m[1];});
+          var c=_csList.filter(function(c){return c.id===%s})[0], oggi=clOggi(), ini=new Date(oggi); ini.setFullYear(ini.getFullYear()-1); ini.setHours(12,0,0,0); ini.setDate(ini.getDate()-((ini.getDay()+6)%%7));
+          var g={}; clSedute(c).forEach(function(z){var d=clData(z.date); if(d>=ini&&d<=oggi) g[z.date]=1});
+          return {barre:tot, vere:Object.keys(g).length, medie:b.querySelectorAll('.cl-tl-fq-media').length, nome:!!b.querySelector('.cl-tl-fq-nome')}})()""" % json.dumps(cid))
+        assert r and r['nome'], cid
+        assert r['barre'] == r['vere'], (cid, r)
+        assert r['medie'] >= 1, cid
+    # senza sedute non c'è
+    cid = pg.js("_csList.filter(function(c){return c.state&&clStato(c).k==='pronto'})[0].id")
+    pg.js("_clAperto=%s;clDisegna()" % json.dumps(cid))
+    assert not pg.js("!!document.querySelector('#cl-scheda .cl-tl-fq-nome')")
+    pg.nessun_errore()
+
+
+def test_media_di_periodo_giusta(sandbox):
+    pg = _demo(sandbox, 1920)
+    pg.js("csOpen(); _clAperto='Marina Gatti'; _clPtScelto={id:'Marina Gatti',pt:'PR'}; clDisegna()"); pg.aspetta(150)
+    medie = pg.js("[].map.call(document.querySelectorAll('#cl-scheda .cl-tl-fq-media'),function(e){return e.title})")
+    assert medie and all(re.fullmatch(r'\w+: \d+,\d a settimana', m) for m in medie), medie
+    pg.nessun_errore()
+
+
+def test_demo_protocollo_preferito_si_vede(sandbox):
+    """chi gira ha un protocollo dove viene di più: la media lì è più alta che negli altri (nella maggior parte dei clienti)"""
+    pg = _demo(sandbox)
+    r = pg.js("""(function(){var out=[];
+      _csList.filter(function(c){return c.state&&(c.state.demoPercorso||[]).length>=2}).forEach(function(c){
+        var per=cdPeriodi(c), m={}; per.forEach(function(p){ var s=Math.max(1,(new Date(p.a)-new Date(p.da))/(7*864e5)); (m[p.proto]=m[p.proto]||[]).push(p.sedute/s); });
+        var med={}; Object.keys(m).forEach(function(k){med[k]=m[k].reduce(function(a,b){return a+b},0)/m[k].length});
+        var ks=Object.keys(med).sort(function(a,b){return med[b]-med[a]}); if(ks.length>1) out.push(med[ks[0]]-med[ks[ks.length-1]]); });
+      return out})()""")
+    assert len(r) >= 8 and sum(1 for d in r if d > 0.6) >= len(r) // 2, r
+
+
+def test_demo_passaggi_diretti_e_permessi(sandbox):
+    """nei clienti finti ci sono passaggi diretti tra protocolli (non solo andata e ritorno da Open), e nessuno è vietato dalla tabella"""
+    pg = _demo(sandbox)
+    r = pg.js("""(function(){var d=0, vietati=[];
+      _csList.filter(function(c){return c.state}).forEach(function(c){ pasLista(c).filter(function(p){return p.fatto}).forEach(function(p){
+        if(p.da!=='open'&&p.da!=='nuovo'&&p.a!=='open') d++;
+        var riga=PAS_REGOLE[p.da==='open'?'openMeta':p.da]||{}; if(p.da!==p.a&&riga[p.a]==='X') vietati.push(c.id+' '+p.da+'>'+p.a); }); });
+      return {diretti:d, vietati:vietati}})()""")
+    assert r['diretti'] >= 8, r
+    assert r['vietati'] == [], r
+
+
+def test_punti_dei_passaggi_sui_salti(sandbox):
+    """15/12 (Paolo): i punti dei passaggi stanno sul salto verticale disegnato, per tutti i clienti, intero e a metà monitor;
+    e nei clienti finti i periodi non si accavallano"""
+    for w in (1920, 960):
+        pg = _demo(sandbox, w)
+        pg.js("csOpen()")
+        out = pg.js("""(function(){var out=[]; _csList.filter(function(c){return c.state&&clSedute(c).length}).forEach(function(c){
+          var tr=clTratti(c); for(var i=1;i<tr.length;i++) if(tr[i].da<tr[i-1].a-864e5) out.push(c.id+' periodi accavallati '+tr[i-1].proto+'/'+tr[i].proto);
+          _clProto=''; _clAperto=c.id; _clPtScelto={id:c.id,pt:'PR'}; clDisegna(); var b=document.querySelector('#cl-scheda .cl-tl'); if(!b) return;
+          var salti=[].map.call(b.querySelectorAll('.cl-tl-salto'),function(e){var r=e.getBoundingClientRect();return {x:r.left+r.width/2,t:r.top,b:r.bottom}});
+          if(!salti.length) return;
+          [].forEach.call(b.querySelectorAll('.cl-tl-pas'),function(e){var r=e.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+            if(!salti.some(function(s){return Math.abs(s.x-cx)<3&&cy>=s.t-2&&cy<=s.b+2})) out.push(c.id+' '+e.title);});});
+          return out})()""")
+        assert out == [], (w, out[:10])
+        pg.nessun_errore()
+
+
+def test_date_dei_fatti_con_l_anno(sandbox):
+    pg = _demo(sandbox, 960)
+    pg.js("csOpen(); _clAperto='Marina Gatti'; _clPtScelto={id:'Marina Gatti',pt:'PR'}; clDisegna()"); pg.aspetta(150)
+    d = pg.js("[].map.call(document.querySelectorAll('#cl-scheda .sto-d'),function(e){return e.firstChild?e.firstChild.textContent:e.textContent})")
+    assert d and all(re.fullmatch(r'\d\d/\d\d/\d{4}', x.strip()) for x in d), d
+    # e non escono dalla loro colonna
+    assert pg.js("[].every.call(document.querySelectorAll('#cl-scheda .sto-d'),function(e){return e.scrollWidth<=e.clientWidth+1})")
+    pg.nessun_errore()

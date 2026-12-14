@@ -37,7 +37,8 @@
     return s.slice(0, 10);
   }
   function tsDi(giorno, ora){ var p = String(giorno).split('-'); var h = String(ora || '12:00').split(':'); return new Date(+p[0], +p[1] - 1, +p[2], +h[0] || 12, +h[1] || 0).getTime(); }
-  function dataBreve(g){ var p = String(g).split('-'); return +p[2] + '/' + +p[1]; }
+  /* 15/12 (Paolo): con l'anno, sennò non si capisce se i fatti vanno dall'alto o dal basso; giorno, mese, anno */
+  function dataBreve(g){ var p = String(g).split('-'); return ('0' + +p[2]).slice(-2) + '/' + ('0' + +p[1]).slice(-2) + '/' + p[0]; }
   function dataLunga(g){ var p = String(g).split('-'); return +p[2] + ' ' + MESI[+p[1] - 1].slice(0, 3) + ' ' + p[0]; }
   function nomeP(p){ return NOME[p] || (p === 'nuovo' ? 'Cliente nuovo' : p || ''); }
 
@@ -266,7 +267,7 @@
   + '.sto-y{font-size:10.5px;color:rgba(200,175,90,.7);margin-top:2px;}'
   + '.sto-z{font-size:10.5px;color:rgba(180,195,210,.6);margin-top:3px;}'
   + '.sto-v.sel{background:rgba(212,168,74,.08);}'
-  + '.sto-corta{grid-template-columns:22px 44px auto minmax(0,1fr) auto;align-items:baseline;column-gap:10px;padding:5px 6px 5px 0;}'
+  + '.sto-corta{grid-template-columns:22px 70px auto minmax(0,1fr) auto;align-items:baseline;column-gap:10px;padding:5px 6px 5px 0;}'
   + '.sto-corta .sto-n{padding-top:0;align-self:center;}'
   + '.sto-corta .sto-t,.sto-corta .sto-x{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
   + '.sto-corta .sto-x{min-width:0;}'
@@ -302,7 +303,7 @@
   +   '.cd3-ph .cd3-f{display:none;}'
   +   '.cd3-fatti{padding:0 4px 10px 10px;}'
   +   '.sto-altri{margin-left:10px;}'
-  +   '.sto-corta{grid-template-columns:18px 40px minmax(0,1fr) auto;row-gap:1px;}'
+  +   '.sto-corta{grid-template-columns:18px 66px minmax(0,1fr) auto;row-gap:1px;}'
   +   '.sto-corta .sto-x{grid-column:3 / 5;grid-row:2;white-space:normal;font-size:11px;}'
   + '}'
   /* la testata "Storico" uguale in tutti i protocolli */

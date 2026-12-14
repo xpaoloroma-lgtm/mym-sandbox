@@ -55,7 +55,8 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
   cursor:pointer;
 }
 /* 12/12 Grid a tempo: la riga nel quadro e i tasti dei mesi in Admin */
-.gr-segno{font-style:normal;color:#E4B85A}.gr-segno.scaduto{color:rgba(226,140,120,.95)}
+.gr-segno{font-style:normal;color:rgba(200,214,228,.75)}.gr-segno.proroga{color:#E4B85A}.gr-segno.scaduto{color:rgba(226,140,120,.95)}   /* 14/12: sempre visibile, chiaro finché non serve guardarci */
+.gr-ric{margin-left:10px;font-size:11px;color:rgba(200,214,228,.7);}.gr-ric.vicina{color:#E4B85A;}.gr-ric.no{color:rgba(240,150,150,.9);}
 .grid-toolbar.sola-lettura{opacity:.3;pointer-events:none}
 .grid-solo-lettura{font-size:9px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:rgba(226,140,120,.95);margin-left:auto;margin-right:12px}
 .cl-stato.st-grid{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
@@ -11946,7 +11947,9 @@ function pasDecidi(clientId, id, come, mesi){
    le sedute si registrano lo stesso. L'Admin può riattivarlo quando vuole: i mesi partono da quel giorno.
    I clienti già in Grid senza scadenza (prima del 12/12) restano scrivibili finché l'Admin non la imposta, uno per uno.
    La scadenza vale fino alla fine di quel giorno, ora italiana, letta da Supabase (oraVera). Numeri scelti, non misurati: 15 e 10 giorni. */
-var GRID_MESI_MAX = 6, GRID_PROROGA = 15, GRID_PROROGA_1M = 10;
+/* 14/12 (Paolo): il periodo si dà da 1 a 5 mesi; in più, ogni 6 mesi in Grid serve la sua RICONFERMA, qualunque cosa succeda.
+   Il conto dei 6 mesi non si azzera uscendo: riparte da zero solo se il cliente è rimasto fuori da Grid almeno un mese. */
+var GRID_MESI_MAX = 5, GRID_PROROGA = 15, GRID_PROROGA_1M = 10, GRID_RICONFERMA_MESI = 6, GRID_FUORI_MESI = 1;
 function oraVera(){ var s = 0; try{ s = Number(localStorage.getItem('sb_ora_scarto')) || 0; }catch(e){} return Date.now() + s; }
 function giornoVero(){ return pasGiorno(oraVera()); }
 function gridPiuMesi(giorno, mesi){
@@ -11966,8 +11969,13 @@ function gridStatoTempo(c){
   if(!t || !t.scadenza) return {k:'senza', scadenza:null, giorni:null, attesa:gridProrogaInAttesa(c)};
   var g = gridGiorniFra(oggi, t.scadenza), ult = t.periodi.length ? t.periodi[t.periodi.length - 1] : null;
   var fin = (ult && ult.mesi === 1) ? GRID_PROROGA_1M : GRID_PROROGA;
-  var k = g < 0 ? 'scaduto' : (g < fin ? 'proroga' : 'attivo');
-  return {k:k, scadenza:t.scadenza, giorni:g, finestra:fin, attesa:gridProrogaInAttesa(c)};
+  /* la riconferma: entro quel giorno l'Admin dice sì o no. Dopo, senza il sì (o con il no), Grid è in sola lettura come a scadenza */
+  var ric = t.riconferma || null, gr = ric ? gridGiorniFra(oggi, ric) : null;
+  var ricPersa = ric !== null && gr < 0, ricFinestra = ric !== null && !t.ricNo && gr >= 0 && gr < GRID_PROROGA;
+  var k = (g < 0 || ricPersa) ? 'scaduto' : ((g < fin || ricFinestra || t.ricNo) ? 'proroga' : 'attivo');
+  var fine = ric && ric < t.scadenza ? ric : t.scadenza;   /* fino a quando si scrive davvero: la prima delle due date */
+  return {k:k, scadenza:t.scadenza, giorni:g, finestra:fin, attesa:gridProrogaInAttesa(c), riconferma:ric, giorniRic:gr, ricNo:!!t.ricNo,
+          ricDaDecidere:ric !== null && !t.ricNo && gr < GRID_PROROGA, perRiconferma:ricPersa && g >= 0, fine:fine, giorniFine:gridGiorniFra(oggi, fine), ingresso:t.ingresso || null};
 }
 function gridModificabile(c){ var s = gridStatoTempo(c); return !s || s.k !== 'scaduto'; }
 function gridProrogaInAttesa(c){ var t = gridTempo(c); return t && Array.isArray(t.richieste) ? (t.richieste.filter(function(r){ return r.stato === 'attesa'; })[0] || null) : null; }
@@ -11983,12 +11991,36 @@ function gridDaiMesi(c, mesi, da){
   var t = gridTempoDi(c), oggi = giornoVero(), prima = t.scadenza;
   var parte = (da === 'proroga' && prima && gridGiorniFra(oggi, prima) >= 0) ? prima : oggi;
   if(da === 'proroga' && parte === oggi) da = 'riattivazione';
+  /* il conto dei 6 mesi: all'ingresso riparte solo se è rimasto fuori da Grid almeno un mese (o non c'è mai stato);
+     senza data (clienti di prima) parte da oggi. Mesi dati quando la riconferma è già passata valgono anche come riconferma. */
+  if(da === 'ingresso'){
+    var continua = t.riconferma && t.chiuso && oggi < gridPiuMesi(t.chiuso, GRID_FUORI_MESI);
+    if(!continua){ t.ingresso = oggi; t.riconferma = gridPiuMesi(oggi, GRID_RICONFERMA_MESI); t.ricNo = false; }
+  }
+  if(!t.riconferma){ t.ingresso = t.ingresso || oggi; t.riconferma = gridPiuMesi(oggi, GRID_RICONFERMA_MESI); }
+  if(gridGiorniFra(oggi, t.riconferma) < 0){ gridRiconfermaSegna(c, true, true); }
+  t.chiuso = null;
   t.scadenza = gridPiuMesi(parte, mesi);
   t.periodi.push({dal:parte, al:t.scadenza, mesi:mesi, tipo:da, deciso:oraVera()});
   var r = gridProrogaInAttesa(c); if(r){ r.stato = 'approvata'; r.mesi = mesi; r.deciso = oraVera(); }
   gridDiario(c, {ingresso:'Grid approvato', proroga:'Grid prorogato', riattivazione:'Grid riattivato', impostata:'Scadenza di Grid'}[da] || 'Grid',
     mesi + (mesi === 1 ? ' mese' : ' mesi') + ', fino al ' + gridFmt(t.scadenza));
   return true;
+}
+/* LA RICONFERMA (ogni 6 mesi): sì = altri 6 mesi, contati dalla data di riconferma (o da oggi se è già passata); no = dal giorno della
+   riconferma Grid va in sola lettura (fino ad allora il trainer ha il tempo di cambiare protocollo). */
+function gridRiconfermaSegna(c, si, zitto){
+  var t = gridTempoDi(c), oggi = giornoVero(), ric = t.riconferma || oggi;
+  if(!Array.isArray(t.riconferme)) t.riconferme = [];
+  t.riconferme.push({entro:ric, si:!!si, deciso:oraVera()});
+  if(si){ t.riconferma = gridPiuMesi(gridGiorniFra(oggi, ric) >= 0 ? ric : oggi, GRID_RICONFERMA_MESI); t.ricNo = false; }
+  else t.ricNo = true;
+  if(!zitto) gridDiario(c, si ? 'Grid riconfermato' : 'Grid non riconfermato', si ? 'prossima riconferma entro il ' + gridFmt(t.riconferma) : 'solo lettura dal ' + gridFmt(ric));
+}
+function gridRiconferma(clientId, si){
+  var c = pasClienti().filter(function(z){ return z.id === clientId; })[0]; if(!c || !gridStatoTempo(c)) return;
+  gridRiconfermaSegna(c, si);
+  pasSalva(c); pasAdmin(); try{ clDisegna(); }catch(e){} if(window.avvBadge) window.avvBadge();
 }
 /* il trainer chiede di restare in Grid (nella finestra prima della scadenza, o dopo la scadenza per riattivarlo) */
 function gridChiediProroga(c, pt){
@@ -12009,23 +12041,28 @@ function gridDecidiProroga(clientId, mesi){
 function gridChiudi(c){
   var t = gridTempo(c); if(!t) return;
   var r = gridProrogaInAttesa(c); if(r){ r.stato = 'decaduta'; r.deciso = oraVera(); }
-  if(t.scadenza){ t.chiuso = giornoVero(); t.scadenza = null; }
+  if(t.scadenza || t.riconferma){ t.chiuso = giornoVero(); t.scadenza = null; }   /* la riconferma resta: se rientra entro un mese il conto continua */
 }
 /* quello che l'Admin deve decidere per Grid: richieste di restare, clienti in Grid senza scadenza */
-function gridDaDecidere(){ return pasClienti().filter(function(c){ if(c.state && c.state.uscito) return false; var s = gridStatoTempo(c); return s && (s.attesa || s.k === 'senza'); }); }
+function gridDaDecidere(){ return pasClienti().filter(function(c){ if(c.state && c.state.uscito) return false; var s = gridStatoTempo(c); return s && (s.attesa || s.k === 'senza' || s.ricDaDecidere); }); }
 /* nel quadro del cliente in Grid: fino a quando si scrive, e la richiesta di restare quando serve */
 function gridRigaQuadro(c){
   var g = gridStatoTempo(c); if(!g) return '';
   var r = g.attesa, chiedi = r ? '<span class="gr-att">richiesta inviata il ' + pasQuando(r.ts) + ' da ' + clEsc(r.pt) + '</span>'
         : '<button type="button" class="gr-chiedi" data-grid-chiedi' + (clPt() ? '' : ' disabled title="Prima scegli chi sei"') + '>' + (g.k === 'scaduto' ? 'Chiedi di riattivarlo' : 'Chiedi di restare') + '</button>';
+  function fra(n){ return n === 0 ? 'oggi' : 'fra ' + n + (n === 1 ? ' giorno' : ' giorni'); }
+  /* 14/12: sempre le due date, così il trainer sa con anticipo: fino a quando si scrive, e la riconferma dei 6 mesi (la decide l'Admin) */
+  var ricT = g.riconferma ? '<span class="gr-ric' + (g.ricNo ? ' no' : g.ricDaDecidere ? ' vicina' : '') + '">' + (g.ricNo ? 'non riconfermato: solo lettura dal ' + gridFmt(g.riconferma)
+           : 'riconferma dell\u2019Admin entro il ' + gridFmt(g.riconferma)) + '</span>' : '';
   if(g.k === 'senza') return '<div class="cl-stato st-grid">Grid senza scadenza: la imposta l\u2019Admin</div>';
-  if(g.k === 'attivo') return '<div class="cl-stato st-grid">Grid fino al ' + gridFmt(g.scadenza) + '</div>';
-  if(g.k === 'proroga') return '<div class="cl-stato st-grid urgente">Grid scade il ' + gridFmt(g.scadenza) + (g.giorni === 0 ? ', oggi' : ', fra ' + g.giorni + (g.giorni === 1 ? ' giorno' : ' giorni')) + ' ' + chiedi + '</div>';
-  return '<div class="cl-stato st-grid scaduto">Grid scaduto il ' + gridFmt(g.scadenza) + ': solo lettura ' + chiedi + '</div>';
+  if(g.k === 'scaduto') return '<div class="cl-stato st-grid scaduto">' + (g.perRiconferma ? 'Grid non riconfermato dal ' + gridFmt(g.riconferma) : 'Grid scaduto il ' + gridFmt(g.scadenza)) + ': solo lettura ' + chiedi + '</div>';
+  var vicina = g.giorni < g.finestra;
+  return '<div class="cl-stato st-grid' + (g.k === 'proroga' ? ' urgente' : '') + '">Grid fino al ' + gridFmt(g.scadenza) + ', ' + fra(g.giorni) + ' ' + (vicina ? chiedi + ' ' : '') + ricT + '</div>';
 }
 /* nell'elenco, accanto a "Grid": solo quando serve guardarci (scade a breve, scaduto) */
-function gridSegnoElenco(c){ var g = gridStatoTempo(c); if(!g || (g.k !== 'proroga' && g.k !== 'scaduto')) return '';
-  return '<i class="gr-segno ' + g.k + '">' + (g.k === 'scaduto' ? ' · scaduto' : ' · scade ' + gridFmt(g.scadenza).slice(0, 5)) + '</i>'; }
+/* 14/12: sempre, così si vede a colpo d'occhio quanto resta (alla prima delle due date: scadenza o riconferma) */
+function gridSegnoElenco(c){ var g = gridStatoTempo(c); if(!g) return '';
+  return '<i class="gr-segno ' + g.k + '">' + (g.k === 'senza' ? ' · senza data' : g.k === 'scaduto' ? (g.perRiconferma ? ' · da riconfermare' : ' · scaduto') : ' · ' + g.giorniFine + ' gg') + '</i>'; }
 /* i tasti dei mesi (1…6): si approva scegliendo per quanto */
 function gridTastiMesi(attr){
   var h = '<span class="gr-mesi" title="Per quanti mesi si può scrivere in Grid">';
@@ -12147,10 +12184,14 @@ function pasAdmin(){
   var gdd = gridDaDecidere();
   if(gdd.length) h += '<h4 class="gr-tit"' + (fuori.length ? ' style="margin-top:18px"' : '') + '>Grid · ' + gdd.length + '</h4>' + gdd.map(function(c){
       var gs = gridStatoTempo(c), r = gs.attesa;
-      var testo = r ? (gs.k === 'scaduto' ? 'Grid scaduto il ' + gridFmt(gs.scadenza) + ': ' + clEsc(r.pt) + ' chiede di riattivarlo'
+      /* la riconferma dei 6 mesi ha la sua riga, con Sì / No; le richieste di restare e chi è senza scadenza scelgono i mesi */
+      var ric = gs.ricDaDecidere ? '<div class="pas-riga grid-t ric"><b>' + clEsc(c.id) + '</b><span>Riconferma di Grid entro il ' + gridFmt(gs.riconferma)
+           + (gs.ingresso ? ' (in Grid dal ' + gridFmt(gs.ingresso) + ')' : '') + '</span><span class="pas-fa"><button type="button" class="si" data-grid-ric="' + clEsc(c.id) + '">Riconferma</button><button type="button" data-grid-ricno="' + clEsc(c.id) + '">No</button></span></div>' : '';
+      if(!r && gs.k !== 'senza') return ric;
+      var testo = r ? (gs.k === 'scaduto' ? (gs.perRiconferma ? 'Grid non riconfermato' : 'Grid scaduto il ' + gridFmt(gs.scadenza)) + ': ' + clEsc(r.pt) + ' chiede di riattivarlo'
                                             : 'Grid scade il ' + gridFmt(gs.scadenza) + ': ' + clEsc(r.pt) + ' chiede di restare')
                     : 'In Grid senza scadenza: per quanto si può ancora scrivere?';
-      return '<div class="pas-riga grid-t"><b>' + clEsc(c.id) + '</b><span>' + testo + '</span><span class="pas-fa">'
+      return ric + '<div class="pas-riga grid-t"><b>' + clEsc(c.id) + '</b><span>' + testo + '</span><span class="pas-fa">'
            + gridTastiMesi('data-grid-cl="' + clEsc(c.id) + '"') + (r ? '<button type="button" data-grid-no="' + clEsc(c.id) + '">No</button>' : '') + '</span></div>';
     }).join('');
   h += '<h4' + (fuori.length || gdd.length ? ' style="margin-top:18px"' : '') + '>Cambi di protocollo da approvare' + (att.length ? ' · ' + att.length : '') + '</h4>';
@@ -12302,6 +12343,8 @@ window.addEventListener('load', function(){
     if((e = t.closest('[data-fr-resta]'))){ fuoriDecidi(e.getAttribute('data-fr-resta'), true); return; }
     if((e = t.closest('[data-fr-cambia]'))){ fuoriDecidi(e.getAttribute('data-fr-cambia'), false); return; }
     if((e = t.closest('[data-grid-no]'))){ gridDecidiProroga(e.getAttribute('data-grid-no'), 'no'); return; }
+    if((e = t.closest('[data-grid-ric]'))){ gridRiconferma(e.getAttribute('data-grid-ric'), true); return; }
+    if((e = t.closest('[data-grid-ricno]'))){ if(window.confirm(e.getAttribute('data-grid-ricno') + ': Grid non riconfermato?\n\nDal giorno della riconferma la scheda resta in sola lettura.')) gridRiconferma(e.getAttribute('data-grid-ricno'), false); return; }
     if((e = t.closest('[data-grid-cl][data-mesi]'))){ gridDecidiProroga(e.getAttribute('data-grid-cl'), +e.getAttribute('data-mesi')); return; }
     if((e = t.closest('[data-pas-si]'))) pasDecidi(e.getAttribute('data-pas-cl'), e.getAttribute('data-pas-si'), 'si', e.hasAttribute('data-mesi') ? +e.getAttribute('data-mesi') : undefined);
     else if((e = t.closest('[data-pas-no]'))) pasDecidi(e.getAttribute('data-pas-cl'), e.getAttribute('data-pas-no'), 'no');
@@ -12693,6 +12736,11 @@ function demoGenera(){
     var oggi = giornoVero(), sc = pasGiorno(oraVera() + caso[1] * 86400000), dal = gridPiuMesi(sc, -caso[2]);
     var t = gridTempoDi(c); t.scadenza = sc; t.periodi = [{dal:dal, al:sc, mesi:caso[2], tipo:'ingresso', deciso:Date.parse(dal)}];
     t.richieste = caso[0] === 'proroga' ? [{id:'gdemo' + i, ts:oraVera() - 86400000, pt:'PR', stato:'attesa', scadenza:sc}] : [];
+    /* 14/12 la riconferma dei 6 mesi: dall'ingresso in Grid (la prima seduta in Grid); le riconferme già passate risultano date.
+       Nessuna data spostata a mano: la riconferma da decidere compare in Admin quando cade davvero (si prova con l'orologio nelle prove). */
+    var sg = clSedute(c).filter(function(x){ return x.proto === 'grid'; }), ing = sg.length ? sg[0].date : dal;
+    t.ingresso = ing; t.riconferma = gridPiuMesi(ing, GRID_RICONFERMA_MESI); t.riconferme = [];
+    while(t.riconferma < oggi){ t.riconferme.push({entro:t.riconferma, si:true, deciso:Date.parse(t.riconferma)}); t.riconferma = gridPiuMesi(t.riconferma, GRID_RICONFERMA_MESI); }
   });
   window._demoStat = STAT;
   return out;
@@ -13464,7 +13512,7 @@ window.addEventListener('load', function(){
   .cl-chiera b{font-size:14px !important;letter-spacing:0.5px !important;}
   .cl-ultimo{width:66px !important;height:62px !important;}
   .cl-ultimo span{letter-spacing:0.5px !important;font-size:8px !important;}
-  .cl-ultimo span{max-width:100%;padding:0 3px;box-sizing:border-box;text-align:center;line-height:1.2;white-space:normal;}   /* 14/12: "da impostare" va a capo dentro la casella invece di uscire */
+  .cl-r.st-nuovo .cl-ultimo span,.cl-r.st-attesa .cl-ultimo span{max-width:100%;padding:0 3px;box-sizing:border-box;text-align:center;line-height:1.2;white-space:normal;}   /* 14/12: "da impostare" va a capo dentro la casella invece di uscire */
   .cl-ultimo b{font-size:21px !important;}
   @media (min-width:1500px){ #cl-testa .c{font-size:9px;letter-spacing:2px;} .cl-r.st-nuovo .cl-ultimo b,.cl-r.st-attesa .cl-ultimo b{font-size:15px !important;letter-spacing:2px !important;} .cl-chiera, #cl-testa .b{width:76px !important;} .cl-chiera b{font-size:16px !important;} #cl-testa .b{font-size:9px;letter-spacing:2px;} .cl-ultimo, #cl-testa .c{width:96px !important;} }
   .cl-sotto{overflow:hidden;margin-top:6px !important;}

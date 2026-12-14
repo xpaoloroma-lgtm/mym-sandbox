@@ -25,7 +25,7 @@ I CONCETTI
 7. STORIA. Niente si cancella: i passaggi e il diario crescono soltanto. Ogni passaggio fatto ha il suo segno nel diario.
 8. LE PAGINE DICONO LA STESSA COSA. L'elenco e il quadro mostrano lo stesso protocollo e lo stesso stato del modello.
 9. USCITA. Un cliente uscito non entra e non chiede passaggi; rientrando torna com'era (stesso protocollo, stessa storia).
-10. GRID A TEMPO (12/12). In Grid si scrive solo fino alla scadenza che l'Admin ha dato (da 1 a 6 mesi). Dopo, Grid si vede
+10. GRID A TEMPO (12/12). In Grid si scrive solo fino alla scadenza che l'Admin ha dato (da 1 a 5 mesi; e ogni 6 mesi la riconferma, 14/12). Dopo, Grid si vede
    ma non si scrive. Per restare il trainer chiede negli ultimi 15 giorni (10 se il periodo è di 1 mese) o dopo la scadenza;
    c'è al massimo una richiesta aperta; i mesi di una proroga partono dalla scadenza. Uscendo da Grid il periodo si chiude.
 """
@@ -64,6 +64,14 @@ window.MODELLO = {
       if(t && (t.richieste || []).filter(function(r){ return r.stato === 'attesa'; }).length > 1) e.push('10 più di una richiesta di restare');
       if(t && t.scadenza){ var ult = t.periodi[t.periodi.length - 1]; if(!ult || ult.al !== t.scadenza || ult.mesi < 1 || ult.mesi > GRID_MESI_MAX) e.push('10 scadenza senza il suo periodo');
         else if(ult.al !== gridPiuMesi(ult.dal, ult.mesi)) e.push('10 periodo di ' + ult.mesi + ' mesi sbagliato'); }
+      /* 14/12: chi è in Grid con una scadenza ha anche la riconferma, entro 6 mesi; passata la riconferma (o scadenza) non si scrive */
+      var gs10 = gridStatoTempo(c);
+      if(gs10 && gs10.scadenza){
+        if(!gs10.riconferma) e.push('10 in Grid senza riconferma');
+        else if(gridGiorniFra(giornoVero(), gs10.riconferma) > 186) e.push('10 riconferma oltre i 6 mesi: ' + gs10.riconferma);
+        var passata = gs10.giorni < 0 || gs10.giorniRic < 0;
+        if(passata === gridModificabile(c)) e.push('10 ' + (passata ? 'passata la data ma si scrive' : 'nelle date ma non si scrive'));
+      }
     }
     if(proto !== 'grid' && t && t.scadenza) e.push('10 fuori da Grid con una scadenza aperta');
     var fr = null; try{ fr = fuoriRegola(c); }catch(x){ e.push('5 fuoriRegola: ' + x.message); }
@@ -137,7 +145,7 @@ CAMMINO = r"""(function(PASSI, SEME){
       var r = pasInAttesa(c); if(!r) continue;
       var si = caso() < 0.6, ora = pasRegola(c, r.da, r.a), mesi = 1 + Math.floor(caso() * 6);
       pasDecidi(c.id, r.id, si ? 'si' : 'no', r.a === 'grid' ? mesi : undefined);
-      if(si && ora !== 'no' && r.a === 'grid' && (gridTempo(c) || {}).scadenza !== gridPiuMesi(giornoVero(), mesi)) errori.push('10 approvato Grid per ' + mesi + ' mesi ma la scadenza è ' + (gridTempo(c) || {}).scadenza);
+      if(si && ora !== 'no' && r.a === 'grid' && (gridTempo(c) || {}).scadenza !== gridPiuMesi(giornoVero(), Math.min(mesi, GRID_MESI_MAX))) errori.push('10 approvato Grid per ' + mesi + ' mesi ma la scadenza è ' + (gridTempo(c) || {}).scadenza);
       if(si && ora !== 'no' && csCurrentProto(c) !== r.a) errori.push('2 approvato ma il protocollo non è cambiato');
       if(si && ora === 'no' && r.stato === 'approvato') errori.push('4 approvato un passaggio diventato impossibile');
       if(!si && (csCurrentProto(c) || 'nuovo') !== (r.da === 'nuovo' ? 'nuovo' : r.da) && r.da !== 'nuovo') errori.push('2 rifiutato ma il protocollo è cambiato');
@@ -165,10 +173,15 @@ CAMMINO = r"""(function(PASSI, SEME){
       if(ok !== (!gs.attesa && (gs.k === 'proroga' || gs.k === 'scaduto'))) errori.push('10 richiesta di restare ' + (ok ? 'accettata' : 'rifiutata') + ' con Grid ' + gs.k);
       if(ok && caso() < 0.7){ var sc1 = gridTempo(c).scadenza, scaduto = gs.k === 'scaduto', m = 1 + Math.floor(caso() * 6);
         gridDecidiProroga(c.id, m);
-        var atteso = gridPiuMesi(scaduto ? giornoVero() : sc1, m);
+        /* i mesi partono dalla scadenza se non è passata (anche quando a bloccare era la riconferma), sennò da oggi; al massimo 5 */
+        var atteso = gridPiuMesi(sc1 && sc1 >= giornoVero() ? sc1 : giornoVero(), Math.min(m, GRID_MESI_MAX));
         if(gridTempo(c).scadenza !== atteso) errori.push('10 proroga di ' + m + ' mesi: scadenza ' + gridTempo(c).scadenza + ' invece di ' + atteso);
         if(!gridModificabile(c)) errori.push('10 prorogato ma non si scrive'); }
       else if(ok){ gridDecidiProroga(c.id, 'no'); }
+      /* 14/12 la riconferma dei 6 mesi, quando è da decidere: sì o no a caso */
+      var g2 = gridStatoTempo(c);
+      if(g2 && g2.ricDaDecidere && caso() < 0.6){ var ric0 = g2.riconferma, si2 = caso() < 0.7; gridRiconferma(c.id, si2);
+        if(si2 && gridTempo(c).riconferma !== gridPiuMesi(ric0 >= giornoVero() ? ric0 : giornoVero(), 6)) errori.push('10 riconferma: la prossima è ' + gridTempo(c).riconferma); }
     } else if(az === 'vede'){
       _clAperto = c.id; _clPtScelto = {id:c.id, pt:'PR'};
     }

@@ -1,6 +1,9 @@
 """
 GRID A TEMPO (12/12/2026, Paolo). Le regole sono in test_modello.py (concetto 10); qui i casi uno per uno.
-- L'ingresso in Grid si approva scegliendo i mesi (1…6). Senza mesi non si approva.
+- L'ingresso in Grid si approva scegliendo i mesi (1…5, dal 14/12). Senza mesi non si approva.
+- 14/12: ogni 6 mesi in Grid serve la RICONFERMA dell'Admin (Sì / No), qualunque cosa succeda. Il conto dei 6 mesi non si azzera
+  uscendo e rientrando: riparte solo dopo almeno un mese fuori da Grid. Senza riconferma (o con il No) dal giorno della riconferma
+  Grid è in sola lettura. Il tempo che resta si vede sempre: nell'elenco ("· 40 gg") e nel quadro (le due date).
 - Fino alla scadenza si scrive; dopo, Grid si vede ma non si scrive (le sedute sì).
 - Il trainer chiede di restare negli ultimi 15 giorni (10 se il periodo è di 1 mese) o dopo la scadenza; una richiesta alla volta.
 - Proroga: i mesi partono dalla scadenza. Riattivazione (era scaduto): partono da oggi. No: alla scadenza si blocca.
@@ -69,6 +72,7 @@ def test_admin_approva_grid_coi_tasti_dei_mesi(g):
     pid = pg.js("pasInAttesa(%s).id" % c)
     sel = '[data-pas-si="%s"][data-mesi="3"]' % pid
     assert pg.js("!!document.querySelector(%s)" % json.dumps(sel)), 'al posto di Approva, i mesi'
+    assert pg.js("[].map.call(document.querySelectorAll('[data-pas-si=\"%s\"][data-mesi]'),function(b){return +b.getAttribute('data-mesi')})" % pid) == [1, 2, 3, 4, 5], 'da 1 a 5 mesi'
     pg.p.click(sel); pg.aspetta(300)
     assert pg.js("csCurrentProto(%s)" % c) == 'grid'
     assert pg.js("gridTempo(%s).periodi[0].mesi" % c) == 3
@@ -185,3 +189,102 @@ def test_verso_grid_sempre_richiesta(sandbox):
     """senza richiesta non c'è il momento in cui l'Admin sceglie i mesi: verso Grid non può essere libero"""
     pg = sandbox(960)
     assert pg.js("Object.keys(PAS_REGOLE).filter(function(r){return r!=='grid' && PAS_REGOLE[r].grid!=='R'})") == []
+
+
+# ── 14/12: la riconferma ogni 6 mesi ──────────────────────────────────
+
+def test_mesi_al_massimo_cinque(g):
+    pg = g()
+    cid, c = _in_grid(pg, 9)
+    assert pg.js("gridTempo(%s).periodi.slice(-1)[0].mesi" % c) == 5
+    pg.nessun_errore()
+
+
+def test_riconferma_fissata_all_ingresso_e_sempre_visibile(g):
+    pg = g(960)
+    cid, c = _in_grid(pg, 2)
+    assert pg.js("gridTempo(%s).riconferma" % c) == pg.js("gridPiuMesi(giornoVero(),6)")
+    pg.js("_clProto=''; _clAperto=%s;_clPtScelto={id:%s,pt:'Ale'};clDisegna()" % (json.dumps(cid), json.dumps(cid))); pg.aspetta(200)
+    q = pg.js("document.getElementById('cl-scheda').textContent")
+    assert 'Grid fino al' in q and 'riconferma' in q and pg.js("gridFmt(gridTempo(%s).riconferma)" % c) in q
+    seg = pg.js("document.querySelector('.cl-r[data-cl-id=\"%s\"] .gr-segno').textContent" % cid)
+    assert seg.strip() == '· %d gg' % pg.js("gridStatoTempo(%s).giorniFine" % c), seg
+    pg.nessun_errore()
+
+
+def test_riconferma_si(g):
+    pg = g()
+    cid, c = _in_grid(pg, 5)
+    ric = pg.js("gridTempo(%s).riconferma" % c)
+    _sposta(pg, pg.js("gridGiorniFra(giornoVero(),%s)" % json.dumps(ric)) - 20)
+    assert cid not in pg.js("gridDaDecidere().map(function(c){return c.id})"), 'non ancora'
+    _sposta(pg, 6)   # 14 giorni prima
+    assert cid in pg.js("gridDaDecidere().map(function(c){return c.id})"), 'da 15 giorni prima è in Admin'
+    pg.js("adminOpen()"); pg.aspetta(300)
+    assert 'Riconferma di Grid entro il ' + pg.js("gridFmt(%s)" % json.dumps(ric)) in pg.js("document.getElementById('admin-modal').textContent")
+    pg.p.click('[data-grid-ric=%s]' % json.dumps(cid)); pg.aspetta(300)
+    assert pg.js("gridTempo(%s).riconferma" % c) == pg.js("gridPiuMesi(%s,6)" % json.dumps(ric)), 'altri 6 mesi dalla data di riconferma'
+    assert cid not in pg.js("gridDaDecidere().map(function(c){return c.id})")
+    assert 'Grid riconfermato' in pg.js("JSON.stringify(%s.state.journal)" % c)
+    pg.nessun_errore()
+
+
+def test_riconferma_no_o_dimenticata_solo_lettura(g):
+    for come in ('no', 'niente'):
+        pg = g()
+        cid, c = _in_grid(pg, 5)
+        pg.js("gridDaiMesi(%s,5,'proroga')" % c)   # la scadenza va oltre la riconferma: conta la prima delle due
+        ric = pg.js("gridTempo(%s).riconferma" % c)
+        assert pg.js("gridStatoTempo(%s).fine" % c) == ric
+        _sposta(pg, pg.js("gridGiorniFra(giornoVero(),%s)" % json.dumps(ric)) - 3)
+        if come == 'no':
+            pg.js("gridRiconferma(%s,false)" % json.dumps(cid))
+            assert pg.js("gridModificabile(%s)" % c), 'fino al giorno della riconferma si scrive (tempo per cambiare protocollo)'
+            assert cid not in pg.js("gridDaDecidere().map(function(c){return c.id})")
+        _sposta(pg, 4)
+        assert pg.js("gridStatoTempo(%s).k" % c) == 'scaduto' and not pg.js("gridModificabile(%s)" % c), come
+        assert pg.js("gridStatoTempo(%s).perRiconferma" % c)
+        pg.js("_clAperto=%s;_clPtScelto={id:%s,pt:'Ale'};clDisegna()" % (json.dumps(cid), json.dumps(cid))); pg.aspetta(150)
+        assert 'non riconfermato' in pg.js("document.getElementById('cl-scheda').textContent")
+        # il trainer chiede di riattivarlo; l'Admin dà i mesi: vale anche come riconferma
+        assert pg.js("gridChiediProroga(%s,'Ale')" % c)
+        pg.js("gridDecidiProroga(%s,2)" % json.dumps(cid))
+        assert pg.js("gridModificabile(%s)" % c) and pg.js("gridTempo(%s).riconferma" % c) == pg.js("gridPiuMesi(giornoVero(),6)")
+        pg.nessun_errore()
+
+
+def _esci_e_rientra(pg, cid, c, giorni_fuori):
+    pg.js("_pasApre={id:%s,a:'open',motivo:'obiettivo',nota:''}; pasManda(%s,'Ale')" % (json.dumps(cid), c))
+    assert pg.js("csCurrentProto(%s)" % c) == 'open'
+    _sposta(pg, giorni_fuori)
+    pg.js("_pasApre={id:%s,a:'grid',motivo:'infortunio',nota:''}; pasManda(%s,'Ale')" % (json.dumps(cid), c))
+    pg.js("pasDecidi(%s,%s,'si',2)" % (json.dumps(cid), json.dumps(pg.js("pasInAttesa(%s).id" % c))))
+    assert pg.js("csCurrentProto(%s)" % c) == 'grid'
+
+
+def test_uscire_e_rientrare_non_azzera_i_sei_mesi(g):
+    pg = g()
+    cid, c = _in_grid(pg, 3)
+    ric = pg.js("gridTempo(%s).riconferma" % c)
+    _sposta(pg, 40)
+    _esci_e_rientra(pg, cid, c, 1)
+    assert pg.js("gridTempo(%s).riconferma" % c) == ric, 'un giorno fuori: il conto continua'
+    pg.nessun_errore()
+
+
+def test_dopo_un_mese_fuori_il_conto_riparte(g):
+    pg = g()
+    cid, c = _in_grid(pg, 3)
+    ric = pg.js("gridTempo(%s).riconferma" % c)
+    _sposta(pg, 40)
+    _esci_e_rientra(pg, cid, c, 32)
+    assert pg.js("gridTempo(%s).riconferma" % c) == pg.js("gridPiuMesi(giornoVero(),6)") != ric
+    pg.nessun_errore()
+
+
+def test_admin_tasti_riconferma_e_mesi(g):
+    pg = g(960)
+    pg.js("adminOpen()"); pg.aspetta(300)
+    mesi = pg.js("[].map.call(document.querySelectorAll('#pas-admin .grid-t [data-mesi]'),function(b){return +b.getAttribute('data-mesi')})")
+    assert mesi and max(mesi) == 5
+    pg.nessun_errore()

@@ -11,7 +11,7 @@ html,body{height:100%;}
 body{margin:0;background:#0d0c0a;color:var(--txt);font-family:"Exo 2","Segoe UI",Arial,sans-serif;display:flex;flex-direction:column;}
 header{flex:none;height:56px;display:flex;align-items:center;gap:10px;padding:0 24px;border-bottom:1px solid rgba(222,190,120,.22);font-size:12px;letter-spacing:3px;text-transform:uppercase;}
 header .g{color:var(--gold-txt);} header .m{color:var(--move);} header .s{color:var(--lo);} header .d{margin-left:auto;color:var(--lo);letter-spacing:2px;}
-main{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1.12fr) minmax(0,1fr);gap:12px;padding:12px;}
+main{flex:1;min-height:0;display:grid;grid-template-columns:224px minmax(0,0.86fr) minmax(0,1.14fr);gap:12px;padding:12px;}   /* 15/12: blocchi un po' più stretti, a destra lo storico di Move */
 .col{min-height:0;min-width:0;display:flex;flex-direction:column;gap:12px;}
 .et{font-size:9px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--lo);}
 
@@ -19,7 +19,14 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1.12f
    "1 · 2 · Cardio" con l'esercizio. Nella seduta è solo più grande; nell'elenco per sceglierlo è alla misura dell'editor.
    La barra è neutra: in Move il colore non ha ancora un significato. */
 .blocchi{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(212,168,74,.4) transparent;}
-.bk{border:1px solid var(--line);border-left:3px solid rgba(200,196,186,.55);border-radius:2px;padding:12px 14px;background:rgba(26,24,21,.5);}
+.bk{position:relative;border:1px solid var(--line);border-left:3px solid transparent;border-radius:2px;padding:12px 14px;background:rgba(26,24,21,.5);}
+/* 15/12: la barra a sinistra dice le FAMIGLIE del blocco (gli stimoli): un colore per famiglia, divisa se sono più d'una */
+.bk::before{content:'';position:absolute;left:-3px;top:-1px;bottom:-1px;width:3px;background:var(--bar,rgba(200,196,186,.45));}
+.fams{display:flex;flex-wrap:wrap;gap:4px 10px;margin:-2px 0 6px;}
+.fam{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:rgba(225,220,205,.8);white-space:nowrap;}
+.fam::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--fc);}
+.bk-pos{font-size:9px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:var(--lo);margin-left:auto;padding-left:8px;white-space:nowrap;}
+.blocchi .fams{margin:-4px 0 10px;} .blocchi .fam{font-size:10.5px;}
 .bk-n{display:flex;align-items:center;gap:8px;font-size:17px;color:var(--txt);letter-spacing:.5px;margin-bottom:6px;}
 .bk-r{font-size:14px;color:var(--lo);line-height:1.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .bk-r i{font-style:normal;display:inline-block;width:60px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(190,204,218,.45);}
@@ -43,6 +50,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1.12f
 .filtri{flex:none;display:flex;flex-wrap:wrap;gap:5px;padding:8px 12px 10px;border-bottom:1px solid var(--line);}
 .filtri button{height:28px;padding:0 9px;border:1px solid var(--line);background:none;color:var(--lo);font:600 9px "Exo 2",sans-serif;letter-spacing:1.6px;text-transform:uppercase;cursor:pointer;}
 .filtri button.on{border-color:rgba(212,168,74,.75);color:var(--gold-txt);background:rgba(212,168,74,.08);}
+.filtri .fsep{flex-basis:100%;height:0;}
+.filtri button.ff{display:inline-flex;align-items:center;gap:5px;padding:0 7px;letter-spacing:1px;}
+.filtri button.ff::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--fc);}
+.filtri button.ff.on{border-color:var(--fc);color:var(--txt);background:color-mix(in srgb,var(--fc) 14%,transparent);}
 .bl{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(212,168,74,.4) transparent;}
 .bl .bk{flex:none;cursor:grab;} .bl .bk:hover{border-color:rgba(212,168,74,.6);} .bl .bk.gia{opacity:.45;cursor:default;} .bl .bk.gia:hover{border-color:var(--line);}
 .bl .bk-n{font-size:15px;} .bl .bk-r{font-size:13px;} .bl .bk-r i{width:50px;font-size:9px;}
@@ -143,9 +154,39 @@ body.trascina{user-select:none;}
 .barra .sep{width:1px;height:18px;background:var(--line);margin:0 4px;}
 .carta{flex:1;min-height:0;overflow:auto;padding:12px 16px 16px;font-size:18px;font-weight:400;line-height:1.5;color:rgb(246,236,210);outline:0;scrollbar-width:thin;scrollbar-color:rgba(212,168,74,.4) transparent;}
 .carta ul,.carta ol{margin:4px 0;padding-left:26px;} .carta li{margin:2px 0;}
-.carta:empty::before{content:'Note';color:rgba(190,204,218,.3);}
 
-@media (max-width:880px){ main{grid-template-columns:206px minmax(0,1.1fr) minmax(0,1fr);gap:10px;padding:10px;} .blocchi .bk-r{font-size:17px;} .blocchi .bk-n{font-size:20px;} .blocchi .bk-r i{width:62px;} .cella .nm{font-size:17px;} .rf li{font-size:17px;} .chi .nome{font-size:22px;} .carta{font-size:17px;} .b-su .nome{font-size:14px;} }
+/* 15/12 lo storico di Move nel pannello a destra */
+#tl-panel.sto-fisso{width:344px !important;}
+#tl-panel.sto-fisso.mv-fisso{transform:none !important;box-shadow:none !important;}
+#tl-panel.sto-fisso.mv-fisso::after{display:none;}
+#tl-panel .tl-panel-header{display:flex;align-items:center;justify-content:space-between;}
+.mv-fissa{font:inherit;font-size:9px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold-txt);background:none;border:1px solid rgba(212,168,74,.45);padding:4px 8px;cursor:pointer;}
+.mv-fissa:hover{background:rgba(212,168,74,.1);}
+#mv-sto{flex:none;padding:12px 14px 14px;border-bottom:1px solid rgba(180,195,210,.12);max-height:62%;overflow-y:auto;scrollbar-width:thin;}
+.mv-t{font-size:10px;font-weight:600;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold-txt);margin-bottom:10px;}
+.mv-t span{color:var(--lo);font-weight:400;letter-spacing:1.4px;margin-left:6px;}
+.mv-vuoto,.mv-nota{font-size:12px;color:var(--lo);line-height:1.45;margin-top:8px;}
+.mv-r{display:grid;grid-template-columns:96px repeat(var(--n),minmax(0,1fr)) 30px;align-items:center;height:19px;}
+.mv-l{font-size:11px;color:rgba(225,220,205,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mv-r.mai .mv-l{color:var(--lo);}
+.mv-c{display:flex;align-items:center;justify-content:center;height:100%;font-style:normal;}
+.mv-c::before{content:'';width:3px;height:3px;border-radius:50%;background:rgba(200,196,186,.18);}
+.mv-c b{width:10px;height:10px;border-radius:50%;position:absolute;}
+.mv-c{position:relative;}
+.mv-c.oggi{background:rgba(212,168,74,.06);}
+.mv-c.acc,.mv-sd.acc{background:rgba(212,168,74,.16);}
+.mv-n{font-size:11px;color:var(--lo);text-align:right;font-variant-numeric:tabular-nums;}
+.mv-h{height:16px;} .mv-h .mv-c{font-size:9px;color:var(--lo);font-variant-numeric:tabular-nums;} .mv-h .mv-c::before{display:none;} .mv-h .mv-c.oggi{color:var(--gold-txt);font-size:8px;}
+.mv-h .mv-n{font-size:9px;}
+.mv-s{font-size:8.5px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--lo);margin:8px 0 2px;}
+.mv-dal{font-size:10px;color:var(--lo);margin-top:6px;text-align:right;letter-spacing:.5px;}
+.mv-el{margin-top:12px;display:flex;flex-direction:column;gap:2px;}
+.mv-sd{padding:6px 6px 7px;border-top:1px solid rgba(180,195,210,.08);}
+.mv-sd-d{font-size:10px;letter-spacing:1px;color:var(--lo);margin-bottom:4px;font-variant-numeric:tabular-nums;}
+.mv-sd.oggi .mv-sd-d{color:var(--gold-txt);text-transform:uppercase;letter-spacing:2px;font-size:9px;}
+.mv-b{display:inline-block;position:relative;font-size:12px;color:rgba(235,228,210,.92);padding:2px 7px 2px 9px;margin:0 4px 4px 0;background:rgba(26,24,21,.7);border:1px solid rgba(180,195,210,.12);}
+.mv-b::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--bar);}
+@media (max-width:880px){ main{grid-template-columns:200px minmax(0,0.9fr) minmax(0,1.1fr);gap:10px;padding:10px;} .blocchi .bk-r{font-size:17px;} .blocchi .bk-n{font-size:20px;} .blocchi .bk-r i{width:62px;} .cella .nm{font-size:17px;} .rf li{font-size:17px;} .chi .nome{font-size:22px;} .carta{font-size:17px;} .b-su .nome{font-size:14px;} }
 </style></head><body>
 <header><span class="g">Sandbox</span><span class="s">›</span><span class="m">Move</span><span class="s">›</span><span>Cliente di esempio</span><span class="d">gio 26 nov</span></header>
 <main>
@@ -186,6 +227,11 @@ body.trascina{user-select:none;}
 <script src="rf-dati.js"></script>
 <script>
 /* i blocchi: gli stessi dell'editor (vedi move-esempi.js). Nella seduta non si segna "fatto": un blocco messo nella seduta è un blocco della seduta. */
+/* le famiglie del blocco (dai suoi esercizi, foglio Esercizi; nella demo quelle di esempio) e la sua posizione */
+var ESE = null;
+function famDi(b){ return moveFamiglie(b, ESE); }
+function testaBlocco(b){ var f = famDi(b); return f.length ? '<div class="fams">' + moveEtichette(f) + '</div>' : ''; }
+function stileBlocco(b){ return ' style="--bar:' + moveBarra(famDi(b)) + '"'; }
 function righe(b){ return '<div class="bk-r"><i>1</i>' + (b.e[0] || '—') + '</div><div class="bk-r"><i>2</i>' + (b.e[1] || '—') + '</div><div class="bk-r"><i>Cardio</i>' + (b.cardio || '—') + '</div>'; }
 /* ═══ LA SEDUTA: POSTI E TRASCINAMENTO, come in Self ═══
    La seduta ha dei POSTI: sempre almeno tre, numerati. Un posto vuoto si vede (numero + "trascina qui"); quando i posti sono tutti pieni ne compare uno in più in fondo.
@@ -200,8 +246,8 @@ function disegna(){
   var a = mostrati();
   document.getElementById('blocchi').innerHTML = a.map(function(b, i){
     if(!b) return '<div class="posto vuoto' + (i >= 3 ? ' oltre' : '') + '" data-i="' + i + '"><i class="pt"></i><span class="pn">' + (i + 1) + '</span><span class="ph">trascina qui</span></div>';
-    return '<div class="posto" data-i="' + i + '"><div class="bk" data-key="' + b.id + '"><div class="bk-n"><span>' + (b.nome || 'Senza nome') + '</span>'
-      + '<button class="via" type="button" data-via="' + b.id + '" title="Togli il blocco" aria-label="Togli il blocco"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div>' + righe(b) + '</div></div>';
+    return '<div class="posto" data-i="' + i + '"><div class="bk" data-key="' + b.id + '"' + stileBlocco(b) + '><div class="bk-n"><span>' + (b.nome || 'Senza nome') + '</span>' + (function(){ var ps = movePosizioni(b, ESE); return ps.length ? '<span class="bk-pos">' + ps.join(' · ') + '</span>' : ''; })()
+      + '<button class="via" type="button" data-via="' + b.id + '" title="Togli il blocco" aria-label="Togli il blocco"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div>' + testaBlocco(b) + righe(b) + '</div></div>';
   }).join('');
   if(drag && drag.on && drag.src.da === 'sed'){ var k = document.querySelector('#blocchi .bk[data-key="' + drag.src.id + '"]'); if(k) k.classList.add('alzato'); }
 }
@@ -298,7 +344,7 @@ document.addEventListener('pointerup', function(){
   document.body.classList.remove('trascina'); segni(null);
   var g = document.getElementById('ghost'), gr = g.getBoundingClientRect(); g.style.display = 'none'; g.classList.remove('fuori');
   anteprima = null;
-  if(d.res){ SED = d.res.posti; if(window.Storico && SED.some(function(x){ return x; }) && Storico.seduta('move')) Storico.pannello('move'); }   /* il primo blocco messo nella seduta la segna */
+  if(d.res){ SED = d.res.posti; if(window.Storico && SED.some(function(x){ return x; }) && Storico.seduta('move')) Storico.pannello('move'); mvSalvaOggi(); mvStorico(); }   /* il primo blocco messo nella seduta la segna */
   scivola(disegna, 0.42); blElenco();
   if(d.res && d.res.torna) vola(d.res.torna, {left:gr.left, top:gr.top});
 });
@@ -308,7 +354,7 @@ document.getElementById('blocchi').addEventListener('click', function(e){
   if(v){
     var id = v.dataset.via, k = v.closest('.bk'), da = k.getBoundingClientRect(), a = posti(SED);
     a.forEach(function(x, i){ if(x && x.id === id) a[i] = null; });
-    SED = a; scivola(disegna, 0.42); blElenco(); vola(id, {left:da.left, top:da.top}); return;
+    SED = a; mvSalvaOggi(); mvStorico(); scivola(disegna, 0.42); blElenco(); vola(id, {left:da.left, top:da.top}); return;
   }
 });
 disegna();
@@ -428,23 +474,135 @@ rfSunto();
    I FILTRI sono da decidere: qui ci sono le posizioni dell'editor, e funzionano solo sui blocchi che hanno una posizione scritta (quelli di esempio). */
 var LIB = []; try{ LIB = JSON.parse(localStorage.getItem(moveChiave()) || '[]') || []; }catch(e){ LIB = []; }
 /* con i clienti di esempio la seduta parte con i primi tre blocchi, per vederla piena; con i clienti veri parte vuota (la seduta non si salva ancora) */
-if(moveDemo()){ SED = LIB.slice(0, 3).map(function(x){ return daLib(x.id); }); }
+/* 15/12: se oggi il cliente ha già una seduta con i blocchi (si è usciti e rientrati), la seduta riparte da lì */
+(function(){
+  var c = (function(){ try{ return CLIENTE && SB ? (SB._csList || []).filter(function(z){ return z.id === CLIENTE.id; })[0] : null; }catch(e){ return null; } })();
+  var d = new Date(), g = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  var o = c && c.state && (c.state.moveSedute || []).filter(function(s){ return s && s.data === g; })[0];
+  if(o && (o.blocchi || []).length){ SED = o.blocchi.map(function(b){ return {id:b.id, nome:b.nome, e:(b.e || []).slice(), cardio:b.cardio || '', pos:b.pos || ''}; }); return; }
+  if(moveDemo()) SED = LIB.slice(0, 3).map(function(x){ return daLib(x.id); });
+})();
 disegna();
-var VOCI = ['Tutti','In piedi','Seduto','Prono/Sup.','Quadrupedia'], filtro = 'Tutti';
+var VOCI = ['Tutti','In piedi','Seduto','Prono/Sup.','Quadrupedia'], filtro = 'Tutti', filtroFam = '';
 function blElenco(){
   var q = document.getElementById('bq').value.trim().toLowerCase(), par = q.split(/\s+/).filter(Boolean);
-  document.getElementById('filtri').innerHTML = VOCI.map(function(v){ return '<button type="button" class="' + (v === filtro ? 'on' : '') + '" data-f="' + v + '">' + v + '</button>'; }).join('');
-  var l = LIB.filter(function(b){ var t = (b.nome + ' ' + (b.e || []).join(' ') + ' ' + (b.cardio || '')).toLowerCase(); return par.every(function(w){ return t.indexOf(w) !== -1; }) && (filtro === 'Tutti' || b.pos === filtro); });
+  /* 15/12: due filtri, i due parametri del blocco: la posizione e la famiglia (solo le famiglie che ci sono nei blocchi) */
+  var famC = {}; LIB.forEach(function(b){ famDi(b).forEach(function(f){ famC[f] = 1; }); });
+  document.getElementById('filtri').innerHTML = VOCI.map(function(v){ return '<button type="button" class="' + (v === filtro ? 'on' : '') + '" data-f="' + v + '">' + v + '</button>'; }).join('')
+    + (Object.keys(famC).length ? '<span class="fsep"></span>' + MOVE_FAM.filter(function(f){ return famC[f]; }).map(function(f){ return '<button type="button" class="ff' + (f === filtroFam ? ' on' : '') + '" data-ff="' + f + '" style="--fc:' + MOVE_FAM_COL[f] + '" title="' + f + '">' + MOVE_FAM_CORTO[f] + '</button>'; }).join('') : '');
+  var l = LIB.filter(function(b){ var t = (b.nome + ' ' + (b.e || []).join(' ') + ' ' + (b.cardio || '')).toLowerCase(); return par.every(function(w){ return t.indexOf(w) !== -1; }) && (filtro === 'Tutti' || movePosizioni(b, ESE).indexOf(filtro) !== -1) && (!filtroFam || famDi(b).indexOf(filtroFam) !== -1); });
   document.getElementById('bl-n').textContent = '· ' + LIB.length;
   document.getElementById('bl').innerHTML = l.length ? l.map(function(b){
     var gia = inSeduta(b.id);
-    return '<div class="bk' + (gia ? ' gia' : '') + '" data-b="' + b.id + '"><div class="bk-n"><span>' + (b.nome || 'Senza nome') + '</span></div>' + righe(b) + '</div>';
+    return '<div class="bk' + (gia ? ' gia' : '') + '" data-b="' + b.id + '"' + stileBlocco(b) + '><div class="bk-n"><span>' + (b.nome || 'Senza nome') + '</span></div>' + testaBlocco(b) + righe(b) + '</div>';
   }).join('') : '<div class="niente">Nessun blocco.</div>';
 }
 document.getElementById('bq').addEventListener('input', blElenco);
-document.getElementById('filtri').addEventListener('click', function(e){ var f = e.target.closest('[data-f]'); if(f){ filtro = f.dataset.f; blElenco(); } });
-function daLib(id){ var x = LIB.filter(function(q){ return q.id === id; })[0]; return x ? {id:x.id, nome:x.nome || 'Senza nome', e:(x.e || []).slice(), cardio:x.cardio || ''} : null; }
+document.getElementById('filtri').addEventListener('click', function(e){ var f = e.target.closest('[data-f]'); if(f){ filtro = f.dataset.f; blElenco(); return; }
+  var g = e.target.closest('[data-ff]'); if(g){ filtroFam = filtroFam === g.dataset.ff ? '' : g.dataset.ff; blElenco(); } });
+function daLib(id){ var x = LIB.filter(function(q){ return q.id === id; })[0]; return x ? {id:x.id, nome:x.nome || 'Senza nome', e:(x.e || []).slice(), cardio:x.cardio || '', pos:x.pos || ''} : null; }
 blElenco();
+/* ═══ 15/12 · LO STORICO DI MOVE: quali blocchi e quali stimoli ═══
+   In Move lo storico serve più che negli altri protocolli: dice che cosa è stato fatto seduta per seduta.
+   - Ogni seduta salva i suoi blocchi nel cliente: state.moveSedute = [{data:'aaaa-mm-gg', blocchi:[{id, nome, e:[...], cardio, pos}]}].
+     Si salva quando si mette o si toglie un blocco (una voce per giorno). Le note si salvano in state.moveNote.
+   - Lo storico mostra le ultime sedute in una griglia: le FAMIGLIE (stimoli) e le POSIZIONI, una colonna per seduta, più l'elenco delle sedute con i loro blocchi.
+   - Clienti di esempio: le sedute in Move già passate non hanno blocchi salvati; per vederle piene i blocchi di quei giorni si scelgono dall'elenco di esempio,
+     sempre gli stessi per quel cliente e quel giorno. È solo nella demo e non si salva. */
+var MV_N = 10;   /* quante sedute nella griglia: una scelta, non una misura */
+function mvOggi(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function mvData(g){ var p = String(g).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function mvCli(){ try{ return CLIENTE && SB ? (SB._csList || []).filter(function(z){ return z.id === CLIENTE.id; })[0] || null : null; }catch(e){ return null; } }
+function mvCopia(b){ return {id:b.id, nome:b.nome, e:(b.e || []).slice(), cardio:b.cardio || '', pos:b.pos || ''}; }
+function mvSalvaOggi(){
+  var c = mvCli(); if(!c || !c.state) return;
+  var bl = SED.filter(function(x){ return x; }).map(mvCopia), g = mvOggi();
+  var L = Array.isArray(c.state.moveSedute) ? c.state.moveSedute : (c.state.moveSedute = []);
+  var i = -1; L.forEach(function(s, k){ if(s && s.data === g) i = k; });
+  if(!bl.length){ if(i === -1) return; L.splice(i, 1); }
+  else if(i === -1) L.push({data:g, blocchi:bl}); else L[i].blocchi = bl;
+  try{ SB.pasSalva(c); }catch(e){}
+}
+function mvRng(t){ var h = 2166136261; for(var i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return function(){ h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+/* le sedute con i blocchi, dalla più vecchia; quella di oggi è quella che si sta facendo */
+function mvSedute(){
+  var c = mvCli(), g = mvOggi(), per = {};
+  ((c && c.state && c.state.moveSedute) || []).forEach(function(s){ if(s && s.data && s.data !== g && (s.blocchi || []).length) per[s.data] = s.blocchi; });
+  if(moveDemo() && c && LIB.length && typeof SB.clSedute === 'function'){
+    SB.clSedute(c).filter(function(s){ return s.proto === 'move' && s.date < g && !per[s.date]; }).forEach(function(s){
+      var r = mvRng(c.id + s.date), n = 3 + (r() < 0.45 ? 1 : 0), pool = LIB.slice(), bl = [];
+      while(bl.length < n && pool.length) bl.push(mvCopia(pool.splice(Math.floor(r() * pool.length), 1)[0]));
+      per[s.date] = bl;
+    });
+  }
+  var L = Object.keys(per).sort().map(function(d){ return {data:d, blocchi:per[d]}; });
+  var ora = SED.filter(function(x){ return x; });
+  if(ora.length) L.push({data:g, blocchi:ora, oggi:true});
+  return L;
+}
+function mvEsc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+function mvStorico(){
+  var box = document.getElementById('mv-sto'); if(!box) return;
+  var tutte = mvSedute(), S = tutte.slice(-MV_N);
+  if(!S.length){ box.innerHTML = '<div class="mv-t">Blocchi e stimoli</div><div class="mv-vuoto">' + (CLIENTE ? 'Ancora nessuna seduta con i blocchi.' : 'Nessun cliente.') + '</div>'; return; }
+  var fam = S.map(function(s){ var m = {}; s.blocchi.forEach(function(b){ moveFamiglie(b, ESE).forEach(function(f){ m[f] = (m[f] || 0) + 1; }); }); return m; });
+  var pos = S.map(function(s){ var m = {}; s.blocchi.forEach(function(b){ movePosizioni(b, ESE).forEach(function(p){ m[p] = (m[p] || 0) + 1; }); }); return m; });
+  var conFam = fam.some(function(m){ return Object.keys(m).length; });
+  function riga(nome, corto, col, M){
+    var tot = 0;
+    var celle = M.map(function(m, i){ var n = m[nome] || 0; if(n) tot++;
+      return '<i class="mv-c' + (S[i].oggi ? ' oggi' : '') + '" data-col="' + i + '" title="' + mvEsc(mvData(S[i].data) + ' · ' + corto + (n ? ' · ' + n + (n === 1 ? ' blocco' : ' blocchi') : ' · no')) + '">'
+        + (n ? '<b style="background:' + col + ';opacity:' + (n > 1 ? 1 : .62) + '"></b>' : '') + '</i>'; }).join('');
+    return '<div class="mv-r' + (tot ? '' : ' mai') + '"><span class="mv-l" title="' + mvEsc(nome) + '">' + mvEsc(corto) + '</span>' + celle + '<span class="mv-n">' + tot + '</span></div>';
+  }
+  var h = '<div class="mv-t">Blocchi e stimoli <span>ultime ' + S.length + (S.length === 1 ? ' seduta' : ' sedute') + '</span></div>';
+  h += '<div class="mv-g" style="--n:' + S.length + '">';
+  h += '<div class="mv-r mv-h"><span class="mv-l"></span>' + S.map(function(s, i){ return '<i class="mv-c' + (s.oggi ? ' oggi' : '') + '" data-col="' + i + '">' + (s.oggi ? 'oggi' : s.data.slice(8, 10)) + '</i>'; }).join('') + '<span class="mv-n">su ' + S.length + '</span></div>';
+  if(conFam){ h += '<div class="mv-s">Famiglie</div>' + MOVE_FAM.map(function(f){ return riga(f, MOVE_FAM_CORTO[f], MOVE_FAM_COL[f], fam); }).join(''); }
+  h += '<div class="mv-s">Posizioni</div>' + MOVE_POS.map(function(p){ return riga(p, p, 'rgba(225,220,205,.85)', pos); }).join('');
+  h += '</div>';
+  h += '<div class="mv-dal">' + mvData(S[0].data) + ' → ' + mvData(S[S.length - 1].data) + '</div>';
+  if(!conFam) h += '<div class="mv-nota">Gli esercizi di questi blocchi non hanno ancora la famiglia nel foglio Esercizi: per ora si vedono le posizioni.</div>';
+  h += '<div class="mv-el">' + S.slice().reverse().map(function(s, k){
+    return '<div class="mv-sd' + (s.oggi ? ' oggi' : '') + '" data-col="' + (S.length - 1 - k) + '"><div class="mv-sd-d">' + (s.oggi ? 'Oggi' : mvData(s.data)) + '</div>'
+      + s.blocchi.map(function(b){ return '<span class="mv-b" style="--bar:' + moveBarra(moveFamiglie(b, ESE)) + '" title="' + mvEsc((b.e || []).filter(Boolean).join(' · ')) + '">' + mvEsc(b.nome) + '</span>'; }).join('') + '</div>';
+  }).join('') + '</div>';
+  if(tutte.length > S.length) h += '<div class="mv-nota">Prima ce ne sono altre ' + (tutte.length - S.length) + '.</div>';
+  box.innerHTML = h;
+}
+/* passando su una colonna (o su una seduta dell'elenco) si accende la stessa seduta di qua e di là */
+document.addEventListener('mouseover', function(e){
+  var t = e.target.closest && e.target.closest('#mv-sto [data-col]'), box = document.getElementById('mv-sto'); if(!box) return;
+  var k = t ? t.dataset.col : null;
+  [].forEach.call(box.querySelectorAll('[data-col]'), function(x){ x.classList.toggle('acc', k != null && x.dataset.col === k); });
+});
+/* il pannello: lo stesso degli altri protocolli (a destra), più largo e con lo storico di Move in cima. Si può tenere aperto (fisso) */
+function mvPannello(){
+  var p = document.getElementById('tl-panel'); if(!p) return;
+  if(!document.getElementById('mv-sto')){
+    var d = document.createElement('div'); d.id = 'mv-sto'; p.insertBefore(d, document.getElementById('tl-content'));
+    var hd = p.querySelector('.tl-panel-header');
+    if(hd){ hd.innerHTML = '<span>Storico</span><button type="button" class="mv-fissa" id="mv-fissa"></button>'; }
+    var fisso; try{ fisso = localStorage.getItem('move-storico-fisso'); }catch(e){ fisso = null; }
+    mvFissa(fisso == null ? window.innerWidth >= 1400 : fisso === '1');
+    document.getElementById('mv-fissa').addEventListener('click', function(){ var f = !p.classList.contains('mv-fisso'); mvFissa(f); try{ localStorage.setItem('move-storico-fisso', f ? '1' : '0'); }catch(e){} });
+  }
+  mvStorico();
+}
+function mvFissa(f){
+  var p = document.getElementById('tl-panel'), b = document.getElementById('mv-fissa'); if(!p) return;
+  p.classList.toggle('mv-fisso', !!f);
+  document.body.style.paddingRight = f ? p.offsetWidth + 'px' : '14px';
+  if(b){ b.textContent = f ? 'Nascondi' : 'Tieni aperto'; b.title = f ? 'Lo storico torna a scomparsa sul bordo destro' : 'Lo storico resta sempre aperto accanto alla seduta'; }
+}
+/* le note del cliente: si salvano mentre si scrive */
+(function(){
+  var c = mvCli(), carta = document.getElementById('carta'), t = null; if(!c || !c.state) return;
+  if(c.state.moveNote) carta.innerHTML = c.state.moveNote;
+  carta.addEventListener('input', function(){ clearTimeout(t); t = setTimeout(function(){ c.state.moveNote = carta.innerHTML; try{ SB.pasSalva(c); }catch(e){} }, 600); });
+})();
+/* gli esercizi del foglio Esercizi (posizione e famiglia): arrivati, si ridisegna */
+moveEsercizi(function(m){ ESE = m; disegna(); blElenco(); mvStorico(); });
 /* i quattro comandi delle note: elenco puntato, elenco numerato, sottolineato, colore */
 document.querySelector('.barra').addEventListener('mousedown', function(e){
   var b = e.target.closest('button'); if(!b) return; e.preventDefault();   /* non togliere il cursore dal testo */
@@ -455,6 +613,6 @@ document.querySelector('.barra').addEventListener('mousedown', function(e){
 </script>
 <script src="ese-descr.js"></script>
 <script src="storico.js"></script>
-<script>/* 7/12: lo storico a scomparsa, lo stesso degli altri protocolli */ Storico.pannello('move');</script>
+<script>/* 7/12: lo storico a scomparsa, lo stesso degli altri protocolli; 15/12: in Move con sopra i blocchi e gli stimoli */ Storico.pannello('move'); mvPannello();</script>
 <script>if(window.EseDescr) EseDescr.attacca('.bk-r');</script>
 </body></html>

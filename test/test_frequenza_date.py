@@ -234,3 +234,26 @@ def test_seduta_dopo_mezzanotte_conta_oggi(sandbox):
       c.state.journal.push({ts:d.toISOString(),kind:'session',proto:'self'}); var s=clSedute(c);
       return [s.length, s[0].date, pasGiorno(d.getTime())]})()""")
     assert r[0] == 1 and r[1] == r[2], r
+
+
+def test_passaggi_numerati_timeline_e_righe(sandbox):
+    """15/12 (Paolo): i punti dei passaggi nella timeline hanno un numero (1 il più vecchio) e la riga del passaggio sotto ha lo stesso
+    numero nello stesso segno (pieno = approvato, vuoto = libero); anche nei Dettagli"""
+    pg = _demo(sandbox, 960)
+    pg.js("csOpen()")
+    for cid in pg.js("_csList.filter(function(c){return c.state&&pasFatti(c).length>=2&&clSedute(c).length}).slice(0,15).map(function(c){return c.id})"):
+        for dove in ('quadro', 'dettagli'):
+            if dove == 'quadro':
+                pg.js("_clProto=''; _clAperto=%s;_clPtScelto={id:%s,pt:'PR'};clDisegna()" % (json.dumps(cid), json.dumps(cid))); root = '#cl-scheda'
+            else:
+                pg.js("cdOpen(%s)" % json.dumps(cid)); pg.aspetta(150); root = '#cd-corpo'
+            r = pg.js("""(function(){var R=document.querySelector(%s), o=[];
+              var p=[].map.call(R.querySelectorAll('.cl-tl-pas[data-n]'),function(e){return {id:e.getAttribute('data-pas'),n:+e.getAttribute('data-n'),pieno:e.classList.contains('approvato'),t:+e.getAttribute('data-t')}});
+              p.sort(function(a,b){return a.n-b.n}); p.forEach(function(x,i){ if(x.n!==i+1) o.push('numeri non di fila'); if(i&&p[i-1].t>x.t) o.push('non in ordine di data'); });
+              p.forEach(function(x){ var r=R.querySelector('[data-pas-riga="'+x.id+'"]'); if(!r) return;
+                if(r.querySelector('.sto-n i').textContent!==String(x.n)) o.push(x.id+' numero diverso'); if(r.classList.contains('pieno')!==x.pieno) o.push(x.id+' segno diverso'); });
+              return o})()""" % json.dumps(root))
+            assert r == [], (cid, dove, r)
+            if dove == 'dettagli':
+                pg.js("cdClose()")
+    pg.nessun_errore()

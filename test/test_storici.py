@@ -93,10 +93,10 @@ def test_storico_e_dettagli_dicono_la_stessa_cosa(sandbox):
         cid = _entra(pg, proto)
         fr, dove = _storico(pg, proto)
         testa = fr.evaluate("document.querySelector('%s .cd3-p.ora .cd3-ph').textContent" % dove)
-        fatti_s = fr.evaluate("[].map.call(document.querySelectorAll('%s .cd3-p.ora .sto-v'),function(e){return e.textContent})" % dove)
+        fatti_s = fr.evaluate("[].map.call(document.querySelectorAll('%s .cd3-p.ora .sto-v'),function(e){var k=e.cloneNode(true),n=k.querySelector('.sto-n'); if(n) n.remove(); return k.textContent})" % dove)
         pg.js("cdOpen(%s)" % json.dumps(cid)); pg.aspetta(400)
         assert pg.js("document.querySelector('#cd-per .cd3-p.ora .cd3-ph').textContent") == testa, proto
-        fatti_d = pg.js("[].map.call(document.querySelectorAll('#cd-per .cd3-p.ora .sto-v'),function(e){return e.textContent})")
+        fatti_d = pg.js("[].map.call(document.querySelectorAll('#cd-per .cd3-p.ora .sto-v'),function(e){var k=e.cloneNode(true),n=k.querySelector('.sto-n'); if(n) n.remove(); return k.textContent})")
         assert all(f in fatti_s for f in fatti_d[:10]), (proto, 'ogni fatto del percorso sta anche nello storico del protocollo')
         extra = pg.js("Storico.periodi(%s,%s)[0].fatti.filter(function(v){return !Storico.PERCORSO[v.tipo]}).map(function(v){return v.tipo})" % (_cli(pg, cid), json.dumps(proto)))
         assert all(t in ('avanzamento', 'variazione') for t in extra)

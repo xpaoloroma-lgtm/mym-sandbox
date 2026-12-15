@@ -11421,7 +11421,7 @@ function clTimeline(c, dalGiorno){
     if(vic && vic > inizio) d = vic;
     var ya = yy(p.da), yb = yy(p.a), ym = (corsie.indexOf(p.da) === -1) ? yb : Math.round((ya + yb) / 2);
     occ.push({x:x(d), t:ym - 10, b:ym + 10});
-    h += '<button type="button" class="cl-tl-pas ' + p.stato + (_pasVisto === p.id ? ' sel' : '') + '" data-pas="' + clEsc(p.id) + '" style="left:calc(' + x(d) + '% - 10px);top:' + (ym - 10) + 'px" aria-label="Passaggio di protocollo" title="' + clEsc((p.da === p.a ? 'Reset di ' + CL_NOME[p.a] : pasNome(p.da) + ' \u2192 ' + CL_NOME[p.a]) + ' \u00b7 ' + pasQuando(p.fatto)) + '"></button>';   /* 14/12: si legge anche passandoci sopra */
+    h += '<button type="button" class="cl-tl-pas ' + p.stato + (_pasVisto === p.id ? ' sel' : '') + '" data-pas="' + clEsc(p.id) + '" data-t="' + (p.fatto || 0) + '" style="left:calc(' + x(d) + '% - 10px);top:' + (ym - 10) + 'px" aria-label="Passaggio di protocollo" title="' + clEsc((p.da === p.a ? 'Reset di ' + CL_NOME[p.a] : pasNome(p.da) + ' \u2192 ' + CL_NOME[p.a]) + ' \u00b7 ' + pasQuando(p.fatto)) + '"></button>';   /* 14/12: si legge anche passandoci sopra */
   });
   segni.forEach(function(s){
     if(s.d <= inizio) return;
@@ -11599,6 +11599,20 @@ function clScheda(){
                 + (rf.length > 3 ? '<span class="cl-rf" title="' + clEsc(rf.slice(3).map(function(f){ return f.name; }).join(', ')) + '">+' + (rf.length - 3) + '</span>' : '')
                 + '</div>'
                 + clGiu(c, proto);
+  clNumeraPassaggi(box);
+}
+/* 15/12 (Paolo): I PASSAGGI NUMERATI. Ogni punto della timeline ha un numero (1 = il più vecchio che si vede) e la riga sotto con lo
+   stesso passaggio porta lo stesso numero, nello stesso segno (vuoto = libero, pieno = approvato). Così si capisce cosa va con cosa.
+   I passaggi che non hanno un punto nella timeline (più vecchi di un anno) restano con il pallino del colore del protocollo. */
+function clNumeraPassaggi(root){
+  if(!root) return;
+  var punti = [].slice.call(root.querySelectorAll('.cl-tl-pas[data-pas]')).sort(function(a, b){ return (+a.getAttribute('data-t') || 0) - (+b.getAttribute('data-t') || 0); });
+  var num = {};
+  punti.forEach(function(e, i){ var id = e.getAttribute('data-pas'); num[id] = {n:i + 1, pieno:e.classList.contains('approvato')}; e.setAttribute('data-n', i + 1); });
+  [].forEach.call(root.querySelectorAll('[data-pas-riga]'), function(r){
+    var m = num[r.getAttribute('data-pas-riga')], i = r.querySelector('.sto-n i'); if(!m || !i) return;
+    r.classList.add('sto-numero'); r.classList.toggle('pieno', m.pieno); i.textContent = m.n;
+  });
 }
 window.addEventListener('load', function(){
   var lista = document.getElementById('cl-lista'), inp = document.getElementById('cl-cerca'), ps = document.getElementById('proto-select');
@@ -13380,6 +13394,7 @@ function cdDisegna(){
   document.getElementById('cd-per').innerHTML = per.map(function(p){
     return Storico.periodo(p, (p.i in _cdAperti) ? _cdAperti[p.i] : p.ultimo, _cdTutti[p.i], k === 'uscito');
   }).join('');
+  clNumeraPassaggi(document.getElementById('cd-corpo'));
 }
 window.addEventListener('load', function(){ var sc = document.getElementById('cd-screen'); if(sc) sc.addEventListener('click', function(e){ if(e.target === sc) cdClose(); }); });
 function cdClose(){
@@ -13891,6 +13906,12 @@ header > #breadcrumb, header > .bc{margin-right:auto!important;}
 .cl-tl-pas{position:absolute;width:20px;height:20px;padding:0;border:0;background:none;cursor:pointer;z-index:2;}
 .cl-tl-pas::before{content:'';position:absolute;left:4px;top:4px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1px solid #f0ebdc;background:#14120e;}
 .cl-tl-pas.approvato::before{background:#f0ebdc;}
+.cl-tl-pas[data-n]::after{content:attr(data-n);position:absolute;left:4px;top:4px;width:12px;height:12px;display:flex;align-items:center;justify-content:center;font:600 8px/1 var(--font);color:#f0ebdc;pointer-events:none;}
+.cl-tl-pas.approvato[data-n]::after{color:#14120e;}
+.cl-tl-pas[data-n]::before{width:14px;height:14px;left:3px;top:3px;} .cl-tl-pas[data-n]::after{width:14px;height:14px;left:3px;top:3px;}
+/* la riga con lo stesso numero, nello stesso segno */
+.sto-numero .sto-n i{width:14px !important;height:14px !important;border:1px solid #f0ebdc !important;background:#14120e !important;opacity:1 !important;display:flex;align-items:center;justify-content:center;font:600 8px/1 var(--font);font-style:normal;color:#f0ebdc;}
+.sto-numero.pieno .sto-n i{background:#f0ebdc !important;color:#14120e;}
 .cl-tl-pas:hover::before,.cl-tl-pas.sel::before{box-shadow:0 0 0 3px rgba(228,184,90,.75);}
 /* la storia dei passaggi: righe allineate in colonne */
 .pas-storia{margin-top:10px;border-top:1px solid rgba(180,195,210,.14);}

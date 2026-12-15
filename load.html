@@ -812,8 +812,8 @@ header{height:62px}
 .mv.ghost{width:0;padding:0}
 
 /* ordine dentro l'ipertrofia */
-.ord{width:16px}
-.ord button{width:16px;height:13px}
+.ord{width:18px;gap:1px}
+.ord button{width:18px;height:18px}   /* 15/12: 18 px, il minimo per un tasto (si vedono con due esercizi in ipertrofia) */
 .ord svg{width:10px;height:6px}
 
 /* ── pannello tempi: due contenitori allineati alle zone ── */
@@ -2176,7 +2176,7 @@ function sessioniIper(id){ return sessioniIperList(id).length; }
 function maturo(id){ return sessioniIper(id) >= MATURO; }
 
 function dataDi(g){
-  var d = new Date(2026, 3, 13);
+  var d = window.LOAD_BASE ? new Date(window.LOAD_BASE) : new Date(2026, 3, 13);   /* nella demo le date sono quelle vere */
   d.setDate(d.getDate() + Math.round(g));
   return d.getDate() + ' ' + NOMEM[d.getMonth()];
 }
@@ -3162,6 +3162,136 @@ var LOG = (function(){
   v.push({t:'pass', g:30,  pt:'Ale', fam:'row',  verso:'su'});
   v.push({t:'pass', g:107, pt:'Ale', fam:'lower', verso:'su'});
   return v;
+})();
+
+/* ═══ 15/12/2026 · I DATI DI ESEMPIO DI LOAD (solo con i clienti di esempio, modalità demo) ═══
+   Fuori dalla demo Load resta com'era. Nella demo ogni cliente ha la sua scheda, sempre la stessa per lui:
+   - le date sono quelle vere: "oggi" è oggi, e il periodo in Load parte dalla sua prima seduta in Load nella Sandbox;
+   - le sedute sono le sue sedute in Load della Sandbox (con il trainer di quel giorno);
+   - gli esercizi sono nomi veri: quelli di Open (le liste di Self) per le stazioni, e quelli segnati Fondamentale /
+     Complementare nel foglio Esercizi (colonna Ste) per l'ipertrofia;
+   - carichi, cambi di carico, variazioni e avanzamenti sono inventati ma coerenti tra loro (salgono a piccoli passi, nei giorni di seduta).
+   Le scelte di questi numeri (passi di carico, ogni quante settimane) sono mie, non misure. */
+(function(){
+  var P = null; try{ if(window.parent !== window && window.parent.MYM_DEMO) P = window.parent; }catch(e){ P = null; }
+  if(!P) return;
+  var c = null;
+  try{ var m = location.hash.match(/[#&]c=([^&]*)/), id = (m && decodeURIComponent(m[1])) || P._protoCliente || P._navCli;
+       c = (P._csList || []).filter(function(x){ return x && x.id === id; })[0] || null; }catch(e){ c = null; }
+  var seme = c ? c.id : 'load';
+  var h = 2166136261; for(var i = 0; i < seme.length; i++){ h ^= seme.charCodeAt(i); h = Math.imul(h, 16777619); }
+  function rnd(){ h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+  function tra(a, b){ return a + Math.floor(rnd() * (b - a + 1)); }
+  function pesca(l, n){ l = l.slice(); var o = []; while(o.length < n && l.length) o.push(l.splice(Math.floor(rnd() * l.length), 1)[0]); return o; }
+  function kg(x){ return String(x).replace('.', ',') + 'kg'; }
+
+  /* le date vere: giorno 0 = oggi meno OGGI giorni */
+  var oggi = new Date(); oggi.setHours(12, 0, 0, 0);
+  var base = new Date(oggi); base.setDate(base.getDate() - OGGI);
+  window.LOAD_BASE = base;
+  function g(iso){ var d = new Date(iso + 'T12:00:00'); return Math.round((d - base) / 86400000); }
+  MESI.length = 0;
+  for(var gg = 1; gg <= FINE; gg++){ var d = new Date(base); d.setDate(d.getDate() + gg); if(d.getDate() === 1) MESI.push({n:['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'][d.getMonth()], g:gg}); }
+
+  /* le sedute in Load del cliente nella Sandbox */
+  var sed = [];
+  try{ if(c && typeof P.clSedute === 'function') sed = P.clSedute(c).filter(function(s){ return s.proto === 'load'; }).map(function(s){ return {g:g(s.date), pt:s.pt || ''}; }).filter(function(s){ return s.g >= 0 && s.g < OGGI; }); }catch(e){ sed = []; }
+  var g0 = sed.length ? sed[0].g : OGGI - tra(35, 90);
+  if(!sed.length){ for(var q = g0; q < OGGI; q += (rnd() < .5 ? 3 : 4)) sed.push({g:q, pt:''}); }
+  var PTS = (P.PT_LIST && P.PT_LIST.length ? P.PT_LIST : ['PR']).slice(0, 4);
+  sed.forEach(function(s){ if(!s.pt) s.pt = PTS[Math.floor(rnd() * PTS.length)]; });
+  function sedDopo(x){ for(var k = 0; k < sed.length; k++) if(sed[k].g >= x) return sed[k].g; return null; }
+
+  /* le liste: Open (come in Self) e ipertrofia (foglio Esercizi, colonna Ste) */
+  var OPEN = {
+    row:['Cable Row','Cable Standing Low Row','TRX Row','Gorilla Row','Cable Pull Down','Australian','Sandbag Bent Over Row'],
+    push:['Rack Push Up','Knee Push Up','Push Up','Bench Push Up','Sandbag Press','Seated Press','Half/Half Push Up'],
+    lower:['Goblet Squat','Reverse Lunge','Walked Lunge','Box Step Up','Loaded Lunge','Hip Thrust','Hip Bridge'],
+    buffer:['Slam','Sled Push','Burpees Step-Out','Ground to Stand','Up & Down','Battlerope','KB Swing','Bear Walk'],
+    core:['Farmer Carry','Suitcase Walk','Halo','Plank','Knee Plank','Paloff Press','Deadbug','Landmine Twister'],
+    cardio:['Bike','Rower','Skierg','Uphill Walk','Skill Power Walk']
+  };
+  var FOND = {row:['Barbell Row','Landmine - T-Bar Row','Dumbbell Row Bench','Australian Pull Up'], lower:['Back Squat','Romanian DeadLift','Hexa-Bar Deadlift','Split Squat RFE','Landmine - Deadlift']};
+  var COMPL = {row:['Cable - Pull Down','Gorilla Row','Stretchers','Suspension T. -. Row'], lower:['Leg Curl','Reverse Lunge','Hip Bridge','KB - Deadlift','Walking Lunge']};
+  var CARICO = {row:[24, 2.5], lower:[40, 5]};   /* carico di partenza del fondamentale e passo: scelte */
+  var LOGD = [];
+
+  /* una corsia: tratti con un esercizio ciascuno; i cambi cadono in un giorno di seduta e diventano variazioni */
+  function tratti(fam, lista, da, a, quanti, pt){
+    var nomi = pesca(lista, quanti), out = [], x = da;
+    nomi.forEach(function(n, k){
+      var fine = k === nomi.length - 1 ? a : (sedDopo(x + Math.round((a - da) / nomi.length)) || a);
+      if(fine <= x) fine = a;
+      out.push({a:x, b:fine, x:n});
+      if(k < nomi.length - 1 && fine < a) LOGD.push({t:'variation', g:fine, pt:pt(fine), fam:fam, from:n, to:nomi[k + 1]});
+      x = fine;
+    });
+    out[out.length - 1].b = a;
+    return out;
+  }
+  function ptDi(x){ var s = sed.filter(function(z){ return z.g === x; })[0]; return s ? s.pt : PTS[0]; }
+
+  /* Upper A: in Open fino al passaggio, poi in ipertrofia (sempre: Load ha almeno un esercizio in ipertrofia) */
+  var suA = sedDopo(g0 + tra(0, 8)) || g0;
+  var spanL = OGGI - g0, lowerSu = spanL > 35 && rnd() < .7 ? sedDopo(g0 + Math.round(spanL * (.45 + rnd() * .25))) : null;
+  var fA = pesca(FOND.row, 2), fL = pesca(FOND.lower, 2);
+  function laneForza(id, famOpen, su, fond){
+    var segs = tratti(id, OPEN[famOpen], 0, su || OGGI, su ? tra(1, 2) : tra(2, 3), ptDi);
+    if(su){
+      var cambio = OGGI - su > 50 ? sedDopo(su + Math.round((OGGI - su) * .55)) : null;
+      segs.push({a:su, b:cambio || OGGI, x:fond[0]});
+      if(cambio){ segs.push({a:cambio, b:OGGI, x:fond[1]}); LOGD.push({t:'variation', g:cambio, pt:ptDi(cambio), fam:id, from:fond[0], to:fond[1]}); }
+      LOGD.push({t:'pass', g:su, pt:ptDi(su), fam:id, verso:'su'});
+    }
+    return segs;
+  }
+  LANES.forEach(function(L){
+    if(L.id === 'row'){ L.segs = laneForza('row', 'row', suA, fA); L.pass = [{g:suA, v:'su'}]; L.prot = [{g:0, p:'P1', iniz:1}]; }
+    else if(L.id === 'row2'){ L.segs = tratti('row2', OPEN.push, 0, OGGI, tra(2, 3), ptDi); L.pass = []; L.prot = [{g:0, p:'P1', iniz:1}, {g:tra(50, 110), p:'P3'}]; }
+    else if(L.id === 'lower'){ L.segs = laneForza('lower', 'lower', lowerSu, fL); L.pass = lowerSu ? [{g:lowerSu, v:'su'}] : []; L.prot = [{g:0, p:'P1', iniz:1}, {g:tra(40, 90), p:'P2'}]; }
+    else { L.segs = tratti(L.id, OPEN[L.id], 0, OGGI, tra(2, 3), ptDi); L.pass = []; L.prot = []; }
+  });
+  SLOT.forEach(function(s){ ST[s.id].zona = (s.id === 'row' || (s.id === 'lower' && lowerSu)) ? 'iper' : 'open'; });
+
+  /* i carichi: in ipertrofia il fondamentale sale di un passo ogni 2-3 settimane, il complementare resta fisso */
+  ['row', 'lower'].forEach(function(id){
+    var st = ST[id], L = LANES.filter(function(x){ return x.id === id; })[0], ult = L.segs[L.segs.length - 1];
+    st.ex = ult.x;
+    if(st.zona !== 'iper'){ st.kg = st.kgSalvato = id === 'lower' ? 'KB ' + [12, 16, 20][tra(0, 2)] : ''; return; }
+    var v = CARICO[id][0] + CARICO[id][1] * tra(0, 4), x = ult.a, prima = '';
+    st.storico = [];
+    while(x < OGGI){
+      st.storico.push({g:x, val:kg(v)});
+      if(prima) LOGD.push({t:'carico', g:x, pt:ptDi(x), fam:id, from:prima, to:kg(v)});
+      prima = kg(v); x = sedDopo(x + tra(14, 21)); if(x == null) break; v += CARICO[id][1];
+    }
+    st.kgSalvato = st.kg = prima; st.reps = String([6, 8, 8, 10][tra(0, 3)]); st.serie = String(tra(3, 4)); st.pausa = String([90, 90, 120][tra(0, 2)]);
+    var cx = pesca(COMPL[id], 1)[0];
+    st.c.ex = cx; st.c.kg = st.c.kgSalvato = cx.indexOf('Cable') === 0 || cx === 'Leg Curl' ? 'piastra ' + tra(4, 7) : (cx.indexOf('KB') === 0 ? kg(tra(4, 6) * 4) : ''); st.c.reps = '12';
+    st.c.storico = st.c.kgSalvato ? [{g:ult.a, val:st.c.kgSalvato}] : [];
+  });
+  /* le stazioni di Open: l'esercizio in corso, un carico dove ha senso, qualche nota */
+  ['row2', 'buffer', 'core', 'cardio'].forEach(function(id){
+    var L = LANES.filter(function(x){ return x.id === id; })[0]; ST[id].ex = L.segs[L.segs.length - 1].x;
+  });
+  ST.buffer.kg = ST.buffer.kgSalvato = /Slam|Swing/.test(ST.buffer.ex) ? kg(tra(3, 4) * 2) : '';
+  ST.core.kg = ST.core.kgSalvato = /Carry|Walk|Halo/.test(ST.core.ex) ? kg(tra(3, 6) * 4) : '';
+  ST.cardio.kg = ST.cardio.kgSalvato = /Rower|Skierg|Bike/.test(ST.cardio.ex) ? 'damper ' + tra(4, 7) : '';
+  var NOTE = ['scende lento, tallone a terra', 'gomiti vicini al busto', 'respira in uscita', 'tiene il ritmo fino in fondo', 'presa neutra'];
+  var nn = pesca(NOTE, 2); pesca(['row', 'row2', 'lower', 'core'], 2).forEach(function(id, k){ ST[id].nt = nn[k]; });
+
+  /* gli avanzamenti di Open adattato (Core, Buffer, Cardio a L2): nell'ordine della progressione, in giorni di seduta */
+  var passi = [['core', .25], ['buffer', .5], ['cardio', .75]];
+  passi.forEach(function(p){ var x = sedDopo(g0 + Math.round(spanL * p[1])); if(x != null && x < OGGI) LOGD.push({t:'step', g:x, pt:ptDi(x), fam:p[0], from_lvl:1, to:2}); });
+  SLOT.forEach(function(s){ if(s.id === 'core' || s.id === 'buffer' || s.id === 'cardio') s.lvl = 2; });
+
+  /* il diario: le sedute (con un'ora verosimile) e i fatti */
+  var ORE = ['07:30', '09:00', '12:30', '18:00', '19:00'], oraFissa = ORE[tra(0, 4)];
+  LOG.length = 0;
+  sed.forEach(function(s){ LOG.push({t:'session', g:s.g, pt:s.pt, ora:rnd() < .8 ? oraFissa : ORE[tra(0, 4)]}); });
+  LOGD.forEach(function(e){ LOG.push(e); });
+  LOG.sort(function(a, b){ return a.g - b.g; });
+  zRender();   /* la zona era già disegnata con l'esempio fisso: si ridisegna con questi dati */
 })();
 
 function nomeFam(id){ var s = slotDi(id); return s ? s.n : id; }

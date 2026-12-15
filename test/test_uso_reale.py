@@ -105,7 +105,7 @@ def test_coerenza_fatti_e_sedute_quadro_dettagli(sandbox):
     _demo(pg)
     for cid in CLIENTI_CASO:
         _quadro(pg, cid)
-        q = pg.js("[].map.call(document.querySelectorAll('#cl-scheda .cl-eventi .sto-v'),function(e){return e.textContent})")
+        q = pg.js("[].map.call(document.querySelectorAll('#cl-scheda .cl-eventi .sto-v'),function(e){var k=e.cloneNode(true),n=k.querySelector('.sto-n'); if(n) n.remove(); return k.textContent})")   # 15/12: senza il numero del passaggio
         d = pg.js("(function(){var c=%s;return [].concat.apply([],cdPeriodi(c).map(function(p){return p.fatti})).map(function(v){var x=document.createElement('div');x.innerHTML=Storico.riga(v,false,null,true);return x.textContent})})()" % _cli(pg, cid))
         assert q == d[:len(q)], (cid, q, d[:len(q)])
         assert pg.js("cdPeriodi(%s).reduce(function(n,p){return n+p.sedute},0)" % _cli(pg, cid)) == pg.js("clSedute(%s).length" % _cli(pg, cid)), cid

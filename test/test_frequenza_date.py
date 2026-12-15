@@ -63,7 +63,7 @@ def test_ordina_per_frequenza(sandbox):
 
 SCAN = r"""(function(){var out=[];function guarda(d,dove){if(!d||!d.body)return;var w=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT);var n;
   while((n=w.nextNode())){var pe=n.parentElement; if(!pe||/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(pe.tagName)||!pe.getClientRects().length) continue;
-    var t=n.nodeValue, m=t.match(/\b\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}\b|\b(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.? \d{1,2}\b(?! *(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic))|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d/g);
+    var t=n.nodeValue, m=t.match(/\b\d{1,2}\/\d{1,2}\/\d{2}\b(?!\d)|\b\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}\b|\b(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.? \d{1,2}\b(?! *(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic))|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d/g);
     if(m) out.push(dove+': '+m.join(',')+' | '+t.trim().slice(0,60));}
   [].forEach.call(d.querySelectorAll('input:not([type=date]):not([type=hidden])'),function(i){ if(/\d{4}-\d{2}-\d{2}/.test(i.value||'')) out.push(dove+' campo: '+i.value) });
   [].forEach.call(d.querySelectorAll('iframe'),function(f){try{guarda(f.contentDocument,dove+'>'+(f.id||'frame'))}catch(e){}});}
@@ -225,3 +225,12 @@ def test_date_dei_fatti_con_l_anno(sandbox):
     # e non escono dalla loro colonna
     assert pg.js("[].every.call(document.querySelectorAll('#cl-scheda .sto-d'),function(e){return e.scrollWidth<=e.clientWidth+1})")
     pg.nessun_errore()
+
+
+def test_seduta_dopo_mezzanotte_conta_oggi(sandbox):
+    """15/12: una seduta segnata tra mezzanotte e l'una è di oggi (ora dello studio), non di ieri; e non se ne segnano due"""
+    pg = _demo(sandbox)
+    r = pg.js("""(function(){var c={id:'Z',state:{journal:[]}}; var d=new Date(); d.setHours(0,30,0,0);
+      c.state.journal.push({ts:d.toISOString(),kind:'session',proto:'self'}); var s=clSedute(c);
+      return [s.length, s[0].date, pasGiorno(d.getTime())]})()""")
+    assert r[0] == 1 and r[1] == r[2], r

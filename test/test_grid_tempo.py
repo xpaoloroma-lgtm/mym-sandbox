@@ -13,6 +13,7 @@ GRID A TEMPO (12/12/2026, Paolo). Le regole sono in test_modello.py (concetto 10
 Il tempo che passa si simula spostando l'ora "vera" della Sandbox (sb_ora_scarto).
 """
 import json
+import re
 import pytest
 
 DEMO = "window.MYM_DEMO=true; _csList=demoGenera(); ingressoClose(); csOpen()"
@@ -287,4 +288,99 @@ def test_admin_tasti_riconferma_e_mesi(g):
     pg.js("adminOpen()"); pg.aspetta(300)
     mesi = pg.js("[].map.call(document.querySelectorAll('#pas-admin .grid-t [data-mesi]'),function(b){return +b.getAttribute('data-mesi')})")
     assert mesi and max(mesi) == 5
+    pg.nessun_errore()
+
+
+# ── 15/12: il tempo di Grid e la scheda da rifare, insieme ────────────
+
+def test_quadro_mostra_la_scheda(g):
+    pg = g(960)
+    for cid in pg.js("_csList.filter(function(c){return c.state&&csCurrentProto(c)==='grid'}).map(function(c){return c.id})"):
+        c = _c(cid)
+        s = pg.js("gridScheda(%s)" % c)
+        assert s and s['target'] >= 8, (cid, s)
+        assert s['scritta'], (cid, 'chi l\'ha scritta')
+        pg.js("_clProto=''; _clAperto=%s;_clPtScelto={id:%s,pt:'PR'};clDisegna()" % (json.dumps(cid), json.dumps(cid))); pg.aspetta(80)
+        t = pg.js("(document.querySelector('#cl-scheda .gr-sch')||{}).textContent||''")
+        if s['rifare']:
+            assert t.startswith('Scheda da rifare') and (s['chi'] is None or 'tocca a ' + s['chi'] in t), (cid, t)
+        else:
+            assert 'Scheda: %d di %d sedute' % (s['done'], s['target']) in t, (cid, t)
+    pg.nessun_errore()
+
+
+def test_demo_schede_come_nella_realta(g):
+    """le schede si susseguono: ognuna ha fatto le sue sedute prima della successiva; quella in uso è una sola;
+    chi ha la scheda finita ha un trainer a cui tocca rifarla"""
+    pg = g()
+    e = pg.js("""(function(){var e=[]; _csList.filter(function(c){return c.state&&c.state.grid&&(c.state.grid.schede||[]).length}).forEach(function(c){
+      var sc=c.state.grid.schede, cur=sc.filter(function(s){return s.isCurrent&&!s.archivedAt});
+      if(cur.length!==1) e.push(c.id+' schede in uso: '+cur.length);
+      sc.concat(c.state.grid.archive||[]).forEach(function(s){ if(!s.isCurrent&&s.sessionCount<s.activeFor) e.push(c.id+' scheda vecchia non finita'); });
+      if(cur[0]&&gridIsSchedaExhausted(cur[0])&&!cur[0].assignedTo) e.push(c.id+' da rifare senza trainer');
+      var tot=sc.concat(c.state.grid.archive||[]).reduce(function(a,s){return a+s.log.length},0), vere=clSedute(c).filter(function(z){return z.proto==='grid'}).length;
+      if(tot!==vere) e.push(c.id+' sedute nelle schede '+tot+' / in Grid '+vere); }); return e})()""")
+    assert e == [], e
+    k = pg.js("_csList.filter(function(c){return c.state&&csCurrentProto(c)==='grid'}).map(function(c){return gridScheda(c).rifare})")
+    assert True in k and False in k, 'ci sono sia schede in corso sia da rifare'
+
+
+def test_da_rifare_solo_chi_e_in_grid_con_il_suo_tempo(g):
+    pg = g(960)
+    ids = pg.js("gridRifareCollect().map(function(x){return x.clientId})")
+    assert ids and all(pg.js("csCurrentProto(%s)" % _c(i)) == 'grid' for i in ids)
+    # chi esce da Grid con la scheda finita sparisce dalla lista
+    cid = ids[0]; c = _c(cid)
+    pg.js("delete %s.state.demoProto; _pasApre={id:%s,a:'open',motivo:'obiettivo',nota:''}; pasManda(%s,'Ale')" % (c, json.dumps(cid), c))
+    assert cid not in pg.js("gridRifareCollect().map(function(x){return x.clientId})")
+    pg.js("gridRifareRender(); document.getElementById('proto-grid-rifare').classList.add('expanded'); gridRifareRender()")
+    t = pg.js("[].map.call(document.querySelectorAll('#proto-grid-rifare-list .rifare-item'),function(r){return r.textContent})")
+    assert t and all(re.search(r'\d+ gg|sola lettura|senza data', x) for x in t), t
+    pg.nessun_errore()
+
+
+def test_previsione_scheda_oltre_il_tempo(g):
+    pg = g()
+    cid, c = _in_grid(pg, 1)
+    # una scheda da 40 sedute in un mese non ci sta
+    pg.js("""(function(){var c=%s; c.state.grid=c.state.grid||{}; c.state.grid.archive=[]; c.state.grid.schede=[{id:'x',cells:[],log:[],description:'prova',createdAt:new Date().toISOString(),createdBy:'Ale',isCurrent:true,status:'active',sessionCount:0,activeFor:40}];})()""" % c)
+    pv = pg.js("gridPrevisione(%s,40)" % c)
+    assert pv['oltre'] and pv['ciStanno'] < 40
+    pg.js("_clAperto=%s;_clPtScelto={id:%s,pt:'Ale'};clDisegna()" % (json.dumps(cid), json.dumps(cid))); pg.aspetta(100)
+    assert 'finisce dopo il' in pg.js("document.querySelector('#cl-scheda .gr-sch').textContent")
+    assert not pg.js("gridPrevisione(%s,2)" % c)['oltre']
+    pg.nessun_errore()
+
+
+def test_pagina_grid_tempo_in_testa_e_nuova_scheda(g):
+    pg = g(960)
+    cid = pg.js("_csList.filter(function(c){return c.state&&csCurrentProto(c)==='grid'&&gridModificabile(c)&&gridStatoTempo(c).k!=='senza'})[0].id")
+    pg.js("_currentPT='PR'; _clAperto=%s;_clPtScelto={id:%s,pt:'PR'};clDisegna(); clEntra(%s)" % (json.dumps(cid), json.dumps(cid), json.dumps(cid)))
+    pg.aspetta(2500)
+    t = pg.js("document.getElementById('grid-tempo-testa').textContent")
+    assert 'Grid fino al' in t and pg.js("gridFmt(gridStatoTempo(%s).fine)" % _c(cid)) in t, t
+    assert pg.js("!document.getElementById('grid-tempo-testa').hidden")
+    st = pg.js("document.getElementById('grid-current-stats').textContent")
+    assert re.search(r'\d\d/\d\d/\d{4}', st), st
+    pg.js("gridNewSchedaOpen()"); pg.aspetta(200)
+    pg.p.fill('#grid-new-activefor-input', '200'); pg.aspetta(100)
+    t = pg.js("document.getElementById('grid-new-tempo').textContent")
+    assert 'ci stanno circa' in t and 'serve altro tempo' in t, t
+    pg.p.fill('#grid-new-activefor-input', '1'); pg.aspetta(100)
+    assert 'serve altro tempo' not in pg.js("document.getElementById('grid-new-tempo').textContent")
+    pg.nessun_errore()
+
+
+def test_grafico_col_mouse_fuori_niente_acceso(sandbox):
+    """15/12 (Paolo): nella finestra del grafico, quando il mouse esce non resta selezionato niente, anche con un cliente aperto"""
+    pg = sandbox(1920)
+    pg.js(DEMO); pg.aspetta(500)
+    pg.js("_clAperto=_csList.filter(function(c){return c.state&&csCurrentProto(c)==='self'})[0].id; clDisegna(); pasSchemaApri('grafico')"); pg.aspetta(300)
+    acceso = "document.querySelectorAll('#ps-mappa .io, #ps-mappa .dentro, #ps-mappa .verso').length"
+    assert pg.js(acceso) == 0, 'aperta: pulita'
+    box = pg.js("(function(){var r=document.querySelector('#ps-mappa .mp-p[data-fp=load]').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+    pg.p.mouse.move(box[0], box[1]); pg.aspetta(150)
+    assert pg.js(acceso) > 0, 'col mouse sopra si accende'
+    pg.p.mouse.move(5, 5); pg.aspetta(150)
+    assert pg.js(acceso) == 0, 'col mouse fuori si spegne'
     pg.nessun_errore()

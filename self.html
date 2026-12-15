@@ -539,7 +539,7 @@ header .hdr-r{display:flex;align-items:center;gap:14px;}
 .hbtn:disabled{opacity:.3;cursor:default;}
 .sim{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border:1px dashed rgba(180,195,210,0.22);border-radius:2px;}
 .sim-lbl{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--text-xlo);}
-.sim-date{font-size:12px;letter-spacing:1px;color:var(--text-hi);min-width:62px;}
+.sim-date{font-size:12px;letter-spacing:1px;color:var(--text-hi);min-width:78px;}
 /* ═══ TESSERA DA SCEGLIERE (partenza o cambio) ═══ */
 .tile.need{background:rgba(222,190,120,0.05);border:1px dashed rgba(222,190,120,0.55);cursor:pointer;text-align:left;font-family:var(--font);}
 .tile.need::before{opacity:.5;}
@@ -3052,7 +3052,7 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ═══ STORICO — stessa struttura di Open: riepilogo + timeline per mese, dal più recente ═══ */
-function formatDate(iso){ var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0].slice(2); }
+function formatDate(iso){ var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }   /* 15/12: anno intero */
 function formatMonth(iso){
   var months = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
   var p = iso.split('-'); return months[parseInt(p[1]) - 1] + ' ' + p[0];

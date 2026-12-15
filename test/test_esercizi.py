@@ -82,7 +82,7 @@ def test_scheda_attrezzi(esercizi):
 
 
 FAM_MOVE = ['Mobilità dorsale', 'Mobilità anca', 'Mobilità colonna in rotazione', 'Coordinazione', 'Overhead',
-            'Stretching', 'Ritmo scapolo-omerale', 'Catene dinamiche']
+            'Stretching', 'Ritmo scapolo-omerale', 'Catene dinamiche', 'Intensità']   # 15/12: Intensità
 
 
 def _riga(pg, pos):
@@ -104,7 +104,7 @@ def test_famiglie_di_move(esercizi, larghezza):
     # senza posizione in Move la famiglia di Move non si sceglie
     i = _riga(pg, False)
     assert pg.js("document.querySelector('#tb [data-f=\"fmv\"][data-i=\"%d\"]').disabled" % i)
-    # con la posizione si sceglie dal menu, con tutte e otto le famiglie
+    # con la posizione si sceglie dal menu, con tutte le famiglie
     i = _riga(pg, True)
     pg.p.click('#tb [data-f="fmv"][data-i="%d"]' % i); pg.aspetta(200)
     assert pg.js("[].map.call(document.querySelectorAll('#pm button[data-v]'),function(b){return b.textContent}).slice(1)") == FAM_MOVE
@@ -114,7 +114,7 @@ def test_famiglie_di_move(esercizi, larghezza):
     # il filtro trova gli esercizi di quella famiglia
     pg.js("var s=document.getElementById('f-fmv'); s.value='Overhead'; s.dispatchEvent(new Event('input'))"); pg.aspetta(200)
     assert pg.js("document.querySelectorAll('#tb tr').length") == pg.js("R.filter(function(r){return r.fmv==='Overhead'}).length") >= 1
-    assert pg.js("[].map.call(document.querySelectorAll('#f-fmv option'),function(o){return o.textContent}).slice(1)") == FAM_MOVE, 'solo le 8 famiglie'
+    assert pg.js("[].map.call(document.querySelectorAll('#f-fmv option'),function(o){return o.textContent}).slice(1)") == FAM_MOVE, 'solo le famiglie di Move'
     pg.js("var s=document.getElementById('f-fmv'); s.value=''; s.dispatchEvent(new Event('input'))"); pg.aspetta(200)
     # tolto da Move, la famiglia di Move si svuota
     pg.p.click('#tb [data-f="pos"][data-i="%d"]' % i); pg.aspetta(200)

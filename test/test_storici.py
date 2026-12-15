@@ -59,7 +59,10 @@ def test_ogni_protocollo_ha_lo_stesso_storico(sandbox, proto):
     assert q("document.querySelectorAll('ROOT .sto-seduta, ROOT .sto-num, ROOT .sto-mese').length") == 0, 'niente sedute una per una, niente numeri a parte'
     # la colonna parte sotto la barra in alto, a destra, come negli altri protocolli
     pos = q("(function(){var p=document.querySelector('ROOT').closest('#tl-panel, #grid-tl-panel').getBoundingClientRect();return [Math.round(p.right), Math.round(p.width)]})()")
-    assert pos[1] in range(280, 320), pos
+    if proto == 'move':   # 15/12: in Move lo storico è la quarta colonna della pagina, non una colonna a scomparsa
+        assert q("document.querySelector('ROOT').closest('#tl-panel').parentNode.tagName") == 'MAIN'
+    else:
+        assert pos[1] in range(280, 320), pos
     if proto in ('grid',):
         assert pg.js("document.getElementById('grid-tl-panel').getBoundingClientRect().top") == 57
     pg.nessun_errore()

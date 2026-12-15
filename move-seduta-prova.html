@@ -186,7 +186,47 @@ body.trascina{user-select:none;}
 .mv-sd.oggi .mv-sd-d{color:var(--gold-txt);text-transform:uppercase;letter-spacing:2px;font-size:9px;}
 .mv-b{display:inline-block;position:relative;font-size:12px;color:rgba(235,228,210,.92);padding:2px 7px 2px 9px;margin:0 4px 4px 0;background:rgba(26,24,21,.7);border:1px solid rgba(180,195,210,.12);}
 .mv-b::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--bar);}
-@media (max-width:880px){ main{grid-template-columns:200px minmax(0,0.9fr) minmax(0,1.1fr);gap:10px;padding:10px;} .blocchi .bk-r{font-size:17px;} .blocchi .bk-n{font-size:20px;} .blocchi .bk-r i{width:62px;} .cella .nm{font-size:17px;} .rf li{font-size:17px;} .chi .nome{font-size:22px;} .carta{font-size:17px;} .b-su .nome{font-size:14px;} }
+/* ═══ 15/12 · LE QUATTRO COLONNE, una logica sola per schermo intero e finestre affiancate ═══
+   Blocchi da prendere · Seduta · Cliente (nome, red flag, note) · Storico. Le colonne crescono in proporzione (1 · 1,45 · 0,9 · 1,25) e hanno
+   una larghezza minima sotto cui non scendono: a metà monitor stanno tutte e quattro, a schermo intero si allargano senza diventare vuote.
+   Proporzioni e minimi sono scelte, non misure. Dentro la seduta e lo storico le misure seguono la larghezza della loro colonna (container). */
+main{grid-template-columns:minmax(176px,1fr) minmax(250px,1.45fr) minmax(184px,.9fr) minmax(240px,1.25fr);gap:10px;padding:10px;}
+main.sto-chiuso{grid-template-columns:minmax(176px,1fr) minmax(250px,1.7fr) minmax(184px,1fr) 30px;}
+.col{gap:10px;}
+/* i blocchi da prendere: a colonna larga vanno su due file */
+.bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));align-content:start;gap:8px;padding:10px;}
+.lib-su{padding:10px 10px 8px;} .lib-cerca{padding:0 10px;} .filtri{padding:8px 10px;gap:4px;}
+.filtri button{height:26px;padding:0 8px;}
+.filtri select{flex:1 1 100%;width:100%;min-width:0;max-width:100%;height:28px;margin-top:2px;border:1px solid var(--line);background:#12110f;color:var(--txt);font:500 12px "Exo 2",sans-serif;padding:0 6px;cursor:pointer;}
+.filtri select.on{border-color:rgba(212,168,74,.75);color:var(--gold-txt);}
+.bl .bk{padding:10px 12px;} .bl .bk-n{font-size:15px;margin-bottom:4px;} .bl .bk-r{font-size:12.5px;line-height:1.6;} .bl .bk-r i{width:44px;}
+.bl .fams{margin:-1px 0 4px;gap:2px 8px;} .bl .fam{font-size:8.5px;letter-spacing:1px;}
+/* la seduta: i blocchi alti quanto il loro contenuto, non più stirati su tutta la colonna */
+.blocchi{container-type:inline-size;gap:8px;overflow-y:auto;}
+.posto{flex:none;min-height:0;}
+.posto.vuoto{min-height:72px;}
+.blocchi .bk{padding:10px 14px 12px;}
+.blocchi .bk-n{font-size:clamp(17px,4.6cqi,22px);margin-bottom:6px;}
+.blocchi .fams{margin:-2px 0 6px;} .blocchi .fam{font-size:clamp(9px,2.1cqi,10.5px);}
+.blocchi .bk-r{font-size:clamp(15px,3.7cqi,20px);padding:3px 0;}
+.blocchi .bk-r i{width:clamp(56px,13cqi,76px);font-size:10px;}
+.bk-n .via{width:26px;height:26px;}
+.posto.vuoto .pn{font-size:28px;}
+/* il cliente: colonna stretta, note un po' più piccole */
+.chi{padding:10px 12px;} .chi .nome{font-size:clamp(19px,1.6vw,24px);}
+.rf{padding:8px 10px 10px;} .rf .rfc-t b{font-size:15px;} .rf .rfc-t em{font-size:12px;}
+.note{flex:none;height:clamp(180px,36vh,340px);min-height:0;}   /* le note: un riquadro di misura giusta, non tutta la colonna */
+.rf-su .et{white-space:nowrap;letter-spacing:2.5px;} .carta{font-size:16px;padding:10px 12px 12px;} .barra{padding:5px 6px;flex-wrap:wrap;} .barra button{min-width:26px;height:26px;padding:0 5px;}
+/* lo storico: la quarta colonna (non più a scomparsa sul bordo) */
+#tl-panel.mv-col{position:static;transform:none;width:auto;min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);background:#12110f;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(212,168,74,.4) transparent;container-type:inline-size;}
+#tl-panel.mv-col .tl-panel-header{flex:none;padding:10px 12px;border-bottom:1px solid rgba(180,195,210,.12);font-size:9px;font-weight:600;letter-spacing:3px;color:var(--lo);text-transform:uppercase;}
+#tl-panel.mv-col #mv-sto{max-height:none;overflow:visible;padding:10px 12px 12px;}
+#tl-panel.mv-col #tl-content{flex:none;overflow:visible;}
+main.sto-chiuso #tl-panel.mv-col{overflow:hidden;cursor:pointer;}
+main.sto-chiuso #tl-panel.mv-col > *{display:none;}
+main.sto-chiuso #tl-panel.mv-col::before{content:'Storico';display:block;writing-mode:vertical-rl;transform:rotate(180deg);margin:14px auto;font-size:9px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--gold-txt);}
+.mv-r{grid-template-columns:clamp(88px,30cqi,104px) repeat(var(--n),minmax(0,1fr)) 24px;height:18px;}
+.mv-c b{width:9px;height:9px;}
 </style></head><body>
 <header><span class="g">Sandbox</span><span class="s">›</span><span class="m">Move</span><span class="s">›</span><span>Cliente di esempio</span><span class="d">gio 26 nov</span></header>
 <main>
@@ -489,7 +529,7 @@ function blElenco(){
   /* 15/12: due filtri, i due parametri del blocco: la posizione e la famiglia (solo le famiglie che ci sono nei blocchi) */
   var famC = {}; LIB.forEach(function(b){ famDi(b).forEach(function(f){ famC[f] = 1; }); });
   document.getElementById('filtri').innerHTML = VOCI.map(function(v){ return '<button type="button" class="' + (v === filtro ? 'on' : '') + '" data-f="' + v + '">' + v + '</button>'; }).join('')
-    + (Object.keys(famC).length ? '<span class="fsep"></span>' + MOVE_FAM.filter(function(f){ return famC[f]; }).map(function(f){ return '<button type="button" class="ff' + (f === filtroFam ? ' on' : '') + '" data-ff="' + f + '" style="--fc:' + MOVE_FAM_COL[f] + '" title="' + f + '">' + MOVE_FAM_CORTO[f] + '</button>'; }).join('') : '');
+    + (Object.keys(famC).length ? '<select id="ffam" class="' + (filtroFam ? 'on' : '') + '" title="Famiglia"><option value="">Tutte le famiglie</option>' + MOVE_FAM.filter(function(f){ return famC[f]; }).map(function(f){ return '<option value="' + f + '"' + (f === filtroFam ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' : '');
   var l = LIB.filter(function(b){ var t = (b.nome + ' ' + (b.e || []).join(' ') + ' ' + (b.cardio || '')).toLowerCase(); return par.every(function(w){ return t.indexOf(w) !== -1; }) && (filtro === 'Tutti' || movePosizioni(b, ESE).indexOf(filtro) !== -1) && (!filtroFam || famDi(b).indexOf(filtroFam) !== -1); });
   document.getElementById('bl-n').textContent = '· ' + LIB.length;
   document.getElementById('bl').innerHTML = l.length ? l.map(function(b){
@@ -499,7 +539,8 @@ function blElenco(){
 }
 document.getElementById('bq').addEventListener('input', blElenco);
 document.getElementById('filtri').addEventListener('click', function(e){ var f = e.target.closest('[data-f]'); if(f){ filtro = f.dataset.f; blElenco(); return; }
-  var g = e.target.closest('[data-ff]'); if(g){ filtroFam = filtroFam === g.dataset.ff ? '' : g.dataset.ff; blElenco(); } });
+});
+document.getElementById('filtri').addEventListener('change', function(e){ if(e.target.id === 'ffam'){ filtroFam = e.target.value; blElenco(); } });
 function daLib(id){ var x = LIB.filter(function(q){ return q.id === id; })[0]; return x ? {id:x.id, nome:x.nome || 'Senza nome', e:(x.e || []).slice(), cardio:x.cardio || '', pos:x.pos || ''} : null; }
 blElenco();
 /* ═══ 15/12 · LO STORICO DI MOVE: quali blocchi e quali stimoli ═══
@@ -509,7 +550,7 @@ blElenco();
    - Lo storico mostra le ultime sedute in una griglia: le FAMIGLIE (stimoli) e le POSIZIONI, una colonna per seduta, più l'elenco delle sedute con i loro blocchi.
    - Clienti di esempio: le sedute in Move già passate non hanno blocchi salvati; per vederle piene i blocchi di quei giorni si scelgono dall'elenco di esempio,
      sempre gli stessi per quel cliente e quel giorno. È solo nella demo e non si salva. */
-var MV_N = 10;   /* quante sedute nella griglia: una scelta, non una misura */
+var MV_N = 10;   /* quante sedute nella griglia al massimo; meno se la colonna è stretta (15 px a seduta). Numeri scelti, non misure */
 function mvOggi(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function mvData(g){ var p = String(g).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 function mvCli(){ try{ return CLIENTE && SB ? (SB._csList || []).filter(function(z){ return z.id === CLIENTE.id; })[0] || null : null; }catch(e){ return null; } }
@@ -543,7 +584,8 @@ function mvSedute(){
 function mvEsc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 function mvStorico(){
   var box = document.getElementById('mv-sto'); if(!box) return;
-  var tutte = mvSedute(), S = tutte.slice(-MV_N);
+  var lw = box.clientWidth || 300, lab = Math.max(88, Math.min(104, lw * .3)), quante = Math.max(4, Math.min(MV_N, Math.floor((lw - 24 - lab - 24) / 15)));
+  var tutte = mvSedute(), S = tutte.slice(-quante);
   if(!S.length){ box.innerHTML = '<div class="mv-t">Blocchi e stimoli</div><div class="mv-vuoto">' + (CLIENTE ? 'Ancora nessuna seduta con i blocchi.' : 'Nessun cliente.') + '</div>'; return; }
   var fam = S.map(function(s){ var m = {}; s.blocchi.forEach(function(b){ moveFamiglie(b, ESE).forEach(function(f){ m[f] = (m[f] || 0) + 1; }); }); return m; });
   var pos = S.map(function(s){ var m = {}; s.blocchi.forEach(function(b){ movePosizioni(b, ESE).forEach(function(p){ m[p] = (m[p] || 0) + 1; }); }); return m; });
@@ -576,24 +618,29 @@ document.addEventListener('mouseover', function(e){
   var k = t ? t.dataset.col : null;
   [].forEach.call(box.querySelectorAll('[data-col]'), function(x){ x.classList.toggle('acc', k != null && x.dataset.col === k); });
 });
-/* il pannello: lo stesso degli altri protocolli (a destra), più largo e con lo storico di Move in cima. Si può tenere aperto (fisso) */
+/* il pannello: lo stesso degli altri protocolli, ma in Move è la QUARTA COLONNA della pagina (sempre lì), con lo storico di Move in cima.
+   "Nascondi" lo stringe a una barretta; un clic sulla barretta lo riapre. La scelta resta per questo browser. */
 function mvPannello(){
-  var p = document.getElementById('tl-panel'); if(!p) return;
+  var p = document.getElementById('tl-panel'), main = document.querySelector('main'); if(!p || !main) return;
   if(!document.getElementById('mv-sto')){
+    p.classList.remove('sto-fisso'); p.classList.add('mv-col'); main.appendChild(p);
+    document.body.style.paddingRight = '0';
     var d = document.createElement('div'); d.id = 'mv-sto'; p.insertBefore(d, document.getElementById('tl-content'));
     var hd = p.querySelector('.tl-panel-header');
-    if(hd){ hd.innerHTML = '<span>Storico</span><button type="button" class="mv-fissa" id="mv-fissa"></button>'; }
-    var fisso; try{ fisso = localStorage.getItem('move-storico-fisso'); }catch(e){ fisso = null; }
-    mvFissa(fisso == null ? window.innerWidth >= 1400 : fisso === '1');
-    document.getElementById('mv-fissa').addEventListener('click', function(){ var f = !p.classList.contains('mv-fisso'); mvFissa(f); try{ localStorage.setItem('move-storico-fisso', f ? '1' : '0'); }catch(e){} });
+    if(hd) hd.innerHTML = '<span>Storico</span><button type="button" class="mv-fissa" id="mv-fissa" title="Stringe lo storico a una barretta">Nascondi</button>';
+    var chiuso; try{ chiuso = localStorage.getItem('move-storico-chiuso') === '1'; }catch(e){ chiuso = false; }
+    mvChiudi(chiuso);
+    document.getElementById('mv-fissa').addEventListener('click', function(e){ e.stopPropagation(); mvChiudi(true); });
+    p.addEventListener('click', function(){ if(main.classList.contains('sto-chiuso')) mvChiudi(false); });
+    if(window.ResizeObserver){ var w0 = 0; new ResizeObserver(function(){ var w = p.clientWidth; if(Math.abs(w - w0) > 8){ w0 = w; mvStorico(); } }).observe(p); }
   }
   mvStorico();
 }
-function mvFissa(f){
-  var p = document.getElementById('tl-panel'), b = document.getElementById('mv-fissa'); if(!p) return;
-  p.classList.toggle('mv-fisso', !!f);
-  document.body.style.paddingRight = f ? p.offsetWidth + 'px' : '14px';
-  if(b){ b.textContent = f ? 'Nascondi' : 'Tieni aperto'; b.title = f ? 'Lo storico torna a scomparsa sul bordo destro' : 'Lo storico resta sempre aperto accanto alla seduta'; }
+function mvChiudi(c){
+  var main = document.querySelector('main'); if(!main) return;
+  main.classList.toggle('sto-chiuso', !!c);
+  try{ localStorage.setItem('move-storico-chiuso', c ? '1' : '0'); }catch(e){}
+  if(!c) mvStorico();
 }
 /* le note del cliente: si salvano mentre si scrive */
 (function(){

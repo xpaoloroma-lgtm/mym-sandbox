@@ -26,11 +26,11 @@ def test_blocchi_di_esempio_con_famiglie_e_posizioni(sandbox):
     fams = fr.evaluate("(function(){var m={};LIB.forEach(function(b){moveFamiglie(b,ESE).forEach(function(f){m[f]=1})});return Object.keys(m).length})()")
     assert fams >= 8, 'gli esempi coprono quasi tutte le famiglie'
     # filtro per famiglia
-    fr.evaluate("document.querySelector('#filtri [data-ff=\"Overhead\"]').click()")
+    fr.select_option('#ffam', 'Overhead')
     vis = fr.evaluate("[].map.call(document.querySelectorAll('#bl .bk'),function(b){return b.dataset.b})")
     assert vis and all(fr.evaluate("moveFamiglie(LIB.filter(function(b){return b.id===%s})[0],ESE).indexOf('Overhead')!==-1" % json.dumps(i)) for i in vis)
     # filtro per posizione: dalla posizione degli esercizi
-    fr.evaluate("document.querySelector('#filtri [data-ff=\"Overhead\"]').click(); document.querySelector('#filtri [data-f=\"Seduto\"]').click()")
+    fr.select_option('#ffam', ''); fr.evaluate("document.querySelector('#filtri [data-f=\"Seduto\"]').click()")
     assert fr.evaluate("[].every.call(document.querySelectorAll('#bl .bk'),function(b){return movePosizioni(LIB.filter(function(x){return x.id===b.dataset.b})[0],ESE).indexOf('Seduto')!==-1})")
     pg.nessun_errore()
 
@@ -39,16 +39,16 @@ def test_storico_di_move_blocchi_e_stimoli(sandbox):
     pg = sandbox(1920)
     cid, fr = _move(pg, 1920)
     passate = pg.js("clSedute(%s).filter(function(s){return s.proto==='move'&&s.date<'%s'}).length" % (_cli(pg, cid), _oggi(pg)))
-    assert fr.evaluate("document.getElementById('tl-panel').classList.contains('mv-fisso')"), 'a 1920 lo storico resta aperto'
+    assert fr.evaluate("document.getElementById('tl-panel').parentNode.tagName") == 'MAIN', 'lo storico è la quarta colonna'
     col = fr.evaluate("document.querySelectorAll('#mv-sto .mv-h .mv-c').length")
-    assert col == min(10, passate + 1), 'una colonna per seduta, l\'ultima è oggi'
+    assert col == min(10, passate + 1), 'a schermo intero ci stanno 10 sedute'
     assert fr.evaluate("document.querySelector('#mv-sto .mv-h .mv-c:last-of-type').textContent") == 'oggi'
     assert fr.evaluate("document.querySelectorAll('#mv-sto .mv-r:not(.mv-h)').length") == 9 + 4, 'nove famiglie e quattro posizioni'
     # le sedute di esempio sono sempre le stesse
     a = fr.evaluate("JSON.stringify(mvSedute())"); b = fr.evaluate("JSON.stringify(mvSedute())")
     assert a == b
     # il conto a destra di ogni riga è il numero di sedute con quello stimolo
-    ok = fr.evaluate("""(function(){var S=mvSedute().slice(-MV_N);return MOVE_FAM.every(function(f,i){
+    ok = fr.evaluate("""(function(){var S=mvSedute().slice(-document.querySelectorAll('#mv-sto .mv-h .mv-c').length);return MOVE_FAM.every(function(f,i){
       var n=S.filter(function(s){return s.blocchi.some(function(b){return moveFamiglie(b,ESE).indexOf(f)!==-1})}).length;
       var r=document.querySelectorAll('#mv-sto .mv-r:not(.mv-h)')[i]; return +r.querySelector('.mv-n').textContent===n;})})()""")
     assert ok
@@ -82,18 +82,33 @@ def test_la_seduta_salva_blocchi_e_note(sandbox):
     pg.nessun_errore()
 
 
-def test_meta_monitor(sandbox):
-    for w, h in ((960, 900), (940, 860)):
+def _misure(fr):
+    return fr.evaluate("""(function(){var m=document.querySelector('main');var c=[].map.call(m.children,function(x){var r=x.getBoundingClientRect();return [Math.round(r.left),Math.round(r.width)]});
+      var b=[].map.call(document.querySelectorAll('#blocchi .posto > .bk'),function(x){return Math.round(x.getBoundingClientRect().height)});return {col:c,bk:b,sw:document.documentElement.scrollWidth,iw:innerWidth}})()""")
+
+
+def test_quattro_colonne_una_logica(sandbox):
+    """Le quattro colonne stanno anche a metà monitor; a schermo intero si allargano in proporzione. I blocchi della seduta sono alti quanto il contenuto."""
+    for w, h in ((960, 900), (940, 860), (1920, 1000)):
         pg = sandbox(w, altezza=h)
         cid, fr = _move(pg, w)
-        assert not fr.evaluate("document.getElementById('tl-panel').classList.contains('mv-fisso')"), 'a metà monitor lo storico resta a scomparsa'
-        # i blocchi della seduta non escono dalla loro colonna, niente righe tagliate fuori dalla pagina
-        assert fr.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-        # si tiene aperto con il tasto e la seduta resta usabile
-        fr.evaluate("document.getElementById('mv-fissa').click()"); pg.aspetta(300)
-        assert fr.evaluate("document.getElementById('tl-panel').classList.contains('mv-fisso')")
+        m = _misure(fr)
+        assert len(m['col']) == 4, m
+        assert m['sw'] <= m['iw'] + 1, ('niente esce di lato', w, m)
+        larg = [c[1] for c in m['col']]
+        assert larg[0] >= 176 and larg[2] >= 184 and larg[3] >= 224, (w, larg)
+        assert larg[1] == max(larg), ('la seduta è la colonna più larga', w, larg)
+        assert max(m['bk']) <= 230, ('blocchi della seduta non stirati', w, m['bk'])
+        # lo storico mostra quante sedute ci stanno
+        assert fr.evaluate("document.querySelectorAll('#mv-sto .mv-h .mv-c').length") >= 4
+        assert fr.evaluate("[].every.call(document.querySelectorAll('#mv-sto .mv-r'),function(r){return r.scrollWidth<=r.clientWidth+1})"), 'righe dello storico intere'
         if FOTO: pg.p.screenshot(path=FOTO + '/move%d.png' % w)
-        fr.evaluate("document.getElementById('mv-fissa').click()"); pg.aspetta(200)
+        # Nascondi lo stringe, un clic lo riapre; la seduta si allarga
+        fr.evaluate("document.getElementById('mv-fissa').click()"); pg.aspetta(300)
+        m2 = _misure(fr)
+        assert m2['col'][3][1] <= 32 and m2['col'][1][1] > larg[1]
+        fr.evaluate("document.getElementById('tl-panel').click()"); pg.aspetta(300)
+        assert _misure(fr)['col'][3][1] >= 224
         pg.nessun_errore()
 
 

@@ -595,7 +595,7 @@ body.p-int #sv{margin-left:auto}
 <th><label><select id="f-fam"><option value="">tutte</option><option>Upper</option><option>Lower</option><option>Buffer</option><option>Core</option><option>Cardio Tempo</option></select></label></th>
 <th><label><select id="f-ste"><option value="">tutti</option><option>Fondamentale</option><option>Complementare</option><option>Fond./Compl.</option><option value="!">da sistemare in Interdip.</option></select></label></th>
 <th><label><select id="f-pos"></select></label></th>
-<th><label><select id="f-fmv"><option value="">tutte</option><option>Mobilità dorsale</option><option>Mobilità anca</option><option>Mobilità colonna in rotazione</option><option>Coordinazione</option><option>Overhead</option><option>Stretching</option><option>Ritmo scapolo-omerale</option><option>Catene dinamiche</option></select></label></th>
+<th><label><select id="f-fmv"><option value="">tutte</option></select></label></th>
 <th colspan="2"><label><select id="f-att"></select></label></th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div id="pg-att"></div>
@@ -755,8 +755,10 @@ var STE=['Fondamentale','Complementare','Fond./Compl.'];
 /* LE FAMIGLIE DI MOVE (Paolo, 9/12/2026): classificano gli esercizi di Move. Sono di Move: le famiglie di Open, Self
    e Open Load (Upper, Lower…) restano l'altra colonna. Si sceglie solo se l'esercizio è in Move (ha la posizione);
    tolta la posizione si svuota. Una famiglia per esercizio, come in Open: è una scelta. Un colore solo, quello di Move. */
-var FAM_MOVE=['Mobilità dorsale','Mobilità anca','Mobilità colonna in rotazione','Coordinazione','Overhead','Stretching','Ritmo scapolo-omerale','Catene dinamiche'];
+var FAM_MOVE=['Mobilità dorsale','Mobilità anca','Mobilità colonna in rotazione','Coordinazione','Overhead','Stretching','Ritmo scapolo-omerale','Catene dinamiche','Intensità'];   /* 15/12: Intensità (Paolo) */
 var COL_MOVE='#78cd9b';
+/* 15/12: le voci del filtro vengono dalla stessa lista (prima erano scritte due volte e Intensità mancava nel filtro) */
+FAM_MOVE.forEach(function(f){ var o=document.createElement('option'); o.textContent=f; document.getElementById('f-fmv').appendChild(o); });
 var LISTE={ open:['Sì','No'], fam:['Upper','Lower','Buffer','Core','Cardio Tempo'], ste:STE, attr:ATT_NOMI, fmv:FAM_MOVE };
 var FAMCOL={Upper:'#408cff',Lower:'#f28030',Buffer:'#9060f0',Core:'#f0e846','Cardio Tempo':'#58d086'};
 function pickCls(f,v,r){

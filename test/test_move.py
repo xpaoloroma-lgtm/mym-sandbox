@@ -84,32 +84,52 @@ def test_la_seduta_salva_blocchi_e_note(sandbox):
 
 def _misure(fr):
     return fr.evaluate("""(function(){var m=document.querySelector('main');var c=[].map.call(m.children,function(x){var r=x.getBoundingClientRect();return [Math.round(r.left),Math.round(r.width)]});
-      var b=[].map.call(document.querySelectorAll('#blocchi .posto > .bk'),function(x){return Math.round(x.getBoundingClientRect().height)});return {col:c,bk:b,sw:document.documentElement.scrollWidth,iw:innerWidth}})()""")
+      var bl=document.getElementById('blocchi').getBoundingClientRect(), bs=document.querySelector('.basso').getBoundingClientRect();
+      var b=[].map.call(document.querySelectorAll('#blocchi .posto > .bk'),function(x){var r=x.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.height)]});
+      return {col:c,bk:b,sw:document.documentElement.scrollWidth,iw:innerWidth,hb:Math.round(bl.height),hs:Math.round(bs.height),lb:Math.round(bl.width)}})()""")
 
 
-def test_quattro_colonne_una_logica(sandbox):
-    """Le quattro colonne stanno anche a metà monitor; a schermo intero si allargano in proporzione. I blocchi della seduta sono alti quanto il contenuto."""
+def test_tre_colonne_centro_diviso_a_meta(sandbox):
+    """Tre colonne: blocchi da prendere, centro, storico. Il centro è diviso a metà: sopra la seduta (blocchi affiancati), sotto cliente, red flag e note."""
     for w, h in ((960, 900), (940, 860), (1920, 1000)):
         pg = sandbox(w, altezza=h)
         cid, fr = _move(pg, w)
         m = _misure(fr)
-        assert len(m['col']) == 4, m
+        assert len(m['col']) == 3, m
         assert m['sw'] <= m['iw'] + 1, ('niente esce di lato', w, m)
         larg = [c[1] for c in m['col']]
-        assert larg[0] >= 176 and larg[2] >= 184 and larg[3] >= 224, (w, larg)
-        assert larg[1] == max(larg), ('la seduta è la colonna più larga', w, larg)
-        assert max(m['bk']) <= 230, ('blocchi della seduta non stirati', w, m['bk'])
-        # lo storico mostra quante sedute ci stanno
+        assert larg[0] >= 200 and larg[2] >= 180, (w, larg)
+        assert larg[1] == max(larg), ('il centro è la colonna più larga', w, larg)
+        assert abs(m['hb'] - m['hs']) <= 2, ('metà e metà', w, m['hb'], m['hs'])
+        assert len(set(b[1] for b in m['bk'])) < len(m['bk']), ('i blocchi della seduta stanno affiancati', w, m['bk'])
+        # nei blocchi da prendere il nome dell'esercizio si legge intero (niente puntini)
+        assert fr.evaluate("[].every.call(document.querySelectorAll('#bl .bk-r'),function(r){return getComputedStyle(r).textOverflow!=='ellipsis'||r.scrollWidth<=r.clientWidth})")
         assert fr.evaluate("document.querySelectorAll('#mv-sto .mv-h .mv-c').length") >= 4
         assert fr.evaluate("[].every.call(document.querySelectorAll('#mv-sto .mv-r'),function(r){return r.scrollWidth<=r.clientWidth+1})"), 'righe dello storico intere'
         if FOTO: pg.p.screenshot(path=FOTO + '/move%d.png' % w)
-        # Nascondi lo stringe, un clic lo riapre; la seduta si allarga
         fr.evaluate("document.getElementById('mv-fissa').click()"); pg.aspetta(300)
         m2 = _misure(fr)
-        assert m2['col'][3][1] <= 32 and m2['col'][1][1] > larg[1]
+        assert m2['col'][2][1] <= 32 and m2['col'][1][1] > larg[1]
         fr.evaluate("document.getElementById('tl-panel').click()"); pg.aspetta(300)
-        assert _misure(fr)['col'][3][1] >= 224
+        assert _misure(fr)['col'][2][1] >= 180
         pg.nessun_errore()
+
+
+def test_trascinare_un_blocco_in_un_posto_affiancato(sandbox):
+    pg = sandbox(1920)
+    cid, fr = _move(pg, 1920)
+    prima = fr.evaluate("SED.filter(function(x){return x}).length")
+    lib = fr.locator('#bl .bk:not(.gia)').first
+    vuoto = fr.locator('#blocchi .posto.vuoto').first
+    a = lib.bounding_box(); b = vuoto.bounding_box()
+    off = pg.p.frame_locator('iframe#load-frame') if False else None
+    fx = pg.js("(function(){var f=document.getElementById('load-frame').getBoundingClientRect();return [f.left,f.top]})()")
+    pg.p.mouse.move(fx[0] + a['x'] + 40, fx[1] + a['y'] + 20); pg.p.mouse.down()
+    for k in range(1, 11):
+        pg.p.mouse.move(fx[0] + a['x'] + 40 + (b['x'] + 60 - a['x'] - 40) * k / 10, fx[1] + a['y'] + 20 + (b['y'] + 30 - a['y'] - 20) * k / 10)
+    pg.p.mouse.up(); pg.aspetta(600)
+    assert fr.evaluate("SED.filter(function(x){return x}).length") == prima + 1
+    pg.nessun_errore()
 
 
 def test_cliente_vero_senza_famiglie(sandbox):

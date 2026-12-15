@@ -59,6 +59,12 @@ header{height:57px;flex-shrink:0;padding:0 28px;border-bottom:1px solid var(--bo
 .gr-sch{color:rgba(200,214,228,.85) !important;border-left-color:rgba(200,214,228,.35) !important;}.gr-sch.rifare{color:rgba(232,160,140,.95) !important;border-left-color:rgba(226,140,120,.7) !important;}
 .gr-ric{margin-left:10px;font-size:11px;color:rgba(200,214,228,.7);}.gr-ric.vicina{color:#E4B85A;}.gr-ric.no{color:rgba(240,150,150,.9);}
 .grid-toolbar.sola-lettura{opacity:.3;pointer-events:none}
+#grid-vedi-modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:9000;}
+#grid-vedi-modal.open{display:flex;}
+.grid-vedi-box{font-family:var(--font);position:relative;width:min(1100px,92vw);max-height:86vh;overflow:auto;background:#0f0e0b;border:1px solid rgba(200,214,228,.15);padding:18px 18px 10px;}
+.grid-vedi-testa{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 30px 12px 0;}
+.grid-vedi-desc{color:#f0ebdc;font-size:13px;} .grid-vedi-testa .scheda-readonly-tag{font-size:9px;letter-spacing:2px;text-transform:uppercase;border:1px solid rgba(200,214,228,.3);padding:3px 8px;color:rgba(200,214,228,.8);}
+.grid-vedi-testa .scheda-readonly-meta{font-size:10px;letter-spacing:1px;color:rgba(200,214,228,.6);} .grid-vedi-vuota{color:rgba(200,214,228,.6);font-size:12px;padding:20px 0;}
 .grid-tempo-testa{font-size:11px;letter-spacing:.5px;color:rgba(200,214,228,.75);padding:6px 16px 8px;border-bottom:1px solid rgba(200,214,228,.08);line-height:1.5;}
 .grid-tempo-testa b{font-weight:600;color:#f0ebdc;} .grid-tempo-testa .vicino{color:#E4B85A;} .grid-tempo-testa .oltre{color:#E4B85A;margin-left:10px;}
 .grid-solo-lettura{font-size:9px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:rgba(226,140,120,.95);margin-left:auto;margin-right:12px}
@@ -15819,10 +15825,10 @@ function eseClose(){
     <button class="grid-modal-close" onclick="gridNewClose()" title="Annulla">✕</button>
     <div class="grid-modal-header">
       <div class="grid-modal-title">Nuova scheda</div>
-      <div class="grid-modal-sub" id="grid-new-sub">Inserisci una descrizione di almeno 50 caratteri.</div>
+      <div class="grid-modal-sub" id="grid-new-sub">Si usa da subito. Quella di adesso passa tra le passate e resta leggibile.</div>
     </div>
     <div class="grid-modal-body">
-      <textarea id="grid-new-desc-input" class="grid-modal-textarea" rows="4" placeholder="Es. Glutei + core, post-vacanze, 3 sessioni a settimana per 4 settimane..." maxlength="500"></textarea>
+      <textarea id="grid-new-desc-input" class="grid-modal-textarea" rows="4" maxlength="500"></textarea>
       <div class="grid-modal-counter" id="grid-new-counter">0 / 50</div>
       <div class="grid-modal-section-label">Quante sessioni prevedi</div>
       <div class="grid-modal-num-row">
@@ -15835,7 +15841,7 @@ function eseClose(){
     </div>
     <div class="grid-modal-actions">
       <button class="grid-modal-btn grid-modal-btn-cancel" onclick="gridNewClose()">Annulla</button>
-      <button class="grid-modal-btn grid-modal-btn-confirm" id="grid-new-confirm-btn" disabled onclick="gridNewConfirm()">Crea scheda</button>
+      <button class="grid-modal-btn grid-modal-btn-confirm" id="grid-new-confirm-btn" disabled onclick="gridNewConfirm()">Usa da oggi</button>
     </div>
   </div>
 </div>
@@ -16424,7 +16430,7 @@ document.getElementById('nc-rf').addEventListener('click', function(e){
         <div id="grid-page-current" class="grid-page grid-page-current">
           <div class="grid-current-header">
             <div class="grid-current-meta">
-              <span class="grid-scheda-label">Scheda corrente</span>
+              <span class="grid-scheda-label">In uso</span>
               <span class="grid-scheda-desc" id="grid-current-desc" title="Clicca per modificare la descrizione">—</span>
               <span class="grid-scheda-stats" id="grid-current-stats"></span>
             </div>
@@ -17864,15 +17870,13 @@ function sessionAutoCheck(clientId){
   var today = todayISO();
   /* GRID branch: read state.grid.log; NEVER set viewOnly (read-only is internal to Grid) */
   if(_currentProto === 'grid'){
-    var gridLog = state.grid && state.grid.log;
-    var hasGridToday = Array.isArray(gridLog) && gridLog.some(function(e){ return e.date === today; });
+    var hasGridToday = gridSedutaOggi(state);
     if(hasGridToday) return;
     if(_sessionAutoTimer){ clearTimeout(_sessionAutoTimer); _sessionAutoTimer = null; }
     _sessionAutoTimer = setTimeout(function(){
       _sessionAutoTimer = null;
       if(!state || _csId !== clientId || _currentProto !== 'grid') return;
-      var nowGridLog = state.grid && state.grid.log;
-      var nowHas = Array.isArray(nowGridLog) && nowGridLog.some(function(e){ return e.date === todayISO(); });
+      var nowHas = gridSedutaOggi(state);
       if(nowHas) return;
       sessionAutoOpen();
     }, 5000);
@@ -17908,8 +17912,7 @@ function sessionAutoOpen(){
   if(_currentProto === 'grid' && typeof ggIsActive === 'function' && ggIsActive()){
     if(typeof ggAllLoggedToday === 'function' && ggAllLoggedToday()) return;
   } else if(_currentProto === 'grid'){
-    var gLog = state && state.grid && state.grid.log;
-    if(Array.isArray(gLog) && gLog.some(function(e){return e.date===todayISO();})) return;
+    if(gridSedutaOggi(state)) return;
   } else if(_currentProto === 'skip'){
     /* Skip: multiple sessions per day are allowed — always show the splash */
   } else if(state && state.log && state.log.some(function(e){return e.type==='session' && e.date===todayISO();})){
@@ -18002,8 +18005,7 @@ function sessionAutoConfirm(){
        un singolo `state` di riferimento.
      - Open/Pace: usano state.log con type==='session'. */
   if(_currentProto === 'grid'){
-    var gLog = state && state.grid && state.grid.log;
-    if(Array.isArray(gLog) && gLog.some(function(e){return e.date===todayISO();})){
+    if(gridSedutaOggi(state)){
       sessionAutoClose();
       return;
     }
@@ -27137,7 +27139,7 @@ function gridSchedeRender(){
       var isExhaustedActive = s.isCurrent && draft; /* active alongside a draft */
       var safeDesc = (s.description || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
       var authorTxt = s.createdBy ? ' · scritta da '+s.createdBy : '';
-      var tag = isExhaustedActive ? 'Scheda da rifare' : 'Scheda passata';
+      var tag = isExhaustedActive ? 'Scheda da rifare' : 'Passata';
       var tagCls = isExhaustedActive ? 'scheda-readonly-tag exhausted' : 'scheda-readonly-tag';
       html += '<div class="grid-page grid-page-readonly'+(isExhaustedActive ? ' exhausted' : '')+'" data-id="'+s.id+'">';
       if(isExhaustedActive && exhausted){
@@ -27156,7 +27158,7 @@ function gridSchedeRender(){
       html += '<div class="scheda-readonly-header">'+
           '<span class="'+tagCls+'">'+tag+'</span>'+
           '<span class="scheda-readonly-desc">'+(safeDesc || '<em style="color:rgba(180,195,210,0.58)">— nessuna descrizione —</em>')+'</span>'+
-          '<span class="scheda-readonly-meta">'+gridFmtDate(s.createdAt)+' · '+sessTxt+authorTxt+'</span>'+
+          '<span class="scheda-readonly-meta">'+gridFmtDate(s.createdAt)+(s.finitaIl ? ' → '+gridFmtDate(s.finitaIl) : '')+' · '+sessTxt+authorTxt+'</span>'+
         '</div>'+
         '<div class="grid-page-table-wrap">'+
           gridRenderReadonlyTable(s.cells)+
@@ -27188,7 +27190,7 @@ function gridSchedeRender(){
         'scritta da '+(draft.createdBy||'—')+' · non ancora finalizzata';
     }
   } else {
-    if(schedaLabel) schedaLabel.textContent = 'Scheda corrente';
+    if(schedaLabel) schedaLabel.textContent = 'In uso';
     if(existingDraftBanner) existingDraftBanner.remove();
   }
   if(headerDesc){
@@ -27234,9 +27236,9 @@ function gridSchedeRender(){
       archive.forEach(function(s){
         var safeDesc = (s.description || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         var authorTxt = s.createdBy ? ' · '+s.createdBy : '';
-        arHtml += '<div class="grid-archive-row" data-id="'+s.id+'">'+
+        arHtml += '<div class="grid-archive-row" data-id="'+s.id+'" title="Apri la scheda">'+
           '<div class="row-meta">'+
-            '<span class="meta-date">'+gridFmtDate(s.createdAt)+' → '+gridFmtDate(s.archivedAt)+'</span>'+
+            '<span class="meta-date">'+gridFmtDate(s.createdAt)+' → '+gridFmtDate(s.finitaIl || s.archivedAt)+'</span>'+
             '<span class="meta-sess">'+(s.sessionCount || 0)+' sessioni'+authorTxt+'</span>'+
           '</div>'+
           '<div class="row-desc">'+safeDesc+'</div>'+
@@ -27244,6 +27246,8 @@ function gridSchedeRender(){
         '</div>';
       });
       archBody.innerHTML = arHtml;
+      /* 15/12: una scheda in archivio si apre e si legge (tabella compresa) */
+      archBody.querySelectorAll('.grid-archive-row').forEach(function(r){ r.style.cursor = 'pointer'; r.onclick = function(){ gridVediArchivio(r.dataset.id); }; });
       /* Wire del-button: chiede password admin prima di eliminare */
       archBody.querySelectorAll('.grid-archive-del').forEach(function(btn){
         btn.onclick = function(e){
@@ -27404,12 +27408,14 @@ function gridApplyActivePage(direction){
       var idxArchive = pages.findIndex(function(x){ return x.id === 'grid-page-archive'; });
       var newLabel;
       if(activePage.id === 'grid-page-archive') newLabel = 'Archivio';
-      else if(activePage.id === 'grid-page-current') newLabel = 'Scheda corrente';
+      else if(activePage.id === 'grid-page-current') newLabel = 'In uso';
       else {
         var pastIdx = _gridActivePage - (idxArchive >= 0 ? idxArchive + 1 : 0);
-        newLabel = 'Scheda passata ' + (pastCount - pastIdx);
+        newLabel = 'Passata ' + (pastCount - pastIdx);
       }
       lblEl.textContent = newLabel;
+      /* 15/12: fuori dalla scheda in uso gli strumenti si spengono: le passate e l'archivio si leggono e basta */
+      var tb = document.querySelector('.grid-toolbar'); if(tb) tb.classList.toggle('sola-lettura', !!window._gridBloccato || activePage.id !== 'grid-page-current');
     }
   }
   /* Update arrow buttons disabled state */
@@ -27761,16 +27767,10 @@ function gridNewSchedaOpen(){
   if(window._gridBloccato) return;   /* 12/12: Grid scaduto, solo lettura */
   if(typeof state === 'undefined' || !state) return;
   if(!state.grid) state.grid = { pt:null, startDate:null, schede:[], archive:[] };
-  /* If creating the 4th visible scheda (3 already exist), trigger archive flow first */
-  var visible = (state.grid.schede || []).filter(function(s){ return s && !s.archivedAt; });
-  if(visible.length >= 3){
-    /* Sort by createdAt asc; the oldest is the one to archive */
-    visible.sort(function(a,b){ return (a.createdAt||'') < (b.createdAt||'') ? -1 : 1; });
-    var oldest = visible[0];
-    /* Open archive modal first; on confirm, will then open the new scheda modal */
-    gridArchiveOpen(oldest, /*onComplete*/ function(){ gridNewModalOpenInner(); });
-    return;
-  }
+  /* 15/12 (Paolo: "se si cambia si cambia"): UNA SCHEDA ALLA VOLTA. La nuova si usa da subito, quella di prima diventa passata
+     (si legge, non si modifica). Niente archiviazione da confermare prima: le passate oltre le ultime due vanno da sole in archivio,
+     con la loro tabella, e si leggono da lì. Una bozza rimasta da prima (vecchia logica) va prima usata. */
+  if((state.grid.schede || []).some(function(s){ return s && s.status === 'draft' && !s.archivedAt; })){ gridFinalizeOpen(); return; }
   gridNewModalOpenInner();
 }
 
@@ -27790,7 +27790,7 @@ function gridNewModalOpenInner(){
     if(!tEl) return; var c = window._gridCli, n = afInput ? parseInt(afInput.value, 10) || 0 : 0, pv = c ? gridPrevisione(c, n) : null;
     if(!pv){ tEl.innerHTML = ''; return; }
     tEl.className = 'grid-modal-tempo' + (pv.oltre ? ' oltre' : '');
-    tEl.innerHTML = 'Grid fino al ' + gridFmt(pv.fine) + ': a ' + gridRitmoTesto(pv.ritmo) + ' a settimana ci stanno circa ' + pv.ciStanno + ' sedute' + (pv.oltre ? '. Con ' + n + ' serve altro tempo dall\u2019Admin.' : '.');
+    tEl.innerHTML = 'Grid fino al ' + gridFmt(pv.fine) + ': a ' + gridRitmoTesto(pv.ritmo) + ' a settimana ci stanno circa ' + pv.ciStanno + (pv.ciStanno === 1 ? ' seduta' : ' sedute') + (pv.oltre ? '. Con ' + n + ' serve altro tempo dall\u2019Admin.' : '.');
   }
   if(afInput) afInput.oninput = tempoNuova;
   tempoNuova();
@@ -27854,9 +27854,7 @@ function gridNewConfirm(){
   if(!author) return; /* safety */
   /* Flush any pending grid save before creating the new draft */
   if(typeof window.gridFlushSave === 'function') window.gridFlushSave();
-  /* Create a DRAFT scheda. It does NOT replace the current one — both
-     coexist until the draft is finalized. The current stays as 'isCurrent'.
-     The draft is identified by status='draft'. */
+  /* 15/12: la scheda nuova è subito quella in uso; quella di prima passa tra le passate */
   var now = new Date().toISOString();
   state.grid.schede.push({
     id: 'sch-'+Date.now(),
@@ -27865,15 +27863,16 @@ function gridNewConfirm(){
     description: desc,
     createdAt: now,
     archivedAt: null,
-    isCurrent: false,    /* draft is NOT current until finalized */
+    isCurrent: false,
     sessionCount: 0,
     activeFor: activeFor,
-    status: 'draft',
+    status: 'active',
     createdBy: author,
-    finalizedAt: null,
-    finalizedBy: null,
+    finalizedAt: now,
+    finalizedBy: author,
     assignedTo: null
   });
+  gridMettiInUso(state, state.grid.schede[state.grid.schede.length - 1], now);
   if(typeof save === 'function') save();
   if(typeof sbSave === 'function') sbSave(window._csId, state);
   gridNewClose();
@@ -27929,43 +27928,10 @@ function gridFinalizeConfirm(){
   /* Flush any pending grid save so the draft's cells reflect the latest edits */
   if(typeof window.gridFlushSave === 'function') window.gridFlushSave();
   var now = new Date().toISOString();
-  /* Promote draft → active + isCurrent */
   draft.status = 'active';
-  draft.isCurrent = true;
   draft.finalizedAt = now;
   draft.finalizedBy = window._gridFinalizePT;
-  /* Demote the previous current (if exists and not the draft) to passata.
-     "Slittamento": passata recent → passata oldest, passata oldest → archive. */
-  var prevCurrent = state.grid.schede.find(function(s){
-    return s && s.isCurrent && s !== draft && !s.archivedAt;
-  });
-  if(prevCurrent){
-    prevCurrent.isCurrent = false;
-    /* Check how many "non-archived, non-current, non-draft" we'd have after demoting.
-       If > 2, archive the oldest. */
-    var passate = state.grid.schede.filter(function(s){
-      return s && !s.isCurrent && s.status !== 'draft' && !s.archivedAt;
-    });
-    if(passate.length > 2){
-      /* Sort by createdAt asc, archive the oldest */
-      passate.sort(function(a,b){ return (a.createdAt||'') < (b.createdAt||'') ? -1 : 1; });
-      var toArchive = passate[0];
-      if(!Array.isArray(state.grid.archive)) state.grid.archive = [];
-      var sessCount = (typeof toArchive.sessionCount === 'number')
-        ? toArchive.sessionCount
-        : (Array.isArray(toArchive.log) ? toArchive.log.length : 0);
-      state.grid.archive.push({
-        id: toArchive.id,
-        description: toArchive.description || '',
-        createdAt: toArchive.createdAt,
-        archivedAt: now,
-        sessionCount: sessCount,
-        createdBy: toArchive.createdBy || null
-      });
-      /* Remove from schede[] */
-      state.grid.schede = state.grid.schede.filter(function(s){ return s !== toArchive; });
-    }
-  }
+  gridMettiInUso(state, draft, now);
   if(typeof save === 'function') save();
   if(typeof sbSave === 'function') sbSave(window._csId, state);
   gridFinalizeClose();
@@ -27973,6 +27939,43 @@ function gridFinalizeConfirm(){
   gridResetToCurrentPage();
 }
 
+/* 15/12 IL CAMBIO DI SCHEDA, in un posto solo: la nuova è in uso, quella di prima diventa passata (con il giorno in cui è finita,
+   tabella e sedute intatte), le passate oltre le ultime due vanno in archivio CON la loro tabella (prima restava solo la descrizione). */
+/* 15/12: la seduta di oggi in Grid c'è già? Si guarda in TUTTE le schede (anche quella appena lasciata), non solo in quella in uso:
+   cambiando scheda il giorno della seduta, prima se ne poteva segnare una seconda. */
+function gridSedutaOggi(st){
+  var g = st && st.grid; if(!g) return false;
+  var oggi = typeof todayISO === 'function' ? todayISO() : pasGiorno(Date.now());
+  return (g.schede || []).concat(g.archive || []).some(function(s){ return s && Array.isArray(s.log) && s.log.some(function(e){ return e && e.date === oggi; }); })
+      || (Array.isArray(g.log) && g.log.some(function(e){ return e && e.date === oggi; }));
+}
+function gridMettiInUso(st, nuova, quando){
+  st.grid.schede.forEach(function(s){ if(s && s !== nuova && s.isCurrent && !s.archivedAt){ s.isCurrent = false; s.finitaIl = quando; s.assignedTo = null; } });
+  nuova.isCurrent = true;
+  st.grid.cells = nuova.cells; st.grid.log = nuova.log;
+  var passate = st.grid.schede.filter(function(s){ return s && !s.isCurrent && s.status !== 'draft' && !s.archivedAt; })
+    .sort(function(a, b){ return (a.createdAt || '') < (b.createdAt || '') ? -1 : 1; });
+  if(!Array.isArray(st.grid.archive)) st.grid.archive = [];
+  while(passate.length > 2){
+    var v = passate.shift();
+    st.grid.archive.push({id:v.id, description:v.description || '', createdAt:v.createdAt, finitaIl:v.finitaIl || quando, archivedAt:quando,
+      sessionCount:typeof v.sessionCount === 'number' ? v.sessionCount : (Array.isArray(v.log) ? v.log.length : 0),
+      createdBy:v.createdBy || null, activeFor:v.activeFor || null, cells:v.cells || [], log:v.log || []});
+    st.grid.schede = st.grid.schede.filter(function(s){ return s !== v; });
+  }
+}
+function gridVediArchivio(id){
+  var a = ((state && state.grid && state.grid.archive) || []).filter(function(x){ return x && x.id === id; })[0]; if(!a) return;
+  var m = document.getElementById('grid-vedi-modal');
+  if(!m){ m = document.createElement('div'); m.id = 'grid-vedi-modal'; m.onclick = function(e){ if(e.target === m) m.classList.remove('open'); }; document.body.appendChild(m); }
+  var esc = function(t){ return String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
+  m.innerHTML = '<div class="grid-vedi-box"><button class="grid-modal-close" onclick="document.getElementById(\'grid-vedi-modal\').classList.remove(\'open\')" title="Chiudi">\u2715</button>'
+    + '<div class="grid-vedi-testa"><span class="scheda-readonly-tag">Archivio</span><span class="grid-vedi-desc">' + esc(a.description) + '</span>'
+    + '<span class="scheda-readonly-meta">' + gridFmtDate(a.createdAt) + ' \u2192 ' + gridFmtDate(a.finitaIl || a.archivedAt) + ' \u00b7 ' + (a.sessionCount || 0) + ' sessioni' + (a.createdBy ? ' \u00b7 scritta da ' + esc(a.createdBy) : '') + '</span></div>'
+    + (Array.isArray(a.cells) && a.cells.length ? '<div class="grid-page-table-wrap">' + gridRenderReadonlyTable(a.cells) + '</div>'
+       : '<div class="grid-vedi-vuota">Di questa scheda \u00e8 rimasta solo la descrizione: \u00e8 stata archiviata prima che si salvasse anche la tabella.</div>') + '</div>';
+  m.classList.add('open');
+}
 /* ── Modal: ARCHIVE OLDEST ── */
 function gridArchiveOpen(scheda, onComplete){
   if(window._gridBloccato) return;   /* 12/12: Grid scaduto, solo lettura */
@@ -28938,8 +28941,14 @@ function gridArchiveDeleteAuthorized(schedaId){
       return s && s.isCurrent && s.status !== 'draft' && !s.archivedAt;
     });
     if(!cur){
-      console.warn('gridLogSession: no active current scheda — finalize the draft first');
-      return;
+      /* 15/12: prima la seduta andava persa in silenzio. Se c'è solo una bozza (vecchia logica) si usa da oggi; se non c'è nessuna
+         scheda se ne apre una vuota, senza sedute previste, da scrivere: la seduta si segna comunque. */
+      var nowIso = new Date().toISOString(), pt0 = (typeof _currentPT !== 'undefined' && _currentPT) ? _currentPT : null;
+      var bozza = state.grid.schede.find(function(s){ return s && s.status === 'draft' && !s.archivedAt; });
+      if(bozza){ bozza.status = 'active'; bozza.finalizedAt = nowIso; bozza.finalizedBy = pt0; cur = bozza; }
+      else { cur = {id:'sch-' + Date.now(), cells:[], log:[], description:'', createdAt:nowIso, archivedAt:null, isCurrent:false, sessionCount:0, activeFor:null,
+                    status:'active', createdBy:pt0, finalizedAt:nowIso, finalizedBy:pt0, assignedTo:null}; state.grid.schede.push(cur); }
+      if(typeof gridMettiInUso === 'function') gridMettiInUso(state, cur, nowIso); else cur.isCurrent = true;
     }
     if(!Array.isArray(cur.log)) cur.log = [];
     /* Guard: avoid duplicate session for the same date */
@@ -28947,7 +28956,7 @@ function gridArchiveDeleteAuthorized(schedaId){
       var d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     })();
-    if(cur.log.some(function(e){return e.date === today;})) return;
+    if(gridSedutaOggi(state)) return;   /* 15/12: una seduta al giorno anche se oggi si è cambiata scheda */
     /* First-time bookkeeping: PT and startDate (mirror Open/Skip/Pace) */
     var nowPt = (typeof _currentPT !== 'undefined' && _currentPT) ? _currentPT : null;
     var gridFirstSession = !state.grid.startDate;
@@ -29909,8 +29918,7 @@ function ggAllLoggedToday(){
   if(!ggClients.length) return true;
   var today = todayISO();
   return ggClients.every(function(c){
-    var log = c.state && c.state.grid && c.state.grid.log;
-    return Array.isArray(log) && log.some(function(e){ return e.date === today; });
+    return gridSedutaOggi(c.state);
   });
 }
 function ggLogSessionAll(timeStr, pt){

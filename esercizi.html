@@ -556,7 +556,26 @@ body.p-int #sv{margin-left:auto}
 #pg-int .n.bad{border-color:rgba(225,110,110,.9)!important;box-shadow:inset 0 0 0 1px rgba(225,110,110,.5)}
 #pg-int .n.bad .nm::before{content:'!';display:inline-block;font-weight:700;font-size:11px;padding:0 5px;margin-right:7px;border-radius:3px;background:#e07070;color:#1a0d0d}
 #pg-int .n.unl .nm{opacity:.55;font-style:italic}
-</style></head><body>
+</style><style id="veloce">
+/* 15/12/2026 LA PAGINA ERA LENTA AL PASSAGGIO DEL MOUSE. Causa misurata: circa 27.000 pezzi delle righe (frecce, trattini, tasti spenti)
+   erano nascosti o smorzati con l'opacità. Ogni pezzo con opacità diversa da 1 è un "livello" a parte per Chrome, e a ogni movimento del mouse
+   Chrome li ripassava tutti (circa 60 ms a movimento). Qui gli stessi pezzi si nascondono con la visibilità, che non crea livelli:
+   e le parti smorzate usano un colore più tenue invece dell'opacità. Nessun pezzo delle righe ha più l'opacità. L'aspetto è lo stesso di prima. */
+.ed-pos:disabled{opacity:1!important}
+.ed-pos:disabled:not(.on){border-color:transparent!important;background:none!important}
+.ed-pos:disabled.on{color:rgba(190,204,218,.32)!important}
+.ed-pos.due:disabled{opacity:1!important;visibility:hidden}
+.ed-pos b{opacity:1!important;visibility:hidden}
+tbody tr:hover .ed-pos:not(:disabled) b{visibility:visible;opacity:1!important;color:rgba(190,204,218,.24)}
+.ed-pos:not(.on) .pv{opacity:1;visibility:hidden}
+tbody tr:hover .ed-pos:not(.on):not(:disabled) .pv{visibility:visible;opacity:1!important;color:color-mix(in srgb,currentColor 55%,transparent)}
+.ed-pos.due.appena:not(.on) .pv{visibility:visible}
+.ed-pos .qn{opacity:1;visibility:hidden}
+.ed-pos .qn.piu,tbody tr:hover .ed-pos .qn{visibility:visible}
+.vid.no{opacity:1;visibility:hidden} tbody tr:hover .vid.no{visibility:visible}
+td.nm .hd:not(.on){opacity:1;visibility:hidden} tbody tr:hover td.nm .hd:not(.on){visibility:visible}
+</style>
+</head><body>
 <header><span class="bc"><a href="index.html" title="Torna a Sandbox">Sandbox</a> › <b>Esercizi FLOW</b></span><nav class="tabs"><button class="tab on" data-p="tab">Esercizi</button><button class="tab" data-p="int">Interdipendenze<span class="tb-n" id="tbn"></span></button><button class="tab" data-p="att">Attrezzi</button></nav><span id="sv" class="sv"></span>
 <button id="lnk" class="btn btn-n" title="Salva le modifiche nel file (Ctrl+S)">Salva</button></header>
 <div id="pm"></div>

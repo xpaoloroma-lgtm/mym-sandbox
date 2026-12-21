@@ -125,6 +125,10 @@ header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border
 .cs.no em{font-style:normal;font-size:11.5px;color:var(--gold-txt);padding:0 6px;}
 .cs.no span{border-color:var(--border);color:var(--xlo);}
 .grp{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--gold-txt);margin:2px 0 0;} .grp.lo{color:var(--xlo);margin-top:6px;}
+.st2{display:grid;grid-template-columns:auto 1fr auto;gap:28px;padding:8px 14px 9px;}
+.st2 > div{display:flex;flex-direction:column;gap:2px;}
+.st2 .l{font-size:9px;font-weight:600;letter-spacing:2.4px;text-transform:uppercase;color:var(--xlo);margin-bottom:1px;}
+.st2 .vl{font-size:12.5px;color:var(--lo);} .st2 .vl b{color:var(--hi);font-weight:500;} .st2 .vl .oro{color:var(--gold-txt);}
 </style></head>
 <body><div id="fs"></div>
 <script>
@@ -145,7 +149,10 @@ var SED = (function(){ var r = rng(55433), L = [];
   return L; })();
 var MESE = SED.filter(function(s){ return s.g >= 0; });
 function gg(f){ var u = SED.filter(function(s){ return s.f.indexOf(f) !== -1; }).pop(); var n = u ? Math.round(O - u.g) : null; return n == null ? 'mai' : n === 0 ? 'oggi' : n + ' gg'; }
-function stato(cal){ return '<span>Livello <b class="oro">3</b> dal ' + cal.map(function(c){ return c[2]; }).sort()[0] + '</span>' + cal.map(function(c){ return '<span>Calibrazione <b>' + c[0] + '</b> dal ' + c[2] + (c[3] ? ', fino al ' + c[3] : ', senza fine') + '</span>'; }).join('') + '<span>SRT <b>12/11/2026</b></span><span>Blocchi nuovi <b>' + MESE.filter(function(s){ return s.nu; }).length + '</b> su ' + MESE.length + ' sedute</span>'; }
+function stato(cal){ var d0 = cal.map(function(c){ return c[2]; }).sort(function(a, b){ return a.split('/').reverse().join('') < b.split('/').reverse().join('') ? -1 : 1; })[0];
+  return '<div class="st2"><div><span class="l">Livello</span><span class="vl"><b class="oro">3</b> dal ' + d0 + '</span></div>'
+   + '<div><span class="l">Calibrazione</span>' + cal.map(function(c){ return '<span class="vl"><b>' + c[0] + '</b> dal ' + c[2] + (c[3] ? ' al ' + c[3] : ', senza fine') + '</span>'; }).join('') + '</div>'
+   + '<div><span class="l">SRT</span><span class="vl">fatto il 12/11/2026</span></div></div>'; }
 var STATO = stato([['Mobilità dorsale', g(20,12), '20/12/2026']]);
 function tl(lw, h){
   var ax = [['23/11',g(23,11)],['30/11',g(30,11)],['07/12',g(7,12)],['14/12',g(14,12)]].map(function(m){ return '<i style="left:' + x(m[1]) + '">' + m[0] + '</i>'; }).join('');
@@ -196,7 +203,7 @@ function note(){ return '<div class="box" style="flex:1"><div class="bh"><span c
 function testa(manca){ return '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Move<i>›</i><b>Sara Lombardi</b></div>' + (manca.length ? '<div class="cs no"><em>manca un blocco di ' + manca.join(' e ') + '</em><span>Conferma sessione</span></div>' : '<div class="cs">◷<span>Conferma sessione</span></div>') + '</header><div class="rfs"><span class="t">RED FLAGS</span><b>Spalla dx</b><u>|</u><b>Pressione alta</b></div>'; }
 var TESTA = '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Move<i>›</i><b>Sara Lombardi</b></div><div class="cs">◷<span>Conferma sessione</span></div></header><div class="rfs"><span class="t">RED FLAGS</span><b>Spalla dx</b><u>|</u><b>Pressione alta</b></div>';
 function D(cal, ids){ var manca = cal.map(function(c){ return c[0]; }).filter(function(f){ return !ids.some(function(i){ return B[i][2] === f; }); }); return testa(manca) + '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 330px">'
-   + '<div class="box" style="grid-column:1 / -1"><div class="stato">' + stato(cal) + '</div></div>'
+   + '<div class="box" style="grid-column:1 / -1">' + stato(cal) + '</div>'
    + '<div class="v">' + seduta2(ids) + note2() + '</div>'
    + '<div class="v"><div class="box hmbox" data-z="' + encodeURIComponent(JSON.stringify(cal)) + '"><div class="bh"><span class="t">Ultimo mese</span><span class="r">⤢</span></div>' + hm(cal) + '</div>' + blocchi2(cal) + '</div></div>'; }
 var OPZ = [

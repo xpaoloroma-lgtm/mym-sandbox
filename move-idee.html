@@ -1,158 +1,125 @@
 <!DOCTYPE html>
-<html lang="it">
-<head>
-<meta charset="utf-8">
-<title>Move</title>
+<html lang="it"><head><meta charset="utf-8"><title>Move · bozza</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Move, bozza da zero. Dati inventati, nessuna logica. 940 × 820 = mezzo monitor. */
-:root{--gold:#d4a84a;--txt:#e8e3d6;--lo:rgba(200,205,212,.55);--xlo:rgba(200,205,212,.3);--line:rgba(200,205,212,.1);--bg:#0f0e0c;}
+/* Bozza di Move: stile della Sandbox (header, colori, caratteri, blocchi, red flag, filtri, note), disposizione nuova.
+   Dati inventati, nessuna logica. 940 × 820 = mezzo monitor. */
+:root{--gold:#d4a84a;--gold-txt:#deba6e;--red:#e5484d;--line:rgba(180,195,210,.16);--txt:#ece6d6;--lo:rgba(190,204,218,.62);--xlo:rgba(190,204,218,.45);}
 *{box-sizing:border-box;margin:0;padding:0;}
-body{background:#070706;color:var(--txt);font-family:"Exo 2","Segoe UI",Arial,sans-serif;padding:16px;}
-.sw{display:flex;gap:18px;margin-bottom:10px;font-size:12px;color:var(--lo);}
-.sw span{cursor:pointer;padding-bottom:3px;} .sw span.on{color:var(--txt);border-bottom:1px solid var(--gold);}
-.fr{width:940px;height:820px;background:var(--bg);border:1px solid rgba(200,205,212,.18);display:none;flex-direction:column;}
+body{background:#060605;color:var(--txt);font-family:"Exo 2","Segoe UI",Arial,sans-serif;padding:16px;}
+.sw{display:flex;gap:6px;margin-bottom:10px;}
+.sw button{height:28px;padding:0 10px;border:1px solid var(--line);background:none;color:var(--lo);font:600 9px "Exo 2";letter-spacing:1.6px;text-transform:uppercase;cursor:pointer;}
+.sw button.on{border-color:rgba(212,168,74,.75);color:var(--gold-txt);background:rgba(212,168,74,.08);}
+.fr{width:940px;height:820px;background:#0d0c0a;border:1px solid rgba(180,195,210,.25);display:none;flex-direction:column;}
 .fr.on{display:flex;}
-.hd{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);}
-.hd .nm{font-size:19px;font-weight:300;}
-.hd .pt{font-size:12px;color:var(--lo);}
-.hd .rf{font-size:12px;color:#ef7d7d;}
-.lv{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:13px;color:var(--xlo);}
-.lv b{font-weight:500;color:var(--txt);border-bottom:1px solid var(--gold);padding-bottom:2px;}
-.lv .fo{font-size:12px;color:var(--lo);margin-left:6px;} .lv .fo em{font-style:normal;color:var(--txt);}
-.g{flex:1;min-height:0;display:grid;grid-template-columns:210px 1fr 210px;}
-.col{min-height:0;overflow:hidden;padding:14px 16px;display:flex;flex-direction:column;}
-.col + .col{border-left:1px solid var(--line);}
-.h{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--xlo);margin-bottom:10px;display:flex;}
-.h span{margin-left:auto;letter-spacing:0;text-transform:none;font-size:11px;}
-.in{height:30px;border-bottom:1px solid var(--line);margin-bottom:10px;}
-.tg{display:flex;gap:14px;font-size:12px;color:var(--lo);margin-bottom:8px;} .tg .on{color:var(--txt);}
-.fl{font-size:11.5px;color:var(--lo);line-height:1.9;margin-bottom:8px;} .fl .on{color:var(--txt);}
-.d{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px;}
-.it{padding:7px 0;border-top:1px solid var(--line);font-size:12.5px;}
-.it small{display:block;font-size:11px;color:var(--lo);margin-top:2px;}
-.it.gia{color:var(--xlo);} .it.gia small{color:var(--xlo);}
-.r{display:grid;grid-template-columns:22px 1fr auto;gap:2px 10px;padding:11px 0;border-top:1px solid var(--line);}
-.r .n{font-size:13px;color:var(--lo);}
-.r .t{font-size:15px;}
-.r .p{font-size:11px;color:var(--lo);}
-.r .e{grid-column:2 / 4;font-size:13px;color:rgba(232,227,214,.85);}
-.r .e span + span::before{content:' · ';color:var(--xlo);}
-.r .e .x{color:#ef7d7d;}
-.r .c{grid-column:2 / 4;font-size:11.5px;color:var(--lo);}
-.r.vuoto .t{color:var(--xlo);}
-.r.foc .n{color:var(--gold);}
-.cp{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--xlo);margin:18px 0 0;padding-bottom:6px;}
-.pos{grid-column:2 / 4;font-size:11px;color:var(--gold);margin-top:2px;}
-.ft{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;gap:22px;font-size:11.5px;color:var(--lo);}
-.ft b{color:var(--txt);font-weight:400;}
-.fm{display:grid;grid-template-columns:1fr auto;font-size:12.5px;padding:4px 0;}
-.fm span:last-child{color:var(--lo);font-variant-numeric:tabular-nums;}
-.fm.mai span:last-child{color:var(--txt);}
-.fm.foc span:first-child{color:var(--gold);}
-.nt{flex:1;min-height:0;font-size:13.5px;line-height:1.6;color:rgba(232,227,214,.85);}
-.st{font-size:12px;color:var(--lo);line-height:1.7;margin-bottom:14px;} .st b{color:var(--txt);font-weight:400;}
-</style>
-</head>
+/* header della Sandbox */
+header{height:57px;flex:none;padding:0 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;background:#0f0e0c;}
+.bc{display:flex;align-items:center;font-size:12px;font-weight:300;letter-spacing:2px;text-transform:uppercase;color:rgba(200,212,222,.9);white-space:nowrap;}
+.bc .s{color:var(--gold);font-weight:500;letter-spacing:4px;}
+.bc .sep{margin:0 8px;color:rgba(200,212,222,.5);}
+.bc .c{color:#fff;font-weight:400;}
+.hr{margin-left:auto;display:flex;align-items:center;gap:12px;}
+.hr .pt{font-size:11px;color:var(--lo);} .hr .pt b{color:var(--txt);font-weight:600;}
+.hb{border:1px solid var(--line);border-radius:2px;font-size:9px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:rgba(180,195,210,.86);padding:6px 10px;}
+.hb.ad{border-color:rgba(212,168,74,.7);color:var(--gold-txt);} .hb.dm{border-style:dashed;color:#e8dcc0;}
+/* pagina */
+main{flex:1;min-height:0;display:grid;grid-template-columns:300px 1fr;gap:10px;padding:10px;}
+.pan{border:1px solid var(--line);background:#12110f;min-height:0;display:flex;flex-direction:column;}
+.et{font-size:9px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--lo);}
+.lbl{font-size:12px;font-weight:600;letter-spacing:3px;text-transform:uppercase;}
+.su{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px 10px;}
+.su a{margin-left:auto;height:28px;padding:0 10px;display:flex;align-items:center;border:1px solid var(--line);color:var(--lo);font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;}
+.cerca{margin:0 12px;height:34px;border:1px solid var(--line);background:#0c0b0a;}
+.filtri{flex:none;display:flex;flex-wrap:wrap;gap:5px;padding:8px 12px 10px;border-bottom:1px solid var(--line);}
+.filtri span{height:28px;padding:0 9px;display:flex;align-items:center;border:1px solid var(--line);color:var(--lo);font-size:9px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;}
+.filtri span.on{border-color:rgba(212,168,74,.75);color:var(--gold-txt);background:rgba(212,168,74,.08);}
+.lst{flex:1;min-height:0;overflow:hidden;padding:4px 12px 12px;}
+/* la libreria è divisa per famiglia: un blocco ha una sola famiglia; accanto, quanto tempo fa è stata fatta */
+.fam{display:flex;align-items:baseline;gap:8px;padding:12px 0 6px;}
+.fam b{font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--fc);}
+.fam span{margin-left:auto;font-size:11px;color:var(--lo);}
+.fam.foc b::after{content:' · focus';color:var(--gold-txt);}
+.li{position:relative;border:1px solid var(--line);background:rgba(26,24,21,.5);padding:8px 10px 8px 12px;margin-bottom:6px;font-size:13px;}
+.li::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--fc);}
+.li small{display:block;font-size:11.5px;color:var(--lo);margin-top:2px;}
+.li.gia{opacity:.4;}
+.dx{min-height:0;display:flex;flex-direction:column;gap:10px;}
+/* cliente */
+.chi{flex:none;border:1px solid var(--line);background:#12110f;padding:10px 14px;display:flex;align-items:baseline;gap:18px;}
+.chi .nome{font-size:24px;font-weight:300;}
+.chi .d{display:flex;flex-direction:column;gap:2px;} .chi .d b{font-size:14px;font-weight:400;}
+.rf{flex:none;border:1px solid rgba(220,100,100,.55);border-left:5px solid rgba(235,110,110,1);background:linear-gradient(90deg,rgba(220,100,100,.10),rgba(220,100,100,.03));padding:8px 12px;display:flex;align-items:center;gap:14px;}
+.rf .et{color:rgba(240,150,150,1);letter-spacing:3.5px;}
+.rf i{width:9px;height:9px;border-radius:50%;background:rgba(235,110,110,1);}
+.rf b{font-size:14px;font-weight:600;color:rgba(235,110,110,1);}
+.rf .tt{margin-left:auto;height:26px;padding:0 12px;display:flex;align-items:center;border:1px solid rgba(220,100,100,.45);color:rgba(240,170,170,1);font-size:9.5px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;}
+/* seduta */
+.sed{flex:none;padding:10px 12px 12px;}
+.sed .t{display:flex;align-items:baseline;margin-bottom:8px;} .sed .t > span:last-child:not(:first-child){margin-left:auto;font-size:11px;color:var(--lo);}
+.posti{display:grid;gap:8px;}
+.bk{position:relative;border:1px solid var(--line);background:rgba(26,24,21,.5);padding:10px 12px 11px 14px;}
+.bk::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--fc);}
+.bk-n{font-size:16px;margin-bottom:5px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;}
+.bk-n em{font-style:normal;margin-left:auto;font-size:9px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--xlo);}
+.bk-r{font-size:13.5px;color:var(--lo);line-height:1.6;}
+.bk-r i{font-style:normal;display:inline-block;width:22px;font-size:10px;color:var(--xlo);}
+.bk-r.c i{width:auto;margin-right:8px;letter-spacing:1.5px;text-transform:uppercase;}
+.bk-r.x{color:rgba(240,140,140,1);}
+.vuoto{border:1px dashed rgba(180,195,210,.3);display:flex;align-items:center;justify-content:center;min-height:118px;font-size:34px;font-weight:200;color:rgba(222,190,120,.32);}
+.vuoto.p{min-height:70px;font-size:22px;}
+.note{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);background:#12110f;}
+.barra{flex:none;display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);}
+.barra .b{min-width:26px;height:26px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--lo);}
+.barra .k{width:14px;height:14px;border-radius:50%;margin-left:4px;}
+.carta{flex:1;padding:10px 14px;font-size:16px;line-height:1.5;color:rgb(246,236,210);}
+</style></head>
 <body>
-<div class="sw" id="sw"><span data-i="0" class="on">Livello 2</span><span data-i="1">Livello 3</span></div>
-
-<div class="fr on" id="f0">
-  <div class="hd"><span class="nm">Sara Lombardi</span><span class="pt">PR</span><span class="rf">Spalla dx · Pressione alta</span>
-    <div class="lv"><span>1</span><b>2</b><span>3</span><span>4</span></div></div>
-  <div class="g">
-    <div class="col">
-      <div class="in"></div>
-      <div class="tg"><span class="on">Normali</span><span>Complementari</span></div>
-      <div class="fl"><span class="on">In piedi</span> · Seduto · Prono/Sup. · Quadrupedia</div>
-      <div class="fl">Tutte le famiglie</div>
-      <div class="it gia"><span class="d" style="--c:#d9a25f"></span>In piedi 6<small>Sumo Squat · Hip Airplane</small></div>
-      <div class="it gia"><span class="d" style="--c:#6cc3b4"></span>In piedi 2<small>Single Leg Balance · Hurdle Step Over</small></div>
-      <div class="it"><span class="d" style="--c:#e0c76a"></span>In piedi 4<small>Stick Military Press · Stick Shoulder Mob Flex</small></div>
-      <div class="it"><span class="d" style="--c:#d98aa8"></span>In piedi 3<small>Wallslide · Wall Spider</small></div>
-      <div class="it"><span class="d" style="--c:#c9875f"></span>In piedi 1<small>Box Squat · Squat to Calf Raise</small></div>
-      <div class="it"><span class="d" style="--c:#e07a6a"></span>In piedi 5<small>Farmer Walk sandbell · Slamball Thruster</small></div>
-    </div>
-    <div class="col">
-      <div class="h">Oggi<span>normali 2 / 3</span></div>
-      <div class="r"><span class="n">1</span><span class="t"><span class="d" style="--c:#d9a25f"></span>In piedi 6</span><span class="p">In piedi</span>
-        <div class="e"><span>Sumo Squat</span><span>Hip Airplane</span></div><div class="c">Skierg 5'</div></div>
-      <div class="r"><span class="n">2</span><span class="t"><span class="d" style="--c:#6cc3b4"></span>In piedi 2</span><span class="p">In piedi</span>
-        <div class="e"><span>Single Leg Balance</span><span>Hurdle Step Over</span></div><div class="c">Rower 5'</div></div>
-      <div class="r vuoto"><span class="n">3</span><span class="t">—</span><span class="p"></span></div>
-      <div class="cp">Complementari</div>
-      <div class="r"><span class="n"></span><span class="t"><span class="d" style="--c:#d9a25f"></span>In piedi 9</span><span class="p">In piedi</span>
-        <div class="e"><span class="x">Sumo Squat</span><span>Clamshell</span><span>Side Lying Leg Raise</span></div></div>
-      <div class="ft"><span>Cardio <b>10'</b> / 15'</span><span>Cambi di posizione <b>0</b></span></div>
-    </div>
-    <div class="col">
-      <div class="h">Famiglie<span>ultima</span></div>
-      <div class="fm mai"><span><span class="d" style="--c:#a58fd6"></span>Rotazione</span><span>—</span></div>
-      <div class="fm"><span><span class="d" style="--c:#9fc27a"></span>Stretching</span><span>26 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#e0c76a"></span>Overhead</span><span>17 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#e07a6a"></span>Intensità</span><span>13 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#d98aa8"></span>Scapolo-omerale</span><span>6 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#c9875f"></span>Catene</span><span>6 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#7fa7d9"></span>Dorsale</span><span>3 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#d9a25f"></span>Anca</span><span>oggi</span></div>
-      <div class="fm"><span><span class="d" style="--c:#6cc3b4"></span>Coordinazione</span><span>oggi</span></div>
-      <div class="h" style="margin-top:18px;margin-bottom:6px">Note</div>
-      <div class="nt">Tallone a terra nello squat.<br>Spalla dx: niente sopra la testa.</div>
-    </div>
-  </div>
-</div>
-
-<div class="fr" id="f1">
-  <div class="hd"><span class="nm">Sara Lombardi</span><span class="pt">PR</span><span class="rf">Spalla dx · Pressione alta</span>
-    <div class="lv"><span>1</span><span>2</span><b>3</b><span>4</span><span class="fo">Focus <em>Dorsale</em></span></div></div>
-  <div class="g">
-    <div class="col">
-      <div class="in"></div>
-      <div class="tg"><span class="on">Normali</span><span>Complementari</span></div>
-      <div class="fl">Tutte le posizioni</div>
-      <div class="fl"><span class="on">Dorsale</span></div>
-      <div class="it gia"><span class="d" style="--c:#7fa7d9"></span>Quadrupedia 1<small>Cat Camel · Thread the Needle</small></div>
-      <div class="it"><span class="d" style="--c:#7fa7d9"></span>Prono 1<small>Elbows Sphinx Position · Foam Roller Back to Extend</small></div>
-      <div class="it"><span class="d" style="--c:#7fa7d9"></span>Seduto 2<small>Seated Dorsal Extention · Seated Thoracic Rotation</small></div>
-    </div>
-    <div class="col">
-      <div class="h">Oggi<span>normali 3 / 3</span></div>
-      <div class="r foc"><span class="n">1</span><span class="t"><span class="d" style="--c:#7fa7d9"></span>Quadrupedia 1</span><span class="p">Quadrupedia</span>
-        <div class="e"><span>Cat Camel</span><span>Thread the Needle</span></div><div class="c">Bike 5'</div></div>
-      <div class="r"><span class="n">2</span><span class="t"><span class="d" style="--c:#d9a25f"></span>In piedi 6</span><span class="p">In piedi</span>
-        <div class="pos">da Quadrupedia</div>
-        <div class="e"><span>Sumo Squat</span><span>Hip Airplane</span></div><div class="c">Skierg 5'</div></div>
-      <div class="r"><span class="n">3</span><span class="t"><span class="d" style="--c:#c9875f"></span>In piedi 1</span><span class="p">In piedi</span>
-        <div class="e"><span>Box Squat</span><span>Squat to Calf Raise</span></div><div class="c">Rower 5'</div></div>
-      <div class="cp">Complementari</div>
-      <div class="r"><span class="n"></span><span class="t"><span class="d" style="--c:#6cc3b4"></span>Quadrupedia 5</span><span class="p">Quadrupedia</span>
-        <div class="pos">da In piedi</div>
-        <div class="e"><span>Legs Bird Dog</span><span>Arms Bird Dog</span><span>1/2 DeadBug</span></div></div>
-      <div class="ft"><span>Cardio <b>15'</b> / 15'</span><span>Cambi di posizione <b>2</b></span></div>
-    </div>
-    <div class="col">
-      <div class="h">Focus</div>
-      <div class="st"><b>Dorsale</b> dal 01/12/2026<br>6 sedute su 7<br>Anca 01/10 – 30/11/2026<br>Coordinazione 04/08 – 30/09/2026</div>
-      <div class="h">Famiglie<span>ultima</span></div>
-      <div class="fm foc"><span><span class="d" style="--c:#7fa7d9"></span>Dorsale</span><span>oggi</span></div>
-      <div class="fm mai"><span><span class="d" style="--c:#a58fd6"></span>Rotazione</span><span>—</span></div>
-      <div class="fm"><span><span class="d" style="--c:#9fc27a"></span>Stretching</span><span>26 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#e0c76a"></span>Overhead</span><span>17 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#e07a6a"></span>Intensità</span><span>13 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#d98aa8"></span>Scapolo-omerale</span><span>6 g</span></div>
-      <div class="fm"><span><span class="d" style="--c:#d9a25f"></span>Anca</span><span>oggi</span></div>
-      <div class="fm"><span><span class="d" style="--c:#c9875f"></span>Catene</span><span>oggi</span></div>
-      <div class="fm"><span><span class="d" style="--c:#6cc3b4"></span>Coordinazione</span><span>oggi</span></div>
-      <div class="h" style="margin-top:18px;margin-bottom:6px">Note</div>
-      <div class="nt">Estensione toracica migliorata.</div>
-    </div>
-  </div>
-</div>
+<div class="sw" id="sw"><button data-i="0" class="on">Livello 2</button><button data-i="1">Livello 3</button></div>
+<div id="fs"></div>
 <script>
+var COL = {'Mobilità dorsale':'#7fa7d9','Mobilità anca':'#d9a25f','Mobilità colonna in rotazione':'#a58fd6','Coordinazione':'#6cc3b4','Overhead':'#e0c76a','Stretching':'#9fc27a','Ritmo scapolo-omerale':'#d98aa8','Catene dinamiche':'#c9875f','Intensità':'#e07a6a'};
+var B = {
+ d1:['Quadrupedia 1','Quadrupedia','Mobilità dorsale',['Cat Camel','Thread the Needle'],'Bike'],
+ d2:['Prono 1','Prono/Sup.','Mobilità dorsale',['Elbows Sphinx Position','Foam Roller Back to Extend'],'Rower'],
+ d3:['Seduto 2','Seduto','Mobilità dorsale',['Seated Dorsal Extention','Seated Thoracic Rotation'],'Bike'],
+ a1:['In piedi 6','In piedi','Mobilità anca',['Sumo Squat','Hip Airplane'],'Skierg'],
+ a2:['Seduto 4','Seduto','Mobilità anca',['Seated Ring Abduction','Seated Ring Adduction'],'Bike'],
+ c1:['In piedi 2','In piedi','Coordinazione',['Single Leg Balance','Hurdle Step Over'],'Rower'],
+ r1:['Quadrupedia 2','Quadrupedia','Mobilità colonna in rotazione',['T-Spine','Windmill'],'Rower'],
+ x1:['Supino 2','Prono/Sup.','Stretching',['Mermaid','Supine Floorslide'],'Bike'],
+ k1:['In piedi 1','In piedi','Catene dinamiche',['Box Squat','Squat to Calf Raise'],'Rower'],
+ C1:['In piedi 9','In piedi','Mobilità anca',['Sumo Squat','Clamshell','Side Lying Leg Raise']],
+ C2:['Quadrupedia 5','Quadrupedia','Coordinazione',['Legs Bird Dog','Arms Bird Dog','1/2 DeadBug']]
+};
+function li(id, gia){ var b = B[id]; return '<div class="li' + (gia ? ' gia' : '') + '" style="--fc:' + COL[b[2]] + '">' + b[0] + '<small>' + b[3].join(' · ') + '</small></div>'; }
+function fam(f, ult, ids, gia, foc){ return '<div class="fam' + (foc ? ' foc' : '') + '" style="--fc:' + COL[f] + '"><b>' + f + '</b><span>' + ult + '</span></div>' + ids.map(function(x){ return li(x, gia && gia.indexOf(x) !== -1); }).join(''); }
+function bk(id, n, dup){ var b = B[id];
+  return '<div class="bk" style="--fc:' + COL[b[2]] + '"><div class="bk-n">' + b[0] + '<em>' + b[1] + '</em></div>'
+   + b[3].map(function(e, i){ return '<div class="bk-r' + (e === dup ? ' x' : '') + '"><i>' + (i + 1) + '</i>' + e + '</div>'; }).join('')
+   + (b[4] ? '<div class="bk-r c"><i>Cardio</i>' + b[4] + ' 5\'</div>' : '') + '</div>'; }
+function pagina(liv, foc){
+  var h = '<header><div class="bc"><span class="s">Sandbox</span><span class="sep">›</span>Protocolli<span class="sep">›</span>Move<span class="sep">›</span><span class="c">Sara Lombardi</span></div>'
+   + '<div class="hr"><span class="pt">con <b>PR</b></span><span class="hb">Esercizi</span><span class="hb ad">Admin</span><span class="hb dm">Demo</span></div></header><main>';
+  h += '<div class="pan"><div class="su"><span class="lbl">Blocchi</span><a>Editor →</a></div><div class="cerca"></div>'
+   + '<div class="filtri"><span class="on">Normali</span><span>Complementari</span></div>'
+   + '<div class="filtri"><span class="on">Tutte</span><span>In piedi</span><span>Seduto</span><span>Prono/Sup.</span><span>Quadrupedia</span></div><div class="lst">';
+  if(foc) h += fam('Mobilità dorsale', 'oggi', ['d1','d2','d3'], ['d1'], 1) + fam('Mobilità colonna in rotazione', 'mai', ['r1']) + fam('Stretching', '26 gg fa', ['x1']) + fam('Mobilità anca', 'oggi', ['a1','a2'], ['a1']);
+  else h += fam('Mobilità colonna in rotazione', 'mai', ['r1']) + fam('Stretching', '26 gg fa', ['x1']) + fam('Mobilità dorsale', '3 gg fa', ['d1','d2','d3']) + fam('Mobilità anca', 'oggi', ['a1','a2'], ['a1']);
+  h += '</div></div><div class="dx">';
+  h += '<div class="chi"><span class="nome">Sara Lombardi</span><div class="d"><span class="et">Livello</span><b>' + liv + '</b></div><div class="d"><span class="et">SRT</span><b>12/11/2026</b></div>'
+   + (foc ? '<div class="d"><span class="et">Focus</span><b>Mobilità dorsale</b></div>' : '<div class="d"><span class="et">Sedute</span><b>31</b></div>') + '</div>';
+  h += '<div class="rf"><i></i><span class="et">Red flags</span><b>Spalla dx</b><b>Pressione alta</b><span class="tt">Tutte</span></div>';
+  h += '<div class="pan" style="flex:none"><div class="sed"><div class="t"><span class="lbl">Seduta</span><span>' + (foc ? '3' : '2') + ' / 3</span></div><div class="posti" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
+   + (foc ? bk('d1') + bk('a1') + bk('k1') : bk('a1') + bk('c1') + '<div class="vuoto">3</div>') + '</div>'
+   + '<div class="t" style="margin-top:12px"><span class="et">Complementari</span></div><div class="posti" style="grid-template-columns:repeat(2,minmax(0,1fr))">'
+   + (foc ? bk('C2') : bk('C1', 0, 'Sumo Squat')) + '<div class="vuoto p">+</div></div></div></div>';
+  h += '<div class="note"><div class="barra"><span class="et" style="margin-right:auto">Note</span><span class="b">•</span><span class="b">1.</span><span class="b"><u>S</u></span><span class="k" style="background:#f2ead6"></span><span class="k" style="background:#e0b65a"></span><span class="k" style="background:#7bcf9c"></span><span class="k" style="background:#ef7d7d"></span></div>'
+   + '<div class="carta">' + (foc ? 'Estensione toracica migliorata.' : 'Tallone a terra nello squat.<br>Spalla dx: niente sopra la testa.') + '</div></div>';
+  return h + '</div></main>'; }
+document.getElementById('fs').innerHTML = '<div class="fr on" id="f0">' + pagina(2) + '</div><div class="fr" id="f1">' + pagina(3, 1) + '</div>';
 document.getElementById('sw').addEventListener('click', function(e){ var s = e.target.closest('[data-i]'); if(!s) return;
   [].forEach.call(this.children, function(x){ x.classList.toggle('on', x === s); });
   [0, 1].forEach(function(i){ document.getElementById('f' + i).classList.toggle('on', i === +s.dataset.i); }); });
 </script>
-</body>
-</html>
+</body></html>

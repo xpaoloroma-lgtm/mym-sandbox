@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Bozza di Move con la logica di Load: in alto la timeline del cliente (livello, focus, blocchi nuovi, famiglie), sotto la seduta.
+/* Bozza di Move con la logica di Load: in alto la timeline del cliente (livello, calibrazione, blocchi nuovi, famiglie), sotto la seduta.
    Stile della Sandbox / Load. Dati inventati, nessuna logica. 940 × 820 = mezzo monitor. */
 :root{--bg:#060605;--panel:#0d0c0a;--card:#161512;--gold:#d4a84a;--gold-txt:#deba6e;--hi:rgba(240,235,220,1);--mid:rgba(210,222,232,.98);--lo:rgba(180,195,210,.85);--xlo:rgba(180,195,210,.55);--border:rgba(180,195,210,.16);--faint:rgba(180,195,210,.08);}
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -99,11 +99,11 @@ function w(a, b){ return x(Math.max(0, b) - Math.max(0, a)); }
 var MESI = [['23/11',g(23,11)],['30/11',g(30,11)],['07/12',g(7,12)],['14/12',g(14,12)]];
 /* sedute (2 a settimana) con le famiglie dei blocchi e se c'era un blocco nuovo; seme fisso */
 function rng(s){ return function(){ s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
-function sedute(seme, focus){ var r = rng(seme), L = [];
+function sedute(seme, cal){ var r = rng(seme), L = [];
   for(var d = (INIZIO - D0) / 864e5; d < (OGGI - D0) / 864e5; d += (r() < .5 ? 3 : 4)){
     var fs = [], n = 3 + (r() < .4 ? 1 : 0);
     while(fs.length < n){ var f = FAM[Math.floor(r() * FAM.length)]; if(fs.indexOf(f) === -1) fs.push(f); }
-    if(focus){ focus.forEach(function(F){ if(d >= F[1] && d < F[2] && fs.indexOf(F[0]) === -1 && r() < .9) fs[0] = F[0]; }); }
+    if(cal){ cal.forEach(function(F){ if(d >= F[1] && d < F[2] && fs.indexOf(F[0]) === -1 && r() < .9) fs[0] = F[0]; }); }
     L.push({g:d, f:fs, nu:r() < .22}); }
   return L; }
 function lane(lab, inner, cls){ return '<div class="lane' + (cls ? ' ' + cls : '') + '"><div class="lab' + (lab.sez ? ' sez' : '') + '">' + (lab.c ? '<span class="dot" style="--c:' + lab.c + '"></span>' : '') + '<span class="d">' + lab.d + '</span>' + (lab.z ? '<span class="z">' + lab.z + '</span>' : '') + '</div><div class="track">' + inner + '<div class="ol" style="left:' + x((OGGI - D0) / 864e5) + '"></div></div></div>'; }
@@ -117,7 +117,7 @@ function timeline(v){
   var S = v.sed, ult8 = S.filter(function(s){ return s.g >= 0; }), nuovi = ult8.filter(function(s){ return s.nu; }).length;
   h += lane({d:'Blocchi nuovi', z:nuovi + ' su ' + ult8.length}, ult8.map(function(s){ return '<div class="tk ' + (s.nu ? 'nu' : 're') + '" style="left:' + x(s.g) + '"></div>'; }).join(''));
   FAM.forEach(function(f){
-    var fb = (v.focus || []).filter(function(F){ return F[0] === f; }).map(function(F){ return (Math.min(F[2], o) <= 0 ? '' : '<div class="fband" style="left:' + x(F[1]) + ';width:' + w(F[1], Math.min(F[2], o)) + '"></div>'); }).join('');
+    var fb = (v.cal || []).filter(function(F){ return F[0] === f; }).map(function(F){ return (Math.min(F[2], o) <= 0 ? '' : '<div class="fband" style="left:' + x(F[1]) + ';width:' + w(F[1], Math.min(F[2], o)) + '"></div>'); }).join('');
     var ultima = S.filter(function(s){ return s.f.indexOf(f) !== -1; }).pop();
     var gg = ultima ? Math.round(o - ultima.g) : null;
     h += lane({d:CORTO[f], c:COL[f], z:gg == null ? 'mai' : gg === 0 ? 'oggi' : gg + ' gg'}, fb + ult8.filter(function(s){ return s.f.indexOf(f) !== -1; }).map(function(s){ return '<div class="tk" style="--c:' + COL[f] + ';left:' + x(s.g) + '"></div>'; }).join(''));
@@ -153,13 +153,13 @@ var V = [
  {t:'Livello 3 · calibrazione da ieri', liv:'3',
   stato:'<span>Livello <b class="g">3</b> dal 20/12/2026</span><span>Calibrazione <b>Mobilità dorsale</b>, senza fine</span><span>SRT <b>12/11/2026</b></span>',
   livelli:[[g(21,11),g(20,12),2],[g(20,12),(OGGI - D0) / 864e5,3,'Dorsale']],
-  segni:[[g(20,12),'calibrazione']], focus:[['Mobilità dorsale',g(20,12),999]], seme:7,
+  segni:[[g(20,12),'calibrazione']], cal:[['Mobilità dorsale',g(20,12),999]], seme:7,
   seduta:{n:3, norm:bk('d1') + bk('a1') + bk('k1'), comp:bk('C1') + '<div class="vu">+</div>'}, nota:'Estensione toracica: partire da quadrupedia.',
   lib:{f:'Dorsale', l:li('d1','oggi') + li('d2','17 gg')}},
  {t:'Livello 2 · tornato dal 3', liv:'2',
   stato:'<span>Livello <b>2</b> dal 30/11/2026</span><span>Calibrazione <b>Mobilità anca</b> tolta il 30/11/2026, dopo un mese</span><span>SRT <b>14/10/2026</b></span>',
   livelli:[[g(21,11),g(30,11),3,'Anca'],[g(30,11),(OGGI - D0) / 864e5,2]],
-  segni:[[g(30,11),'calibrazione tolta']], focus:[['Mobilità anca',g(28,10),g(30,11)]], seme:11,
+  segni:[[g(30,11),'calibrazione tolta']], cal:[['Mobilità anca',g(28,10),g(30,11)]], seme:11,
   seduta:{n:2, norm:bk('c1') + bk('r1', {nu:1}) + '<div class="vu">3</div>', comp:'<div class="vu">+</div>'}, nota:'Tolta la calibrazione anca: dolore al ginocchio sx in affondo.',
   lib:{l:li('r1','mai') + li('x1','26 gg') + li('a1','21 gg') + li('k1','4 gg')}},
  {t:'Livello 1 · SRT da fare', liv:'1',
@@ -168,7 +168,7 @@ var V = [
   seduta:{n:1, norm:bk('k1') + '<div class="vu">2</div><div class="vu">3</div>', comp:'<div class="vu">+</div>'}, nota:'Sale e scende dalla panca con aiuto.',
   lib:{l:li('c1','3 gg') + li('a1','10 gg') + li('x1','mai')}}
 ];
-V.forEach(function(v){ v.sed = sedute(v.seme * 7919, v.focus); });
+V.forEach(function(v){ v.sed = sedute(v.seme * 7919, v.cal); });
 var fs = document.getElementById('fs');
 V.forEach(function(v, i){ fs.insertAdjacentHTML('beforeend', '<div class="fr on" id="f' + i + '" style="margin-bottom:24px">' + pagina(v) + '</div>'); });
 </script>

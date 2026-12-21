@@ -121,6 +121,10 @@ header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border
 .chp span{height:22px;padding:0 7px;display:flex;align-items:center;gap:5px;border:1px solid var(--border);font-size:10.5px;color:var(--lo);}
 .chp span.on{border-color:rgba(212,168,74,.7);color:var(--gold-txt);background:rgba(212,168,74,.08);}
 .chp span i{width:6px;height:6px;border-radius:50%;background:var(--c);}
+.cs.no{border-color:rgba(212,168,74,.35);}
+.cs.no em{font-style:normal;font-size:11.5px;color:var(--gold-txt);padding:0 6px;}
+.cs.no span{border-color:var(--border);color:var(--xlo);}
+.grp{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--gold-txt);margin:2px 0 0;} .grp.lo{color:var(--xlo);margin-top:6px;}
 </style></head>
 <body><div id="fs"></div>
 <script>
@@ -163,6 +167,8 @@ var B = {
  d2:['Prono 1','Prono/Sup.','Mobilità dorsale',['Elbows Sphinx Position','Foam Roller Back to Extend'],'Rower'],
  d3:['Seduto 2','Seduto','Mobilità dorsale',['Seated Dorsal Extention','Seated Thoracic Rotation'],'Bike'],
  a1:['In piedi 6','In piedi','Mobilità anca',['Sumo Squat','Hip Airplane'],'Skierg'],
+ a2:['Seduto 4','Seduto','Mobilità anca',['Seated Ring Abduction','Seated Ring Adduction'],'Bike'],
+ c1:['In piedi 2','In piedi','Coordinazione',['Single Leg Balance','Hurdle Step Over'],'Rower'],
  k1:['In piedi 1','In piedi','Catene dinamiche',['Box Squat','Squat to Calf Raise'],'Rower'],
  C1:['In piedi 9','In piedi','Mobilità anca',['Sumo Squat','Clamshell','Side Lying Leg Raise']]
 };
@@ -176,21 +182,26 @@ function rb(id, o){ o = o || {}; var b = B[id], nt = o.nt || {};
   return '<div class="rb" style="--c:' + COL[b[2]] + '"><div><div class="nm">' + b[0] + '</div><div class="mt"><b>' + CORTO[b[2]] + '</b> · ' + b[1] + '</div></div><div class="es">'
    + b[3].map(function(e, i){ return '<div class="ex' + (e === o.dup ? ' x' : '') + '"><i>' + (i + 1) + '</i><span>' + e + '</span><u>' + (nt[i] || '') + '</u></div>'; }).join('')
    + (b[4] ? '<div class="ex cd"><i>CARDIO</i><span>' + b[4] + ' 5\'</span><u></u></div>' : '') + '</div></div>'; }
-function seduta2(){ return '<div class="box" style="flex:none"><div class="bh"><span class="t">Seduta</span><span class="r">2 di 3</span></div><div class="sr">' + rb('d1', {nt:{0:'lento in uscita'}}) + rb('a1') + '<div class="rv">3</div></div>'
-   + '<div class="sub">Complementari</div><div class="sr">' + rb('C1', {dup:'Sumo Squat'}) + '<div class="rv">+</div></div></div>'; }
+function seduta2(ids){ return '<div class="box" style="flex:none"><div class="bh"><span class="t">Seduta</span><span class="r">2 di 3</span></div><div class="sr">' + rb(ids[0], {nt:{0:'lento in uscita'}}) + rb(ids[1]) + '<div class="rv">3</div></div>'
+   + '<div class="sub">Complementari</div><div class="sr">' + rb('C1', {dup:ids.indexOf('a1') !== -1 ? 'Sumo Squat' : ''}) + '<div class="rv">+</div></div></div>'; }
 function note2(){ return '<div class="box" style="flex:1"><div class="bh"><span class="t">Note</span></div><div class="notep" style="flex:1;height:auto">Estensione toracica: partire da quadrupedia.</div></div>'; }
-function blocchi2(){ return '<div class="box"><div class="bh"><span class="t">Blocchi</span><span class="r">Editor →</span></div><div class="rc"><div class="in"></div><div class="seg2"><span class="on">Normali</span><span>Complementari</span></div><div class="sel2"><span>Posizione: Tutte<em>▾</em></span><span>Famiglia: Tutte<em>▾</em></span></div></div><div class="lst">' + li('d2','17 gg') + li('d3','24 gg') + li('k1','11 gg') + li('a1','oggi') + '</div></div>'; }
+function blocchi2(cal){ var cf = cal.map(function(c){ return c[0]; }), tutti = [['d2','17 gg'],['d3','24 gg'],['a2','9 gg'],['k1','11 gg'],['a1','oggi'],['c1','4 gg']];
+  var su = tutti.filter(function(x){ return cf.indexOf(B[x[0]][2]) !== -1; }), giu = tutti.filter(function(x){ return cf.indexOf(B[x[0]][2]) === -1; });
+  var L = '<div class="grp">Calibrazione</div>' + su.map(function(x){ return li(x[0], x[1]); }).join('') + '<div class="grp lo">Altre famiglie</div>' + giu.map(function(x){ return li(x[0], x[1]); }).join('');
+  return blocchi2b(L); }
+function blocchi2b(L){ return '<div class="box"><div class="bh"><span class="t">Blocchi</span><span class="r">Editor →</span></div><div class="rc"><div class="in"></div><div class="seg2"><span class="on">Normali</span><span>Complementari</span></div><div class="sel2"><span>Posizione: Tutte<em>▾</em></span><span>Famiglia: Tutte<em>▾</em></span></div></div><div class="lst">' + L + '</div></div>'; }
 function seduta(nc, cc){ return '<div class="box"><div class="bh"><span class="t">Seduta</span><span class="r">2 di 3</span></div><div class="posti" style="grid-template-columns:repeat(' + nc + ',minmax(0,1fr))">' + NORM + '</div><div class="sub">Complementari</div><div class="posti" style="grid-template-columns:repeat(' + cc + ',minmax(0,1fr))">' + COMP + '</div></div>'; }
 function blocchi(){ return '<div class="box"><div class="bh"><span class="t">Blocchi</span><span class="r">Editor →</span></div><div class="cerca"></div><div class="fil"><span class="on">Normali</span><span>Complementari</span></div><div class="fil"><span class="on">Tutte</span><span>In piedi</span><span>Seduto</span><span>Prono/Sup.</span><span>Quadrupedia</span></div><div class="lst">' + li('d2','17 gg') + li('d3','24 gg') + li('k1','11 gg') + li('a1','oggi') + '</div></div>'; }
 function note(){ return '<div class="box" style="flex:1"><div class="bh"><span class="t">Note</span></div><div class="note">Estensione toracica: partire da quadrupedia.</div></div>'; }
+function testa(manca){ return '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Move<i>›</i><b>Sara Lombardi</b></div>' + (manca.length ? '<div class="cs no"><em>manca un blocco di ' + manca.join(' e ') + '</em><span>Conferma sessione</span></div>' : '<div class="cs">◷<span>Conferma sessione</span></div>') + '</header><div class="rfs"><span class="t">RED FLAGS</span><b>Spalla dx</b><u>|</u><b>Pressione alta</b></div>'; }
 var TESTA = '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Move<i>›</i><b>Sara Lombardi</b></div><div class="cs">◷<span>Conferma sessione</span></div></header><div class="rfs"><span class="t">RED FLAGS</span><b>Spalla dx</b><u>|</u><b>Pressione alta</b></div>';
-function D(cal){ return '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 330px">'
+function D(cal, ids){ var manca = cal.map(function(c){ return c[0]; }).filter(function(f){ return !ids.some(function(i){ return B[i][2] === f; }); }); return testa(manca) + '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 330px">'
    + '<div class="box" style="grid-column:1 / -1"><div class="stato">' + stato(cal) + '</div></div>'
-   + '<div class="v">' + seduta2() + note2() + '</div>'
-   + '<div class="v"><div class="box hmbox" data-z="' + encodeURIComponent(JSON.stringify(cal)) + '"><div class="bh"><span class="t">Ultimo mese</span><span class="r">⤢</span></div>' + hm(cal) + '</div>' + blocchi2() + '</div></div>'; }
+   + '<div class="v">' + seduta2(ids) + note2() + '</div>'
+   + '<div class="v"><div class="box hmbox" data-z="' + encodeURIComponent(JSON.stringify(cal)) + '"><div class="bh"><span class="t">Ultimo mese</span><span class="r">⤢</span></div>' + hm(cal) + '</div>' + blocchi2(cal) + '</div></div>'; }
 var OPZ = [
- ['Una calibrazione', D([['Mobilità dorsale', g(20,12), '20/12/2026']])],
- ['Due calibrazioni', D([['Mobilità anca', g(1,12), '01/12/2026', '31/01/2027'], ['Mobilità dorsale', g(20,12), '20/12/2026']])]
+ ['Una calibrazione', D([['Mobilità dorsale', g(20,12), '20/12/2026']], ['d1','a1'])],
+ ['Due calibrazioni', D([['Mobilità anca', g(1,12), '01/12/2026', '31/01/2027'], ['Mobilità dorsale', g(20,12), '20/12/2026']], ['d1','k1'])]
 ];
 function zoom(cal, modo){
   var cf = cal.map(function(c){ return c[0]; }), ord = cf.concat(FAM.filter(function(f){ return cf.indexOf(f) === -1; }));
@@ -211,7 +222,7 @@ var ZC = null;
 function apriZoom(cal, modo){ ZC = cal; var m = document.getElementById('mod');
   m.querySelector('.seg2').innerHTML = '<span data-m="settimane"' + (modo !== 'sedute' ? ' class="on"' : '') + '>Settimane</span><span data-m="sedute"' + (modo === 'sedute' ? ' class="on"' : '') + '>Sedute</span>';
   m.querySelector('.mscroll').innerHTML = zoom(cal, modo); m.classList.add('on'); var sc = m.querySelector('.mscroll'); sc.scrollLeft = sc.scrollWidth; }
-document.getElementById('fs').innerHTML = OPZ.map(function(o){ return '<div class="cap">' + o[0] + '</div><div class="fr" id="f' + o[0].replace(/ /g, '') + '">' + TESTA + o[1] + '</div>'; }).join('');
+document.getElementById('fs').innerHTML = OPZ.map(function(o){ return '<div class="cap">' + o[0] + '</div><div class="fr" id="f' + o[0].replace(/ /g, '') + '">' + o[1] + '</div>'; }).join('');
 document.body.insertAdjacentHTML('beforeend', '<div class="mod" id="mod"><div class="mw"><div class="bh"><span class="t">Storico</span><div class="seg2" style="width:220px;margin-left:24px"></div><span class="x">✕</span></div><div class="mscroll"></div></div></div>');
 document.addEventListener('click', function(e){
   var z = e.target.closest('.hmbox'); if(z){ apriZoom(JSON.parse(decodeURIComponent(z.dataset.z)), 'settimane'); return; }

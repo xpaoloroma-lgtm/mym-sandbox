@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Move · layout</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Move: opzioni di disposizione. Stesso cliente e stessi dati in tutte. Stile Load / Sandbox. 940 × 820 = mezzo monitor. */
+:root{--bg:#060605;--panel:#0d0c0a;--card:#161512;--gold:#d4a84a;--gold-txt:#deba6e;--hi:rgba(240,235,220,1);--mid:rgba(210,222,232,.98);--lo:rgba(180,195,210,.85);--xlo:rgba(180,195,210,.55);--border:rgba(180,195,210,.16);--faint:rgba(180,195,210,.08);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#030303;color:var(--mid);font-family:"Exo 2",sans-serif;padding:16px;}
+.cap{font-size:13px;color:var(--lo);margin:0 0 6px;letter-spacing:2px;}
+.fr{width:940px;height:820px;background:var(--bg);border:1px solid rgba(180,195,210,.25);display:flex;flex-direction:column;overflow:hidden;margin-bottom:28px;}
+header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--panel);}
+.bc{font-size:12px;font-weight:300;letter-spacing:2px;text-transform:uppercase;color:var(--lo);}
+.bc .s{color:var(--gold);letter-spacing:4px;font-weight:500;} .bc i{font-style:normal;margin:0 8px;color:var(--xlo);} .bc b{color:var(--hi);font-weight:500;}
+.cs{border:1px solid var(--border);padding:5px;display:flex;align-items:center;gap:8px;color:var(--lo);font-size:12px;}
+.cs span{border:1px solid rgba(88,208,134,.6);color:rgba(120,220,160,1);font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:6px 10px;}
+.rfs{flex:none;height:28px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid rgba(220,100,100,.25);background:linear-gradient(90deg,rgba(220,100,100,.1),transparent);font-size:11px;}
+.rfs .t{font-size:9px;font-weight:600;letter-spacing:3px;color:rgba(240,150,150,1);display:flex;align-items:center;gap:8px;}
+.rfs .t::before{content:'';width:8px;height:8px;border-radius:50%;background:rgba(235,110,110,1);}
+.rfs b{font-weight:500;color:rgba(240,150,150,1);} .rfs u{text-decoration:none;color:var(--xlo);}
+.box{border:1px solid var(--border);background:var(--panel);min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;}
+.bh{display:flex;align-items:baseline;gap:10px;padding:11px 14px 8px;flex:none;}
+.bh .t{font-size:12px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--hi);}
+.bh .q{font-size:11px;color:var(--xlo);} .bh .r{margin-left:auto;font-size:11px;color:var(--lo);}
+.stato{display:flex;flex-wrap:wrap;gap:4px 20px;padding:9px 14px;font-size:12px;color:var(--lo);}
+.stato b{color:var(--hi);font-weight:500;} .stato .oro{color:var(--gold-txt);}
+.stato.col{flex-direction:column;gap:6px;}
+/* timeline compatta: livello + una riga sedute (pallini delle famiglie, uno sopra l'altro) */
+.tl{position:relative;padding:0 14px 10px;}
+.ax{position:relative;height:16px;margin-left:var(--lw);}
+.ax i{position:absolute;top:2px;font-style:normal;font-size:8.5px;font-weight:600;letter-spacing:1.5px;color:var(--xlo);padding-left:5px;border-left:1px solid var(--faint);height:12px;}
+.ln{display:grid;grid-template-columns:var(--lw) 1fr;align-items:center;}
+.ln .lb{font-size:8.5px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--lo);}
+.tr{position:relative;height:var(--h);}
+.seg{position:absolute;top:50%;height:5px;margin-top:-2.5px;background:rgba(180,195,210,.6);}
+.band{position:absolute;top:2px;bottom:2px;background:linear-gradient(180deg,rgba(212,168,74,.25),rgba(212,168,74,.12));box-shadow:inset 0 0 0 1px rgba(212,168,74,.5);}
+.ol{position:absolute;top:-16px;bottom:0;width:1px;background:rgba(212,168,74,.7);}
+.pila{position:absolute;bottom:2px;display:flex;flex-direction:column-reverse;gap:2px;transform:translateX(-50%);}
+.pila i{width:6px;height:6px;border-radius:50%;background:var(--c);display:block;}
+.pila.nu::after{content:'';position:absolute;left:50%;top:-7px;width:4px;height:4px;margin-left:-2px;background:var(--gold);transform:rotate(45deg);}
+/* elenco famiglie con giorni */
+.fg{padding:2px 14px 10px;display:grid;gap:3px 14px;}
+.fg div{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mid);}
+.fg div i{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none;}
+.fg div span{margin-left:auto;color:var(--xlo);font-size:11px;} .fg div.mai span{color:var(--gold-txt);}
+.fg div.cal{color:var(--gold-txt);}
+/* griglia famiglie × settimane */
+.hm{padding:2px 14px 10px;display:grid;grid-template-columns:96px repeat(5,1fr) 34px;gap:3px;align-items:center;font-size:11px;}
+.hm .h{font-size:8.5px;color:var(--xlo);text-align:center;letter-spacing:1px;}
+.hm .n{color:var(--mid);white-space:nowrap;overflow:hidden;} .hm .n.cal{color:var(--gold-txt);}
+.hm .c{height:12px;background:rgba(180,195,210,.06);}
+.hm .gg{color:var(--xlo);text-align:right;font-size:10.5px;}
+/* seduta e blocchi */
+.posti{display:grid;gap:7px;padding:0 14px 10px;}
+.bk{position:relative;border:1px solid var(--border);background:var(--card);padding:8px 10px 9px 12px;min-width:0;}
+.bk::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--c);}
+.bk .n{font-size:14px;color:var(--hi);display:flex;gap:6px;align-items:baseline;}
+.bk .n em{font-style:normal;margin-left:auto;font-size:8px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;color:var(--xlo);white-space:nowrap;}
+.bk .f{font-size:8px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;color:var(--c);margin:1px 0 3px;}
+.bk .e{font-size:12.5px;color:var(--lo);line-height:1.5;}
+.bk .e i{font-style:normal;display:inline-block;width:14px;font-size:9.5px;color:var(--xlo);}
+.bk .e.c i{width:auto;margin-right:6px;font-size:8px;letter-spacing:1.3px;text-transform:uppercase;}
+.bk .e.x{color:rgba(240,140,140,1);}
+.vu{border:1px dashed rgba(180,195,210,.28);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:200;color:rgba(222,190,120,.32);min-height:70px;}
+.sub{font-size:10px;color:var(--xlo);padding:0 14px 5px;letter-spacing:1px;}
+.note{flex:1;min-height:40px;margin:0 14px 12px;border:1px solid var(--border);background:#0a0908;padding:8px 10px;font-size:13.5px;line-height:1.5;color:rgba(246,236,210,.9);}
+.cerca{margin:0 12px 7px;height:28px;border:1px solid var(--border);background:#0a0908;flex:none;}
+.fil{display:flex;flex-wrap:wrap;gap:4px;padding:0 12px 7px;flex:none;}
+.fil span{height:22px;padding:0 6px;display:flex;align-items:center;border:1px solid var(--border);color:var(--lo);font-size:8px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;}
+.fil span.on{border-color:rgba(212,168,74,.75);color:var(--gold-txt);background:rgba(212,168,74,.08);}
+.lst{padding:0 12px 12px;overflow:hidden;display:flex;flex-direction:column;gap:5px;}
+.li{position:relative;border:1px solid var(--border);background:var(--card);padding:5px 8px 6px 10px;font-size:12px;color:var(--hi);}
+.li::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--c);}
+.li small{display:block;font-size:10.5px;color:var(--xlo);margin-top:1px;}
+.li .u{float:right;font-size:10px;color:var(--xlo);} .li .u.mai{color:var(--gold-txt);}
+.gr{flex:1;min-height:0;display:grid;gap:8px;padding:8px;}
+.v{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;}
+</style></head>
+<body><div id="fs"></div>
+<script>
+var COL = {'Mobilità dorsale':'#7fa7d9','Mobilità anca':'#d9a25f','Mobilità colonna in rotazione':'#a58fd6','Coordinazione':'#6cc3b4','Overhead':'#e0c76a','Stretching':'#9fc27a','Ritmo scapolo-omerale':'#d98aa8','Catene dinamiche':'#c9875f','Intensità':'#e07a6a'};
+var CORTO = {'Mobilità dorsale':'Dorsale','Mobilità anca':'Anca','Mobilità colonna in rotazione':'Rotazione','Coordinazione':'Coordinazione','Overhead':'Overhead','Stretching':'Stretching','Ritmo scapolo-omerale':'Scapolo-omerale','Catene dinamiche':'Catene','Intensità':'Intensità'};
+var FAM = Object.keys(COL);
+var D0 = new Date(2026, 10, 21), OGGI = new Date(2026, 11, 21), O = (OGGI - D0) / 864e5, TOT = O + 2;
+function g(d, m){ return (new Date(2026, m - 1, d) - D0) / 864e5; }
+function x(v){ return (Math.max(0, v) / TOT * 100).toFixed(2) + '%'; }
+function rng(s){ return function(){ s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+/* sedute: tutte (per i giorni), si disegnano quelle dell'ultimo mese */
+var SED = (function(){ var r = rng(55433), L = [];
+  for(var d = g(2,9); d < O; d += (r() < .5 ? 3 : 4)){ var fs = [], n = 3 + (r() < .4 ? 1 : 0);
+    while(fs.length < n){ var f = FAM[Math.floor(r() * FAM.length)]; if(fs.indexOf(f) === -1) fs.push(f); }
+    if(d >= g(20,12) && fs.indexOf('Mobilità dorsale') === -1) fs[0] = 'Mobilità dorsale';
+    L.push({g:d, f:fs, nu:r() < .22}); }
+  return L; })();
+var MESE = SED.filter(function(s){ return s.g >= 0; });
+function gg(f){ var u = SED.filter(function(s){ return s.f.indexOf(f) !== -1; }).pop(); var n = u ? Math.round(O - u.g) : null; return n == null ? 'mai' : n === 0 ? 'oggi' : n + ' gg'; }
+var STATO = '<span>Livello <b class="oro">3</b> dal 20/12/2026</span><span>Calibrazione <b>Mobilità dorsale</b>, senza fine</span><span>SRT <b>12/11/2026</b></span><span>Blocchi nuovi <b>' + MESE.filter(function(s){ return s.nu; }).length + '</b> su ' + MESE.length + ' sedute</span>';
+function tl(lw, h){
+  var ax = [['23/11',g(23,11)],['30/11',g(30,11)],['07/12',g(7,12)],['14/12',g(14,12)]].map(function(m){ return '<i style="left:' + x(m[1]) + '">' + m[0] + '</i>'; }).join('');
+  var ol = '<div class="ol" style="left:' + x(O) + '"></div>';
+  return '<div class="tl" style="--lw:' + lw + 'px"><div class="ax">' + ax + '</div>'
+   + '<div class="ln"><span class="lb">Livello</span><div class="tr" style="--h:16px"><div class="seg" style="left:0;width:' + x(g(20,12)) + '"></div><div class="band" style="left:' + x(g(20,12)) + ';width:' + x(O - g(20,12)) + '"></div>' + ol + '</div></div>'
+   + '<div class="ln"><span class="lb">Sedute</span><div class="tr" style="--h:' + h + 'px">' + MESE.map(function(s){ return '<div class="pila' + (s.nu ? ' nu' : '') + '" style="left:' + x(s.g) + '">' + s.f.map(function(f){ return '<i style="--c:' + COL[f] + '"></i>'; }).join('') + '</div>'; }).join('') + ol + '</div></div></div>'; }
+function fgl(cols){ var L = FAM.slice().sort(function(a, b){ function v(f){ var t = gg(f); return t === 'mai' ? 999 : t === 'oggi' ? 0 : parseInt(t, 10); } return v(b) - v(a); });
+  return '<div class="fg" style="grid-template-columns:repeat(' + cols + ',1fr)">' + L.map(function(f){ var t = gg(f); return '<div class="' + (t === 'mai' ? 'mai' : '') + (f === 'Mobilità dorsale' ? ' cal' : '') + '"><i style="--c:' + COL[f] + '"></i>' + CORTO[f] + '<span>' + t + '</span></div>'; }).join('') + '</div>'; }
+function hm(){ var W = [[0,7],[7,14],[14,21],[21,28],[28,31]];
+  return '<div class="hm"><span></span>' + ['23/11','30/11','07/12','14/12','21/12'].map(function(s){ return '<span class="h">' + s + '</span>'; }).join('') + '<span></span>'
+   + FAM.map(function(f){ return '<span class="n' + (f === 'Mobilità dorsale' ? ' cal' : '') + '">' + CORTO[f] + '</span>' + W.map(function(w){ var n = MESE.filter(function(s){ return s.g >= w[0] && s.g < w[1] && s.f.indexOf(f) !== -1; }).length;
+      return '<span class="c" style="' + (n ? 'background:' + COL[f] + ';opacity:' + (n > 1 ? 1 : .55) : '') + '"></span>'; }).join('') + '<span class="gg">' + gg(f) + '</span>'; }).join('') + '</div>'; }
+var B = {
+ d1:['Quadrupedia 1','Quadrupedia','Mobilità dorsale',['Cat Camel','Thread the Needle'],'Bike'],
+ d2:['Prono 1','Prono/Sup.','Mobilità dorsale',['Elbows Sphinx Position','Foam Roller Back to Extend'],'Rower'],
+ d3:['Seduto 2','Seduto','Mobilità dorsale',['Seated Dorsal Extention','Seated Thoracic Rotation'],'Bike'],
+ a1:['In piedi 6','In piedi','Mobilità anca',['Sumo Squat','Hip Airplane'],'Skierg'],
+ k1:['In piedi 1','In piedi','Catene dinamiche',['Box Squat','Squat to Calf Raise'],'Rower'],
+ C1:['In piedi 9','In piedi','Mobilità anca',['Sumo Squat','Clamshell','Side Lying Leg Raise']]
+};
+function bk(id, o){ o = o || {}; var b = B[id];
+  return '<div class="bk" style="--c:' + COL[b[2]] + '"><div class="n">' + b[0] + '<em>' + b[1] + '</em></div><div class="f">' + CORTO[b[2]] + '</div>'
+   + b[3].map(function(e, i){ return '<div class="e' + (e === o.dup ? ' x' : '') + '"><i>' + (i + 1) + '</i>' + e + '</div>'; }).join('')
+   + (b[4] ? '<div class="e c"><i>Cardio</i>' + b[4] + ' 5\'</div>' : '') + '</div>'; }
+function li(id, u){ var b = B[id]; return '<div class="li" style="--c:' + COL[b[2]] + '"><span class="u' + (u === 'mai' ? ' mai' : '') + '">' + u + '</span>' + b[0] + '<small>' + b[3].join(' · ') + '</small></div>'; }
+var NORM = bk('d1') + bk('a1') + '<div class="vu">3</div>', COMP = bk('C1', {dup:'Sumo Squat'}) + '<div class="vu">+</div>';
+function seduta(nc, cc){ return '<div class="box"><div class="bh"><span class="t">Seduta</span><span class="r">2 di 3</span></div><div class="posti" style="grid-template-columns:repeat(' + nc + ',minmax(0,1fr))">' + NORM + '</div><div class="sub">Complementari</div><div class="posti" style="grid-template-columns:repeat(' + cc + ',minmax(0,1fr))">' + COMP + '</div></div>'; }
+function blocchi(){ return '<div class="box"><div class="bh"><span class="t">Blocchi</span><span class="r">Editor →</span></div><div class="cerca"></div><div class="fil"><span class="on">Normali</span><span>Complementari</span></div><div class="fil"><span class="on">Tutte</span><span>In piedi</span><span>Seduto</span><span>Prono/Sup.</span><span>Quadrupedia</span></div><div class="lst">' + li('d2','17 gg') + li('d3','24 gg') + li('k1','11 gg') + li('a1','oggi') + '</div></div>'; }
+function note(){ return '<div class="box" style="flex:1"><div class="bh"><span class="t">Note</span></div><div class="note">Estensione toracica: partire da quadrupedia.</div></div>'; }
+var TESTA = '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Move<i>›</i><b>Sara Lombardi</b></div><div class="cs">◷<span>Conferma sessione</span></div></header><div class="rfs"><span class="t">RED FLAGS</span><b>Spalla dx</b><u>|</u><b>Pressione alta</b></div>';
+var OPZ = [
+ ['A', '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 250px">'
+   + '<div class="box" style="grid-column:1 / -1"><div class="stato">' + STATO + '</div>' + tl(70, 34) + '</div>'
+   + '<div class="v">' + seduta(3, 2) + note() + '</div>' + blocchi() + '</div>'],
+ ['B', '<div class="gr" style="grid-template-columns:250px 1fr">'
+   + '<div class="v"><div class="box"><div class="stato col">' + STATO + '</div>' + fgl(1) + '</div>' + note() + '</div>'
+   + '<div class="v">' + seduta(3, 2) + blocchi() + '</div></div>'],
+ ['C', '<div class="gr" style="grid-template-columns:230px 1fr 260px">' + blocchi()
+   + '<div class="v">' + seduta(2, 2) + note() + '</div>'
+   + '<div class="v"><div class="box"><div class="stato col">' + STATO + '</div>' + tl(54, 34) + fgl(1) + '</div></div></div>'],
+ ['D', '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 330px">'
+   + '<div class="box" style="grid-column:1 / -1"><div class="stato">' + STATO + '</div></div>'
+   + '<div class="v">' + seduta(3, 2) + note() + '</div>'
+   + '<div class="v"><div class="box"><div class="bh"><span class="t">Ultimo mese</span></div>' + hm() + '</div>' + blocchi() + '</div></div>']
+];
+document.getElementById('fs').innerHTML = OPZ.map(function(o){ return '<div class="cap">' + o[0] + '</div><div class="fr" id="f' + o[0] + '">' + TESTA + o[1] + '</div>'; }).join('');
+</script></body></html>

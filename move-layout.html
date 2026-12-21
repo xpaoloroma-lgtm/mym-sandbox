@@ -10,7 +10,7 @@ body{background:#030303;color:var(--mid);font-family:"Exo 2",sans-serif;padding:
 .cap{font-size:13px;color:var(--lo);margin:0 0 6px;letter-spacing:2px;}
 .fr{width:940px;height:820px;background:var(--bg);border:1px solid rgba(180,195,210,.25);display:flex;flex-direction:column;overflow:hidden;margin-bottom:28px;}
 header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--panel);}
-.bc{font-size:12px;font-weight:300;letter-spacing:2px;text-transform:uppercase;color:var(--lo);}
+.bc{white-space:nowrap;font-size:12px;font-weight:300;letter-spacing:2px;text-transform:uppercase;color:var(--lo);}
 .bc .s{color:var(--gold);letter-spacing:4px;font-weight:500;} .bc i{font-style:normal;margin:0 8px;color:var(--xlo);} .bc b{color:var(--hi);font-weight:500;}
 .cs{border:1px solid var(--border);padding:5px;display:flex;align-items:center;gap:8px;color:var(--lo);font-size:12px;}
 .cs span{border:1px solid rgba(88,208,134,.6);color:rgba(120,220,160,1);font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:6px 10px;}
@@ -129,6 +129,11 @@ header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border
 .st2 > div{display:flex;flex-direction:column;gap:2px;}
 .st2 .l{font-size:9px;font-weight:600;letter-spacing:2.4px;text-transform:uppercase;color:var(--xlo);margin-bottom:1px;}
 .st2 .vl{font-size:12.5px;color:var(--lo);} .st2 .vl b{color:var(--hi);font-weight:500;} .st2 .vl .oro{color:var(--gold-txt);}
+.hr2{display:flex;align-items:center;gap:12px;}
+.pt2{font-size:11px;color:var(--lo);} .pt2 b{color:var(--hi);font-weight:600;letter-spacing:1px;}
+.rfc2{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid rgba(220,100,100,.5);border-radius:3px;color:rgba(240,160,160,1);font-size:11px;letter-spacing:1.2px;white-space:nowrap;}
+.rfc2 .d2{display:inline-flex;gap:3px;} .rfc2 .d2 i{width:6px;height:6px;border-radius:50%;box-shadow:0 0 6px currentColor;}
+.bh .mc{font-size:11.5px;color:var(--gold-txt);margin-left:12px;}
 </style></head>
 <body><div id="fs"></div>
 <script>
@@ -189,7 +194,7 @@ function rb(id, o){ o = o || {}; var b = B[id], nt = o.nt || {};
   return '<div class="rb" style="--c:' + COL[b[2]] + '"><div><div class="nm">' + b[0] + '</div><div class="mt"><b>' + CORTO[b[2]] + '</b> · ' + b[1] + '</div></div><div class="es">'
    + b[3].map(function(e, i){ return '<div class="ex' + (e === o.dup ? ' x' : '') + '"><i>' + (i + 1) + '</i><span>' + e + '</span><u>' + (nt[i] || '') + '</u></div>'; }).join('')
    + (b[4] ? '<div class="ex cd"><i>CARDIO</i><span>' + b[4] + ' 5\'</span><u></u></div>' : '') + '</div></div>'; }
-function seduta2(ids){ return '<div class="box" style="flex:none"><div class="bh"><span class="t">Seduta</span><span class="r">2 di 3</span></div><div class="sr">' + rb(ids[0], {nt:{0:'lento in uscita'}}) + rb(ids[1]) + '<div class="rv">3</div></div>'
+function seduta2(ids, manca){ return '<div class="box" style="flex:none"><div class="bh"><span class="t">Seduta</span>' + (manca && manca.length ? '<span class="mc">manca un blocco di ' + manca.join(' e ') + '</span>' : '') + '<span class="r">2 di 3</span></div><div class="sr">' + rb(ids[0], {nt:{0:'lento in uscita'}}) + rb(ids[1]) + '<div class="rv">3</div></div>'
    + '<div class="sub">Complementari</div><div class="sr">' + rb('C1', {dup:ids.indexOf('a1') !== -1 ? 'Sumo Squat' : ''}) + '<div class="rv">+</div></div></div>'; }
 function note2(){ return '<div class="box" style="flex:1"><div class="bh"><span class="t">Note</span></div><div class="notep" style="flex:1;height:auto">Estensione toracica: partire da quadrupedia.</div></div>'; }
 function blocchi2(cal){ var cf = cal.map(function(c){ return c[0]; }), tutti = [['d2','17 gg'],['d3','24 gg'],['a2','9 gg'],['k1','11 gg'],['a1','oggi'],['c1','4 gg']];
@@ -200,11 +205,12 @@ function blocchi2b(L){ return '<div class="box"><div class="bh"><span class="t">
 function seduta(nc, cc){ return '<div class="box"><div class="bh"><span class="t">Seduta</span><span class="r">2 di 3</span></div><div class="posti" style="grid-template-columns:repeat(' + nc + ',minmax(0,1fr))">' + NORM + '</div><div class="sub">Complementari</div><div class="posti" style="grid-template-columns:repeat(' + cc + ',minmax(0,1fr))">' + COMP + '</div></div>'; }
 function blocchi(){ return '<div class="box"><div class="bh"><span class="t">Blocchi</span><span class="r">Editor →</span></div><div class="cerca"></div><div class="fil"><span class="on">Normali</span><span>Complementari</span></div><div class="fil"><span class="on">Tutte</span><span>In piedi</span><span>Seduto</span><span>Prono/Sup.</span><span>Quadrupedia</span></div><div class="lst">' + li('d2','17 gg') + li('d3','24 gg') + li('k1','11 gg') + li('a1','oggi') + '</div></div>'; }
 function note(){ return '<div class="box" style="flex:1"><div class="bh"><span class="t">Note</span></div><div class="note">Estensione toracica: partire da quadrupedia.</div></div>'; }
-function testa(manca){ return '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Move<i>›</i><b>Sara Lombardi</b></div>' + (manca.length ? '<div class="cs no"><em>manca un blocco di ' + manca.join(' e ') + '</em><span>Conferma sessione</span></div>' : '<div class="cs">◷<span>Conferma sessione</span></div>') + '</header><div class="rfs"><span class="t">RED FLAGS</span><b>Spalla dx</b><u>|</u><b>Pressione alta</b></div>'; }
+function testa(manca){ return '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Protocolli<i>›</i>Move<i>›</i><b>Sara Lombardi</b></div><div class="hr2"><span class="pt2">con <b>PR</b></span><span class="rfc2"><span class="d2"><i style="background:#e5484d"></i><i style="background:#e0a040"></i></span>Spalla dx · Pressione alta</span>'
+   + '<div class="cs' + (manca.length ? ' no' : '') + '"><span>Conferma sessione</span></div>' + '</div></header>'; }
 var TESTA = '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Move<i>›</i><b>Sara Lombardi</b></div><div class="cs">◷<span>Conferma sessione</span></div></header><div class="rfs"><span class="t">RED FLAGS</span><b>Spalla dx</b><u>|</u><b>Pressione alta</b></div>';
 function D(cal, ids){ var manca = cal.map(function(c){ return c[0]; }).filter(function(f){ return !ids.some(function(i){ return B[i][2] === f; }); }); return testa(manca) + '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 330px">'
    + '<div class="box" style="grid-column:1 / -1">' + stato(cal) + '</div>'
-   + '<div class="v">' + seduta2(ids) + note2() + '</div>'
+   + '<div class="v">' + seduta2(ids, manca) + note2() + '</div>'
    + '<div class="v"><div class="box hmbox" data-z="' + encodeURIComponent(JSON.stringify(cal)) + '"><div class="bh"><span class="t">Ultimo mese</span><span class="r">⤢</span></div>' + hm(cal) + '</div>' + blocchi2(cal) + '</div></div>'; }
 var OPZ = [
  ['Una calibrazione', D([['Mobilità dorsale', g(20,12), '20/12/2026']], ['d1','a1'])],

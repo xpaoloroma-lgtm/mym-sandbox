@@ -77,6 +77,46 @@ header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border
 .li .u{float:right;font-size:10px;color:var(--xlo);} .li .u.mai{color:var(--gold-txt);}
 .gr{flex:1;min-height:0;display:grid;gap:8px;padding:8px;}
 .v{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;}
+
+/* 21/12 sera: blocchi della seduta in righe, con la nota per esercizio; filtri ricerca; note più piccole; storico ingrandibile */
+.sr{display:flex;flex-direction:column;gap:6px;padding:0 14px 10px;}
+.rb{position:relative;display:grid;grid-template-columns:150px 1fr;gap:10px;border:1px solid var(--border);background:var(--card);padding:8px 10px 8px 13px;}
+.rb::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--c);}
+.rb .nm{font-size:14.5px;color:var(--hi);line-height:1.25;}
+.rb .mt{font-size:11px;color:var(--lo);margin-top:3px;line-height:1.4;}
+.rb .mt b{font-weight:500;color:var(--c);}
+.rb .es{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.rb .ex{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,.9fr);gap:8px;align-items:center;font-size:13px;color:var(--mid);}
+.rb .ex i{font-style:normal;font-size:10px;color:var(--xlo);}
+.rb .ex.x span{color:rgba(240,140,140,1);}
+.rb .ex u{text-decoration:none;height:20px;border-bottom:1px solid var(--faint);font-size:11.5px;color:var(--gold-txt);display:flex;align-items:center;white-space:nowrap;overflow:hidden;}
+.rb .ex.cd{color:var(--lo);font-size:12px;} .rb .ex.cd i{font-size:8px;letter-spacing:1px;}
+.rv{border:1px dashed rgba(180,195,210,.28);height:46px;display:flex;align-items:center;padding-left:14px;font-size:20px;font-weight:200;color:rgba(222,190,120,.35);}
+.notep{flex:none;height:96px;margin:0 14px 12px;border:1px solid var(--border);background:#0a0908;padding:8px 10px;font-size:13.5px;line-height:1.5;color:rgba(246,236,210,.9);}
+.rc{padding:0 12px 10px;display:flex;flex-direction:column;gap:6px;flex:none;}
+.rc .in{height:30px;border:1px solid var(--border);background:#0a0908;}
+.seg2{display:flex;border:1px solid var(--border);}
+.seg2 span{flex:1;text-align:center;height:26px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--lo);}
+.seg2 span.on{background:rgba(212,168,74,.1);color:var(--gold-txt);}
+.seg2 span + span{border-left:1px solid var(--border);}
+.sel2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.sel2 span{height:28px;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:11.5px;color:var(--mid);}
+.sel2 span em{font-style:normal;font-size:9px;color:var(--xlo);}
+.hmbox{cursor:zoom-in;}
+.hmbox:hover{border-color:rgba(212,168,74,.45);}
+/* finestra ingrandita */
+.mod{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:9;}
+.mod.on{display:flex;}
+.mw{width:900px;max-height:760px;background:var(--panel);border:1px solid rgba(180,195,210,.3);display:flex;flex-direction:column;}
+.mw .bh .x{margin-left:auto;cursor:pointer;color:var(--lo);font-size:16px;}
+.mscroll{overflow-x:auto;padding:4px 14px 14px;scrollbar-width:thin;scrollbar-color:rgba(212,168,74,.4) transparent;}
+.zg{display:grid;gap:3px;align-items:center;font-size:11.5px;}
+.zg .n{position:sticky;left:0;background:var(--panel);z-index:2;padding-right:8px;align-self:stretch;display:flex;align-items:center;margin:-2px 0;padding-top:2px;padding-bottom:2px;box-shadow:4px 0 0 var(--panel);white-space:nowrap;color:var(--mid);} .zg .n.cal{color:var(--gold-txt);}
+.zg .h{font-size:9px;color:var(--xlo);text-align:center;white-space:nowrap;}
+.zg .m{font-size:9px;font-weight:600;letter-spacing:2px;color:var(--lo);text-transform:uppercase;}
+.zg .c{height:18px;background:rgba(180,195,210,.06);}
+.zg .c.on{outline:1px solid rgba(212,168,74,.75);outline-offset:1px;}
+.zg .lv{height:8px;align-self:center;}
 </style></head>
 <body><div id="fs"></div>
 <script>
@@ -128,17 +168,49 @@ function bk(id, o){ o = o || {}; var b = B[id];
    + (b[4] ? '<div class="e c"><i>Cardio</i>' + b[4] + ' 5\'</div>' : '') + '</div>'; }
 function li(id, u){ var b = B[id]; return '<div class="li" style="--c:' + COL[b[2]] + '"><span class="u' + (u === 'mai' ? ' mai' : '') + '">' + u + '</span>' + b[0] + '<small>' + b[3].join(' · ') + '</small></div>'; }
 var NORM = bk('d1') + bk('a1') + '<div class="vu">3</div>', COMP = bk('C1', {dup:'Sumo Squat'}) + '<div class="vu">+</div>';
+function rb(id, o){ o = o || {}; var b = B[id], nt = o.nt || {};
+  return '<div class="rb" style="--c:' + COL[b[2]] + '"><div><div class="nm">' + b[0] + '</div><div class="mt"><b>' + CORTO[b[2]] + '</b> · ' + b[1] + '</div></div><div class="es">'
+   + b[3].map(function(e, i){ return '<div class="ex' + (e === o.dup ? ' x' : '') + '"><i>' + (i + 1) + '</i><span>' + e + '</span><u>' + (nt[i] || '') + '</u></div>'; }).join('')
+   + (b[4] ? '<div class="ex cd"><i>CARDIO</i><span>' + b[4] + ' 5\'</span><u></u></div>' : '') + '</div></div>'; }
+function seduta2(){ return '<div class="box" style="flex:1"><div class="bh"><span class="t">Seduta</span><span class="r">2 di 3</span></div><div class="sr">' + rb('d1', {nt:{0:'lento in uscita'}}) + rb('a1') + '<div class="rv">3</div></div>'
+   + '<div class="sub">Complementari</div><div class="sr">' + rb('C1', {dup:'Sumo Squat'}) + '<div class="rv">+</div></div></div>'; }
+function note2(){ return '<div class="box" style="flex:none"><div class="bh"><span class="t">Note</span></div><div class="notep">Estensione toracica: partire da quadrupedia.</div></div>'; }
+function blocchi2(){ return '<div class="box"><div class="bh"><span class="t">Blocchi</span><span class="r">Editor →</span></div><div class="rc"><div class="in"></div><div class="seg2"><span class="on">Normali</span><span>Complementari</span></div><div class="sel2"><span>Posizione: Tutte<em>▾</em></span><span>Famiglia: Tutte<em>▾</em></span></div></div><div class="lst">' + li('d2','17 gg') + li('d3','24 gg') + li('k1','11 gg') + li('a1','oggi') + '</div></div>'; }
 function seduta(nc, cc){ return '<div class="box"><div class="bh"><span class="t">Seduta</span><span class="r">2 di 3</span></div><div class="posti" style="grid-template-columns:repeat(' + nc + ',minmax(0,1fr))">' + NORM + '</div><div class="sub">Complementari</div><div class="posti" style="grid-template-columns:repeat(' + cc + ',minmax(0,1fr))">' + COMP + '</div></div>'; }
 function blocchi(){ return '<div class="box"><div class="bh"><span class="t">Blocchi</span><span class="r">Editor →</span></div><div class="cerca"></div><div class="fil"><span class="on">Normali</span><span>Complementari</span></div><div class="fil"><span class="on">Tutte</span><span>In piedi</span><span>Seduto</span><span>Prono/Sup.</span><span>Quadrupedia</span></div><div class="lst">' + li('d2','17 gg') + li('d3','24 gg') + li('k1','11 gg') + li('a1','oggi') + '</div></div>'; }
 function note(){ return '<div class="box" style="flex:1"><div class="bh"><span class="t">Note</span></div><div class="note">Estensione toracica: partire da quadrupedia.</div></div>'; }
 var TESTA = '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Move<i>›</i><b>Sara Lombardi</b></div><div class="cs">◷<span>Conferma sessione</span></div></header><div class="rfs"><span class="t">RED FLAGS</span><b>Spalla dx</b><u>|</u><b>Pressione alta</b></div>';
 function D(cal){ return '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 330px">'
    + '<div class="box" style="grid-column:1 / -1"><div class="stato">' + stato(cal) + '</div></div>'
-   + '<div class="v">' + seduta(3, 2) + note() + '</div>'
-   + '<div class="v"><div class="box"><div class="bh"><span class="t">Ultimo mese</span></div>' + hm(cal) + '</div>' + blocchi() + '</div></div>'; }
+   + '<div class="v">' + seduta2() + note2() + '</div>'
+   + '<div class="v"><div class="box hmbox" data-z="' + encodeURIComponent(JSON.stringify(cal)) + '"><div class="bh"><span class="t">Ultimo mese</span><span class="r">⤢</span></div>' + hm(cal) + '</div>' + blocchi2() + '</div></div>'; }
 var OPZ = [
  ['Una calibrazione', D([['Mobilità dorsale', g(20,12), '20/12/2026']])],
  ['Due calibrazioni', D([['Mobilità anca', g(1,12), '01/12/2026', '31/01/2027'], ['Mobilità dorsale', g(20,12), '20/12/2026']])]
 ];
+function zoom(cal, modo){
+  var cf = cal.map(function(c){ return c[0]; }), ord = cf.concat(FAM.filter(function(f){ return cf.indexOf(f) === -1; }));
+  var col = [];
+  if(modo === 'sedute') col = SED.map(function(s){ var d = new Date(D0.getTime() + s.g * 864e5); return {a:s.g, b:s.g + .5, h:('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2), m:d.getMonth(), w:24}; });
+  else for(var a = g(31,8); a < O + 1; a += 7){ var d = new Date(D0.getTime() + a * 864e5); col.push({a:a, b:a + 7, h:('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2), m:d.getMonth(), w:34}); }
+  var MN = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  var h = '<div class="zg" style="grid-template-columns:120px ' + col.map(function(c){ return c.w + 'px'; }).join(' ') + ' 44px"><span class="n"></span>'
+   + col.map(function(c, i){ return '<span class="m">' + (i === 0 || col[i - 1].m !== c.m ? MN[c.m] : '') + '</span>'; }).join('') + '<span></span><span class="n"></span>'
+   + col.map(function(c){ return '<span class="h">' + c.h + '</span>'; }).join('') + '<span></span>';
+  h += '<span class="n">Livello</span>' + col.map(function(c){ var l = c.a < g(12,11) ? 1 : 2; var on = cal.some(function(k){ return c.b > k[1]; });
+      return '<span class="c lv" style="background:' + (on ? 'rgba(212,168,74,.55)' : l === 1 ? 'rgba(180,195,210,.25)' : 'rgba(180,195,210,.55)') + '"></span>'; }).join('') + '<span></span>';
+  ord.forEach(function(f){ var c = cal.filter(function(x){ return x[0] === f; })[0];
+    h += '<span class="n' + (c ? ' cal' : '') + '">' + CORTO[f] + '</span>' + col.map(function(k){ var n = SED.filter(function(s){ return s.g >= k.a && s.g < k.b && s.f.indexOf(f) !== -1; }).length;
+      return '<span class="c' + (c && k.b > c[1] ? ' on' : '') + '" style="' + (n ? 'background:' + COL[f] + ';opacity:' + (modo === 'sedute' || n > 1 ? 1 : .55) : '') + '"></span>'; }).join('') + '<span style="text-align:right;color:var(--xlo);font-size:10.5px">' + gg(f) + '</span>'; });
+  return h + '</div>'; }
+var ZC = null;
+function apriZoom(cal, modo){ ZC = cal; var m = document.getElementById('mod');
+  m.querySelector('.seg2').innerHTML = '<span data-m="settimane"' + (modo !== 'sedute' ? ' class="on"' : '') + '>Settimane</span><span data-m="sedute"' + (modo === 'sedute' ? ' class="on"' : '') + '>Sedute</span>';
+  m.querySelector('.mscroll').innerHTML = zoom(cal, modo); m.classList.add('on'); var sc = m.querySelector('.mscroll'); sc.scrollLeft = sc.scrollWidth; }
 document.getElementById('fs').innerHTML = OPZ.map(function(o){ return '<div class="cap">' + o[0] + '</div><div class="fr" id="f' + o[0].replace(/ /g, '') + '">' + TESTA + o[1] + '</div>'; }).join('');
+document.body.insertAdjacentHTML('beforeend', '<div class="mod" id="mod"><div class="mw"><div class="bh"><span class="t">Storico</span><div class="seg2" style="width:220px;margin-left:24px"></div><span class="x">✕</span></div><div class="mscroll"></div></div></div>');
+document.addEventListener('click', function(e){
+  var z = e.target.closest('.hmbox'); if(z){ apriZoom(JSON.parse(decodeURIComponent(z.dataset.z)), 'settimane'); return; }
+  var m = e.target.closest('[data-m]'); if(m){ apriZoom(ZC, m.dataset.m); return; }
+  if(e.target.closest('.x') || e.target.id === 'mod') document.getElementById('mod').classList.remove('on'); });
 </script></body></html>

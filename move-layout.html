@@ -49,6 +49,8 @@ header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border
 .hm .h{font-size:8.5px;color:var(--xlo);text-align:center;letter-spacing:1px;}
 .hm .n{color:var(--mid);white-space:nowrap;overflow:hidden;} .hm .n.cal{color:var(--gold-txt);}
 .hm .c{height:12px;background:rgba(180,195,210,.06);}
+.hm .c.on{outline:1px solid rgba(212,168,74,.75);outline-offset:1px;}
+.hm .sepr{grid-column:1 / -1;height:1px;background:var(--faint);margin:3px 0;}
 .hm .gg{color:var(--xlo);text-align:right;font-size:10.5px;}
 /* seduta e blocchi */
 .posti{display:grid;gap:7px;padding:0 14px 10px;}
@@ -90,11 +92,13 @@ var SED = (function(){ var r = rng(55433), L = [];
   for(var d = g(2,9); d < O; d += (r() < .5 ? 3 : 4)){ var fs = [], n = 3 + (r() < .4 ? 1 : 0);
     while(fs.length < n){ var f = FAM[Math.floor(r() * FAM.length)]; if(fs.indexOf(f) === -1) fs.push(f); }
     if(d >= g(20,12) && fs.indexOf('Mobilità dorsale') === -1) fs[0] = 'Mobilità dorsale';
+    if(d >= g(1,12) && fs.indexOf('Mobilità anca') === -1 && r() < .8) fs[1] = 'Mobilità anca';
     L.push({g:d, f:fs, nu:r() < .22}); }
   return L; })();
 var MESE = SED.filter(function(s){ return s.g >= 0; });
 function gg(f){ var u = SED.filter(function(s){ return s.f.indexOf(f) !== -1; }).pop(); var n = u ? Math.round(O - u.g) : null; return n == null ? 'mai' : n === 0 ? 'oggi' : n + ' gg'; }
-var STATO = '<span>Livello <b class="oro">3</b> dal 20/12/2026</span><span>Calibrazione <b>Mobilità dorsale</b>, senza fine</span><span>SRT <b>12/11/2026</b></span><span>Blocchi nuovi <b>' + MESE.filter(function(s){ return s.nu; }).length + '</b> su ' + MESE.length + ' sedute</span>';
+function stato(cal){ return '<span>Livello <b class="oro">3</b> dal ' + cal.map(function(c){ return c[2]; }).sort()[0] + '</span>' + cal.map(function(c){ return '<span>Calibrazione <b>' + c[0] + '</b> dal ' + c[2] + (c[3] ? ', fino al ' + c[3] : ', senza fine') + '</span>'; }).join('') + '<span>SRT <b>12/11/2026</b></span><span>Blocchi nuovi <b>' + MESE.filter(function(s){ return s.nu; }).length + '</b> su ' + MESE.length + ' sedute</span>'; }
+var STATO = stato([['Mobilità dorsale', g(20,12), '20/12/2026']]);
 function tl(lw, h){
   var ax = [['23/11',g(23,11)],['30/11',g(30,11)],['07/12',g(7,12)],['14/12',g(14,12)]].map(function(m){ return '<i style="left:' + x(m[1]) + '">' + m[0] + '</i>'; }).join('');
   var ol = '<div class="ol" style="left:' + x(O) + '"></div>';
@@ -103,10 +107,13 @@ function tl(lw, h){
    + '<div class="ln"><span class="lb">Sedute</span><div class="tr" style="--h:' + h + 'px">' + MESE.map(function(s){ return '<div class="pila' + (s.nu ? ' nu' : '') + '" style="left:' + x(s.g) + '">' + s.f.map(function(f){ return '<i style="--c:' + COL[f] + '"></i>'; }).join('') + '</div>'; }).join('') + ol + '</div></div></div>'; }
 function fgl(cols){ var L = FAM.slice().sort(function(a, b){ function v(f){ var t = gg(f); return t === 'mai' ? 999 : t === 'oggi' ? 0 : parseInt(t, 10); } return v(b) - v(a); });
   return '<div class="fg" style="grid-template-columns:repeat(' + cols + ',1fr)">' + L.map(function(f){ var t = gg(f); return '<div class="' + (t === 'mai' ? 'mai' : '') + (f === 'Mobilità dorsale' ? ' cal' : '') + '"><i style="--c:' + COL[f] + '"></i>' + CORTO[f] + '<span>' + t + '</span></div>'; }).join('') + '</div>'; }
-function hm(){ var W = [[0,7],[7,14],[14,21],[21,28],[28,31]];
+function hm(cal){ cal = cal || []; var W = [[0,7],[7,14],[14,21],[21,28],[28,31]], cf = cal.map(function(c){ return c[0]; });
+  var ord = cf.concat(FAM.filter(function(f){ return cf.indexOf(f) === -1; }));
   return '<div class="hm"><span></span>' + ['23/11','30/11','07/12','14/12','21/12'].map(function(s){ return '<span class="h">' + s + '</span>'; }).join('') + '<span></span>'
-   + FAM.map(function(f){ return '<span class="n' + (f === 'Mobilità dorsale' ? ' cal' : '') + '">' + CORTO[f] + '</span>' + W.map(function(w){ var n = MESE.filter(function(s){ return s.g >= w[0] && s.g < w[1] && s.f.indexOf(f) !== -1; }).length;
-      return '<span class="c" style="' + (n ? 'background:' + COL[f] + ';opacity:' + (n > 1 ? 1 : .55) : '') + '"></span>'; }).join('') + '<span class="gg">' + gg(f) + '</span>'; }).join('') + '</div>'; }
+   + ord.map(function(f, k){ var c = cal.filter(function(x){ return x[0] === f; })[0];
+      return (k === cal.length && cal.length ? '<span class="sepr"></span>' : '') + '<span class="n' + (c ? ' cal' : '') + '">' + CORTO[f] + '</span>' + W.map(function(w){ var n = MESE.filter(function(s){ return s.g >= w[0] && s.g < w[1] && s.f.indexOf(f) !== -1; }).length;
+      var on = c && w[1] > c[1];
+      return '<span class="c' + (on ? ' on' : '') + '" style="' + (n ? 'background:' + COL[f] + ';opacity:' + (n > 1 ? 1 : .55) : '') + '"></span>'; }).join('') + '<span class="gg">' + gg(f) + '</span>'; }).join('') + '</div>'; }
 var B = {
  d1:['Quadrupedia 1','Quadrupedia','Mobilità dorsale',['Cat Camel','Thread the Needle'],'Bike'],
  d2:['Prono 1','Prono/Sup.','Mobilità dorsale',['Elbows Sphinx Position','Foam Roller Back to Extend'],'Rower'],
@@ -125,20 +132,13 @@ function seduta(nc, cc){ return '<div class="box"><div class="bh"><span class="t
 function blocchi(){ return '<div class="box"><div class="bh"><span class="t">Blocchi</span><span class="r">Editor →</span></div><div class="cerca"></div><div class="fil"><span class="on">Normali</span><span>Complementari</span></div><div class="fil"><span class="on">Tutte</span><span>In piedi</span><span>Seduto</span><span>Prono/Sup.</span><span>Quadrupedia</span></div><div class="lst">' + li('d2','17 gg') + li('d3','24 gg') + li('k1','11 gg') + li('a1','oggi') + '</div></div>'; }
 function note(){ return '<div class="box" style="flex:1"><div class="bh"><span class="t">Note</span></div><div class="note">Estensione toracica: partire da quadrupedia.</div></div>'; }
 var TESTA = '<header><div class="bc"><span class="s">Sandbox</span><i>›</i>Move<i>›</i><b>Sara Lombardi</b></div><div class="cs">◷<span>Conferma sessione</span></div></header><div class="rfs"><span class="t">RED FLAGS</span><b>Spalla dx</b><u>|</u><b>Pressione alta</b></div>';
-var OPZ = [
- ['A', '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 250px">'
-   + '<div class="box" style="grid-column:1 / -1"><div class="stato">' + STATO + '</div>' + tl(70, 34) + '</div>'
-   + '<div class="v">' + seduta(3, 2) + note() + '</div>' + blocchi() + '</div>'],
- ['B', '<div class="gr" style="grid-template-columns:250px 1fr">'
-   + '<div class="v"><div class="box"><div class="stato col">' + STATO + '</div>' + fgl(1) + '</div>' + note() + '</div>'
-   + '<div class="v">' + seduta(3, 2) + blocchi() + '</div></div>'],
- ['C', '<div class="gr" style="grid-template-columns:230px 1fr 260px">' + blocchi()
-   + '<div class="v">' + seduta(2, 2) + note() + '</div>'
-   + '<div class="v"><div class="box"><div class="stato col">' + STATO + '</div>' + tl(54, 34) + fgl(1) + '</div></div></div>'],
- ['D', '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 330px">'
-   + '<div class="box" style="grid-column:1 / -1"><div class="stato">' + STATO + '</div></div>'
+function D(cal){ return '<div class="gr" style="grid-template-rows:auto 1fr;grid-template-columns:1fr 330px">'
+   + '<div class="box" style="grid-column:1 / -1"><div class="stato">' + stato(cal) + '</div></div>'
    + '<div class="v">' + seduta(3, 2) + note() + '</div>'
-   + '<div class="v"><div class="box"><div class="bh"><span class="t">Ultimo mese</span></div>' + hm() + '</div>' + blocchi() + '</div></div>']
+   + '<div class="v"><div class="box"><div class="bh"><span class="t">Ultimo mese</span></div>' + hm(cal) + '</div>' + blocchi() + '</div></div>'; }
+var OPZ = [
+ ['Una calibrazione', D([['Mobilità dorsale', g(20,12), '20/12/2026']])],
+ ['Due calibrazioni', D([['Mobilità anca', g(1,12), '01/12/2026', '31/01/2027'], ['Mobilità dorsale', g(20,12), '20/12/2026']])]
 ];
-document.getElementById('fs').innerHTML = OPZ.map(function(o){ return '<div class="cap">' + o[0] + '</div><div class="fr" id="f' + o[0] + '">' + TESTA + o[1] + '</div>'; }).join('');
+document.getElementById('fs').innerHTML = OPZ.map(function(o){ return '<div class="cap">' + o[0] + '</div><div class="fr" id="f' + o[0].replace(/ /g, '') + '">' + TESTA + o[1] + '</div>'; }).join('');
 </script></body></html>

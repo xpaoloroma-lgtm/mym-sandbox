@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Move · mock-up dei livelli</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 21/12/2026 · MOCK-UP di Move per livelli. Solo disegno: niente logica, dati inventati.
+   Ogni riquadro è grande come mezzo monitor (940 × 820). */
+:root{--gold:#d4a84a;--gold-txt:#deba6e;--red:#e5484d;--ok:#78cd9b;--line:rgba(180,195,210,.16);--txt:#ece6d6;--lo:rgba(190,204,218,.62);--xlo:rgba(190,204,218,.4);--bg:#0e0d0b;--pan:#12110f;--card:rgba(26,24,21,.6);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#080807;color:var(--txt);font-family:"Exo 2","Segoe UI",Arial,sans-serif;padding:18px;}
+h1{font-weight:300;font-size:22px;letter-spacing:1px;margin-bottom:4px;}
+.sotto{color:var(--lo);font-size:13px;margin-bottom:14px;line-height:1.5;max-width:940px;}
+.tab{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.tab button{font:500 12px "Exo 2";letter-spacing:1.5px;text-transform:uppercase;color:var(--lo);background:none;border:1px solid var(--line);padding:8px 12px;cursor:pointer;}
+.tab button.on{color:var(--gold-txt);border-color:rgba(212,168,74,.7);background:rgba(212,168,74,.07);}
+.spiega{max-width:940px;font-size:13px;color:var(--lo);line-height:1.5;margin-bottom:10px;min-height:40px;}
+.spiega b{color:var(--txt);font-weight:500;}
+.fr{width:940px;height:820px;background:var(--bg);border:1px solid rgba(180,195,210,.25);display:none;flex-direction:column;overflow:hidden;}
+.fr.on{display:flex;}
+/* barra in alto */
+.hd{height:44px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:1.5px;color:var(--lo);text-transform:uppercase;}
+.hd b{color:var(--txt);font-weight:500;}
+.liv{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.liv .l{border:1px solid rgba(212,168,74,.6);color:var(--gold-txt);padding:4px 8px;font-weight:600;}
+.liv .m{color:var(--txt);}
+.liv .srt{color:var(--ok);border:1px solid rgba(120,205,155,.45);padding:4px 7px;}
+/* griglia */
+.g{flex:1;min-height:0;display:grid;gap:8px;padding:8px;}
+.box{border:1px solid var(--line);background:var(--pan);min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;}
+.et{font-size:9.5px;font-weight:600;letter-spacing:2.4px;text-transform:uppercase;color:var(--lo);}
+.et.gold{color:var(--gold-txt);}
+.bt{padding:8px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(180,195,210,.1);flex:none;}
+.bt .dx{margin-left:auto;}
+/* libreria */
+.cerca{margin:8px 10px 4px;height:30px;border:1px solid var(--line);background:#0c0b0a;}
+.filt{display:flex;gap:4px;flex-wrap:wrap;padding:4px 10px 8px;}
+.filt span{font-size:10px;letter-spacing:1px;text-transform:uppercase;border:1px solid var(--line);color:var(--lo);padding:3px 6px;}
+.filt span.on{border-color:rgba(212,168,74,.7);color:var(--gold-txt);}
+.tipo{display:flex;margin:0 10px 8px;border:1px solid var(--line);}
+.tipo span{flex:1;text-align:center;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--lo);padding:5px 0;}
+.tipo span.on{background:rgba(212,168,74,.1);color:var(--gold-txt);}
+.lst{padding:0 10px 10px;display:flex;flex-direction:column;gap:6px;overflow:hidden;}
+.grp{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-txt);margin:6px 0 0;}
+.grp.lo{color:var(--xlo);}
+/* blocco */
+.bk{position:relative;border:1px solid var(--line);background:var(--card);padding:7px 9px 8px 11px;}
+.bk::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--c,#888);}
+.bk .n{display:flex;align-items:baseline;gap:6px;font-size:14px;}
+.bk .n i{font-style:normal;margin-left:auto;font-size:8.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--xlo);}
+.bk .f{font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--c);margin:1px 0 3px;font-weight:600;}
+.bk .r{font-size:12px;color:rgba(236,230,214,.85);line-height:1.45;display:flex;gap:6px;}
+.bk .r em{font-style:normal;color:var(--xlo);width:12px;font-size:10px;}
+.bk .r.c em{width:auto;letter-spacing:1px;font-size:8.5px;text-transform:uppercase;}
+.bk.gia{opacity:.4;}
+.bk.big .n{font-size:17px;} .bk.big .r{font-size:14.5px;line-height:1.55;}
+/* seduta */
+.sez{display:flex;align-items:center;gap:8px;padding:8px 10px 4px;}
+.sez .cnt{margin-left:auto;font-size:11px;color:var(--lo);}
+.sez .cnt b{color:var(--ok);font-weight:600;} .sez .cnt b.no{color:var(--gold-txt);}
+.posti{display:grid;gap:6px;padding:0 10px 8px;}
+.vuoto{border:1px dashed rgba(180,195,210,.28);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--xlo);font-size:12px;min-height:70px;}
+.vuoto b{font-weight:200;font-size:24px;color:rgba(222,190,120,.35);}
+.avv{margin:0 10px 8px;border:1px solid rgba(212,168,74,.45);background:rgba(212,168,74,.06);color:var(--gold-txt);font-size:12px;padding:6px 9px;line-height:1.4;}
+.avv.ok{border-color:rgba(120,205,155,.4);background:rgba(120,205,155,.05);color:var(--ok);}
+.dup{outline:1px solid rgba(229,72,77,.7);outline-offset:-1px;}
+.dup .r.x{color:#ff8f8f;}
+/* cliente */
+.cli{padding:8px 10px;display:flex;gap:10px;align-items:baseline;}
+.cli .nm{font-size:18px;font-weight:300;}
+.cli .pt{font-size:11px;color:var(--lo);letter-spacing:1px;}
+.rf{margin:0 10px 8px;border:1px solid rgba(220,100,100,.5);border-left:3px solid var(--red);padding:5px 8px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.rf b{color:#ff9a9a;font-weight:500;}
+.note{flex:1;min-height:0;margin:0 10px 10px;border:1px solid var(--line);background:#0c0b0a;padding:8px;font-size:14px;line-height:1.5;color:rgba(236,230,214,.85);}
+/* storico griglia */
+.sg{padding:6px 10px 8px;}
+.sr{display:grid;align-items:center;height:16px;font-size:10.5px;}
+.sr .lb{color:rgba(225,220,205,.85);white-space:nowrap;overflow:hidden;}
+.sr .mai{color:var(--xlo);}
+.sr i{display:flex;justify-content:center;font-style:normal;}
+.sr i::before{content:'';width:3px;height:3px;border-radius:50%;background:rgba(200,196,186,.2);}
+.sr i.s::before{width:9px;height:9px;background:var(--c);}
+.sr i.o{background:rgba(212,168,74,.07);}
+.sr .tt{text-align:right;color:var(--lo);}
+.sr.h{font-size:9px;color:var(--xlo);} .sr.h i::before{display:none;}
+.sr.foc .lb{color:var(--gold-txt);font-weight:600;}
+.sd{padding:5px 10px;border-top:1px solid rgba(180,195,210,.08);}
+.sd .d{font-size:9.5px;letter-spacing:1px;color:var(--lo);margin-bottom:3px;}
+.ch{display:inline-block;position:relative;font-size:11px;padding:1px 6px 1px 8px;margin:0 3px 3px 0;border:1px solid rgba(180,195,210,.14);background:rgba(26,24,21,.7);}
+.ch::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);}
+.ch.cp{border-style:dashed;}
+/* focus */
+.focus{margin:8px 10px;border:1px solid rgba(212,168,74,.55);background:rgba(212,168,74,.05);padding:8px 10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.focus .fm{display:flex;gap:6px;}
+.focus .fm span{font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border:1px solid var(--c);color:var(--txt);background:color-mix(in srgb,var(--c) 16%,transparent);}
+.focus .q{font-size:11px;color:var(--lo);}
+.focus .st{margin-left:auto;font-size:12px;}
+.pill{font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border:1px solid rgba(212,168,74,.6);color:var(--gold-txt);}
+.pill.ok{border-color:rgba(120,205,155,.5);color:var(--ok);}
+.leg{max-width:940px;margin-top:10px;font-size:12px;color:var(--xlo);line-height:1.5;}
+</style>
+</head>
+<body>
+<h1>Move · mock-up per livello</h1>
+<p class="sotto">Solo disegno, per capire cosa mettere in primo piano. Dati inventati. Ogni riquadro è grande come mezzo monitor (940 × 820). Tutti i blocchi hanno una sola famiglia (il colore); il cardio è fuori dalla famiglia. Il livello 4 non c'è: si fa dopo.</p>
+<div class="tab" id="tab"></div>
+<div class="spiega" id="spiega"></div>
+<div id="frames"></div>
+<p class="leg">Le cose che ho dovuto chiamare in qualche modo, perché non avevano ancora un nome: "Normali" e "Complementari" per i due tipi di blocco (dai tuoi appunti: fondamentali / complementari), "Focus" per la calibrazione del livello 3 (parola tua). Dimmi se preferisci altri nomi.</p>
+
+<script>
+var COL = {'Mobilità dorsale':'#7fa7d9','Mobilità anca':'#d9a25f','Mobilità colonna in rotazione':'#a58fd6','Coordinazione':'#6cc3b4','Overhead':'#e0c76a','Stretching':'#9fc27a','Ritmo scapolo-omerale':'#d98aa8','Catene dinamiche':'#c9875f','Intensità':'#e07a6a'};
+var CORTO = {'Mobilità dorsale':'Dorsale','Mobilità anca':'Anca','Mobilità colonna in rotazione':'Rotazione','Coordinazione':'Coordinazione','Overhead':'Overhead','Stretching':'Stretching','Ritmo scapolo-omerale':'Scapolo-omerale','Catene dinamiche':'Catene','Intensità':'Intensità'};
+var FAM = Object.keys(COL);
+/* blocchi di prova, una famiglia ciascuno */
+var B = {
+  d1:{n:'Quadrupedia 1', p:'Quadrupedia', f:'Mobilità dorsale', e:['Cat Camel','Thread the Needle'], c:'Bike'},
+  d2:{n:'Prono 1', p:'Prono/Sup.', f:'Mobilità dorsale', e:['Elbows Sphinx Position','Foam Roller Back to Extend'], c:'Rower'},
+  d3:{n:'Seduto 2', p:'Seduto', f:'Mobilità dorsale', e:['Seated Dorsal Extention','Seated Thoracic Rotation'], c:'Bike'},
+  a1:{n:'In piedi 6', p:'In piedi', f:'Mobilità anca', e:['Sumo Squat','Hip Airplane'], c:'Skierg'},
+  a2:{n:'Seduto 4', p:'Seduto', f:'Mobilità anca', e:['Seated Ring Abduction','Seated Ring Adduction'], c:'Bike'},
+  c1:{n:'In piedi 2', p:'In piedi', f:'Coordinazione', e:['Single Leg Balance','Hurdle Step Over'], c:'Rower'},
+  o1:{n:'In piedi 4', p:'In piedi', f:'Overhead', e:['Stick Military Press','Stick Shoulder Mob Flex'], c:'Skierg'},
+  s1:{n:'In piedi 3', p:'In piedi', f:'Ritmo scapolo-omerale', e:['Wallslide','Wall Spider'], c:'Bike'},
+  k1:{n:'In piedi 1', p:'In piedi', f:'Catene dinamiche', e:['Box Squat','Squat to Calf Raise'], c:'Rower'},
+  i1:{n:'In piedi 5', p:'In piedi', f:'Intensità', e:['Farmer Walk sandbell','Slamball Thruster'], c:'Bike'},
+  r1:{n:'Quadrupedia 2', p:'Quadrupedia', f:'Mobilità colonna in rotazione', e:['T-Spine','Windmill'], c:'Rower'},
+  x1:{n:'Supino 2', p:'Prono/Sup.', f:'Stretching', e:['Mermaid','Supine Floorslide'], c:'Bike'},
+  /* complementari: 3 esercizi, niente cardio */
+  C1:{n:'In piedi 9', p:'In piedi', f:'Mobilità anca', e:['Sumo Squat','Clamshell','Side Lying Leg Raise'], comp:1},
+  C2:{n:'Quadrupedia 5', p:'In piedi', f:'Coordinazione', e:['Legs Bird Dog','Arms Bird Dog','1/2 DeadBug'], comp:1},
+  C3:{n:'Quadrupedia 6', p:'Quadrupedia', f:'Mobilità dorsale', e:['Cat Camel','Child Pose Reach','Floorslide'], comp:1}
+};
+function bk(id, o){ o = o || {}; var b = B[id];
+  var r = b.e.map(function(e, i){ return '<div class="r' + (o.dup && o.dup === e ? ' x' : '') + '"><em>' + (i + 1) + '</em>' + e + '</div>'; }).join('')
+    + (b.comp ? '' : '<div class="r c"><em>Cardio 5\'</em>' + b.c + '</div>');
+  return '<div class="bk' + (o.big ? ' big' : '') + (o.gia ? ' gia' : '') + (o.dup ? ' dup' : '') + '" style="--c:' + COL[b.f] + '"><div class="n">' + b.n + '<i>' + (b.comp ? 'compl. · ' : '') + b.p + '</i></div><div class="f">' + CORTO[b.f] + '</div>' + r + '</div>'; }
+function vuoto(n, t){ return '<div class="vuoto"><b>' + n + '</b>' + (t || 'trascina qui') + '</div>'; }
+function hd(liv, modo, srt){ return '<div class="hd">Sandbox › Protocolli › Move › <b>Sara Lombardi</b><div class="liv"><span class="l">Livello ' + liv + '</span><span class="m">' + modo + '</span>' + (srt ? '<span class="srt">SRT ✓</span>' : '') + '</div></div>'; }
+/* storico: sedute (dalla più vecchia), blocchi per seduta */
+var STO = [
+  {d:'24/11', b:['k1','c1','o1']}, {d:'27/11', b:['d1','a1','s1','C2']}, {d:'01/12', b:['c1','k1','x1']},
+  {d:'04/12', b:['a2','d1','o1','C1']}, {d:'08/12', b:['k1','c1','i1']}, {d:'11/12', b:['d2','a1','c1']},
+  {d:'15/12', b:['d1','s1','k1','C2']}, {d:'18/12', b:['a1','d3','c1']}
+];
+function griglia(n, oggi, focus){
+  var S = STO.slice(-n), col = 'grid-template-columns:96px repeat(' + (S.length + (oggi ? 1 : 0)) + ',1fr) 26px';
+  var h = '<div class="sg"><div class="sr h" style="' + col + '"><span></span>' + S.map(function(s){ return '<i>' + s.d.slice(0, 2) + '</i>'; }).join('') + (oggi ? '<i style="color:var(--gold-txt)">oggi</i>' : '') + '<span class="tt">su ' + (S.length + (oggi ? 1 : 0)) + '</span></div>';
+  FAM.forEach(function(f){
+    var tot = 0, celle = S.map(function(s){ var si = s.b.some(function(x){ return B[x].f === f; }); if(si) tot++; return '<i class="' + (si ? 's' : '') + '" style="--c:' + COL[f] + '"></i>'; }).join('');
+    if(oggi){ var si = oggi.some(function(x){ return B[x].f === f; }); if(si) tot++; celle += '<i class="o' + (si ? ' s' : '') + '" style="--c:' + COL[f] + '"></i>'; }
+    h += '<div class="sr' + (focus && focus.indexOf(f) !== -1 ? ' foc' : '') + '" style="' + col + '"><span class="lb' + (tot ? '' : ' mai') + '">' + CORTO[f] + '</span>' + celle + '<span class="tt">' + tot + '</span></div>';
+  });
+  return h + '</div>';
+}
+function elenco(n){ return STO.slice(-n).reverse().map(function(s){ return '<div class="sd"><div class="d">' + s.d + '/2026</div>' + s.b.map(function(x){ return '<span class="ch' + (B[x].comp ? ' cp' : '') + '" style="--c:' + COL[B[x].f] + '">' + B[x].n + '</span>'; }).join('') + '</div>'; }).join(''); }
+function lib(o){ o = o || {};
+  var h = '<div class="box"><div class="bt"><span class="et">Blocchi</span><span class="et dx" style="font-size:9px">Editor →</span></div><div class="cerca"></div>'
+    + '<div class="tipo"><span class="on">Normali</span><span>Complementari</span></div>'
+    + '<div class="filt"><span class="on">Tutte le posizioni</span><span>' + (o.focusFam ? CORTO[o.focusFam[0]] : 'Tutte le famiglie') + '</span></div><div class="lst">';
+  if(o.focusFam){
+    h += '<div class="grp">Del focus</div>' + ['d1','d2','d3'].map(function(x){ return bk(x, {gia:x === 'd1'}); }).join('') + '<div class="grp lo">Altre famiglie</div>' + ['a1','c1','k1'].map(function(x){ return bk(x, {gia:x === 'a1'}); }).join('');
+  } else h += ['d1','a1','c1','o1','k1','s1','i1'].map(function(x){ return bk(x, {gia:x === 'a1' || x === 'c1'}); }).join('');
+  return h + '</div></div>';
+}
+function cliente(rf){ return '<div class="cli"><span class="nm">Sara Lombardi</span><span class="pt">con PR</span></div>' + (rf ? '<div class="rf"><b>Red flag</b> Spalla dx · Pressione alta</div>' : ''); }
+
+var V = [
+ {t:'Libera A', s:'<b>Livelli 1 e 2 · libera.</b> Lo storico è la cosa più importante: sta a destra, alto quanto la pagina, con la griglia delle famiglie e l\'elenco delle sedute. Al centro la seduta: 3 posti per i normali, sotto i complementari. Cliente, red flag e note in fondo al centro.',
+  g:'grid-template-columns:220px 1fr 280px',
+  h:function(){ return hd(2, 'Libera', 1) + '<div class="g" style="' + this.g + '">' + lib()
+   + '<div class="box"><div class="sez"><span class="et gold">Normali</span><span class="cnt"><b class="no">2</b> di almeno 3</span></div><div class="posti" style="grid-template-columns:1fr 1fr 1fr">' + bk('a1') + bk('c1') + vuoto(3) + '</div>'
+   + '<div class="sez"><span class="et">Complementari</span><span class="cnt">facoltativi</span></div><div class="posti">' + vuoto('+', 'trascina un complementare') + '</div>'
+   + '<div style="border-top:1px solid var(--line);margin-top:8px;flex:1;min-height:0;display:flex;flex-direction:column">' + cliente(1) + '<div class="note">• tallone a terra nello squat<br>• spalla dx: niente sopra la testa oggi</div></div></div>'
+   + '<div class="box"><div class="bt"><span class="et gold">Storico</span><span class="et dx">ultime 6</span></div>' + griglia(6, ['a1','c1']) + elenco(4) + '</div></div>'; }},
+ {t:'Libera B', s:'<b>Livelli 1 e 2 · libera.</b> Lo storico sta in alto al centro, largo, così si legge subito "cosa ha fatto e cosa manca". Sotto la seduta. A destra una colonna stretta con cliente, red flag e note. L\'elenco delle sedute passate qui non c\'è: si vede solo la griglia (passando sopra una colonna si vedrebbero i blocchi).',
+  g:'grid-template-columns:220px 1fr 230px',
+  h:function(){ return hd(1, 'Libera') + '<div class="g" style="' + this.g + '">' + lib()
+   + '<div style="display:flex;flex-direction:column;gap:8px;min-height:0"><div class="box" style="flex:none"><div class="bt"><span class="et gold">Storico · famiglie</span><span class="et dx">ultime 8 + oggi</span></div>' + griglia(8, ['a1','c1']) + '</div>'
+   + '<div class="box" style="flex:1"><div class="sez"><span class="et gold">Normali</span><span class="cnt"><b class="no">2</b> di almeno 3</span></div><div class="posti" style="grid-template-columns:1fr 1fr 1fr">' + bk('a1') + bk('c1') + vuoto(3) + '</div>'
+   + '<div class="sez"><span class="et">Complementari</span><span class="cnt">facoltativi</span></div><div class="posti" style="grid-template-columns:1fr 1fr">' + bk('C1', {dup:'Sumo Squat'}) + vuoto('+') + '</div>'
+   + '<div class="avv">"Sumo Squat" è già in In piedi 6: un complementare non può ripetere un esercizio dei normali.</div></div></div>'
+   + '<div class="box">' + cliente(1) + '<div class="bt"><span class="et">Note</span></div><div class="note" style="margin-top:8px">• tallone a terra nello squat<br>• spalla dx: niente sopra la testa oggi<br>• chiede di fare più equilibrio</div></div></div>'; }},
+ {t:'Calibrata A', s:'<b>Livello 3 · calibrata.</b> In cima al centro una fascia con il focus: le famiglie impostate, da quando, fino a quando, e se oggi c\'è già almeno un blocco del focus. Nella colonna dei blocchi quelli del focus stanno in cima. Lo storico resta a destra ma più stretto, con la riga del focus evidenziata.',
+  g:'grid-template-columns:220px 1fr 240px',
+  h:function(){ return hd(3, 'Calibrata', 1) + '<div class="g" style="' + this.g + '">' + lib({focusFam:['Mobilità dorsale']})
+   + '<div class="box"><div class="focus"><span class="et gold">Focus</span><div class="fm"><span style="--c:' + COL['Mobilità dorsale'] + '">Mobilità dorsale</span></div><span class="q">dal 01/12/2026 · senza fine</span><span class="st"><span class="pill ok">1 blocco oggi ✓</span></span></div>'
+   + '<div class="sez"><span class="et gold">Normali</span><span class="cnt"><b>3</b> di almeno 3</span></div><div class="posti" style="grid-template-columns:1fr 1fr">' + bk('d1', {big:1}) + bk('a1', {big:1}) + bk('k1', {big:1}) + '</div>'
+   + '<div class="sez"><span class="et">Complementari</span></div><div class="posti" style="grid-template-columns:1fr 1fr">' + bk('C2') + vuoto('+') + '</div>'
+   + '<div style="border-top:1px solid var(--line);margin-top:auto">' + cliente(1) + '</div></div>'
+   + '<div class="box"><div class="bt"><span class="et gold">Storico</span></div>' + griglia(5, ['d1','a1','k1'], ['Mobilità dorsale']) + '<div class="bt"><span class="et">Note</span></div><div class="note" style="margin-top:8px">• estensione toracica migliorata<br>• spalla dx ok</div></div></div>'; }},
+ {t:'Calibrata B', s:'<b>Livello 3 · calibrata.</b> Il focus non è una fascia ma sta dentro la seduta: finché non c\'è un blocco del focus, il primo posto libero dice "serve un blocco di Mobilità dorsale". Più compatto, il focus si vede proprio dove si lavora. A destra, sopra lo storico, quante delle ultime sedute avevano il focus.',
+  g:'grid-template-columns:220px 1fr 250px',
+  h:function(){ return hd(3, 'Calibrata', 1) + '<div class="g" style="' + this.g + '">' + lib({focusFam:['Mobilità dorsale']})
+   + '<div class="box"><div class="sez"><span class="et gold">Normali</span><span class="cnt"><b class="no">2</b> di almeno 3</span></div><div class="posti" style="grid-template-columns:1fr 1fr">' + bk('a1', {big:1}) + bk('c1', {big:1})
+   + '<div class="vuoto" style="border-color:rgba(212,168,74,.6);color:var(--gold-txt);flex-direction:column;gap:4px"><b>3</b><span>serve un blocco di</span><span style="font-weight:600;letter-spacing:1px;text-transform:uppercase;font-size:11px;color:' + COL['Mobilità dorsale'] + '">Mobilità dorsale</span></div></div>'
+   + '<div class="sez"><span class="et">Complementari</span></div><div class="posti">' + vuoto('+') + '</div>'
+   + '<div style="border-top:1px solid var(--line);margin-top:8px;flex:1;min-height:0;display:flex;flex-direction:column">' + cliente(1) + '<div class="note">• estensione toracica migliorata</div></div></div>'
+   + '<div class="box"><div class="bt"><span class="et gold">Focus</span><span class="dx" style="font-size:12px">Mobilità dorsale</span></div><div style="padding:6px 10px;font-size:12px;color:var(--lo);line-height:1.5">dal 01/12/2026 · senza fine<br><span style="color:var(--txt)">4 sedute su 5</span> con il focus</div>'
+   + '<div class="bt"><span class="et">Storico</span></div>' + griglia(5, ['a1','c1'], ['Mobilità dorsale']) + elenco(2) + '</div></div>'; }}
+];
+var tab = document.getElementById('tab'), fr = document.getElementById('frames');
+V.forEach(function(v, i){
+  tab.insertAdjacentHTML('beforeend', '<button data-i="' + i + '">' + v.t + '</button>');
+  fr.insertAdjacentHTML('beforeend', '<div class="fr" id="f' + i + '">' + v.h() + '</div>');
+});
+function vai(i){ [].forEach.call(tab.children, function(b, k){ b.classList.toggle('on', k === i); });
+  [].forEach.call(fr.children, function(f, k){ f.classList.toggle('on', k === i); });
+  document.getElementById('spiega').innerHTML = V[i].s; }
+tab.addEventListener('click', function(e){ var b = e.target.closest('button'); if(b) vai(+b.dataset.i); });
+vai(0);
+</script>
+</body>
+</html>

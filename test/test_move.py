@@ -1,142 +1,182 @@
-"""MOVE (15/12/2026): i blocchi hanno le caratteristiche dei due parametri del foglio Esercizi (posizione e famiglia),
-la seduta salva i suoi blocchi e le note nel cliente, e lo storico di Move dice quali blocchi e quali stimoli sono stati dati."""
-import json, os
+"""MOVE, la seduta (21/12/2026). In alto lo stato del cliente (livello, calibrazione, SRT); la seduta ha almeno 3 blocchi normali
+e poi i complementari; ogni blocco ha una famiglia sola; con una calibrazione serve almeno un blocco normale di ogni famiglia calibrata;
+i complementari vengono dopo i 3 normali e non ripetono esercizi dei normali. A destra l'ultimo mese per famiglia e i blocchi.
+Le note di ogni esercizio e le note del cliente si salvano. Fatta per mezzo monitor."""
+import json, pytest
 from test_percorsi import _demo, _cli, _entra, _cornice, _oggi
 
-FOTO = os.environ.get('MOVE_FOTO')
 
-
-def _move(pg, larghezza):
+def _move(pg, liv=None):
     _demo(pg)
-    cid = pg.js("_csList.filter(function(c){return c.state&&csCurrentProto(c)==='move'&&clStato(c).k==='attivo'&&clSedute(c).filter(function(s){return s.proto==='move'}).length>=4})[0].id")
-    _entra(pg, cid); pg.aspetta(4000)
-    fr = _cornice(pg, 'move-seduta')
-    assert fr
-    return cid, fr
+    ids = pg.js("_csList.filter(function(c){return c.state&&csCurrentProto(c)==='move'&&clStato(c).k!=='uscito'}).map(function(c){return c.id})")
+    for cid in ids:
+        _entra(pg, cid); pg.aspetta(2500)
+        fr = _cornice(pg, 'move-seduta')
+        assert fr
+        if liv is None or fr.evaluate("STATO.liv") == liv:
+            return cid, fr
+    pytest.skip('nessun cliente di esempio al livello %s' % liv)
 
 
-def test_blocchi_di_esempio_con_famiglie_e_posizioni(sandbox):
-    pg = sandbox(1920)
-    cid, fr = _move(pg, 1920)
-    if FOTO: pg.p.screenshot(path=FOTO + '/move1920.png')
-    n = fr.evaluate("LIB.length")
-    assert n >= 16, 'più blocchi di esempio'
-    # ogni blocco di esempio mostra le sue famiglie (demo) e ha la barra colorata
-    assert fr.evaluate("[].every.call(document.querySelectorAll('#bl .bk'),function(b){return b.querySelector('.fams .fam')})")
-    fams = fr.evaluate("(function(){var m={};LIB.forEach(function(b){moveFamiglie(b,ESE).forEach(function(f){m[f]=1})});return Object.keys(m).length})()")
-    assert fams >= 8, 'gli esempi coprono quasi tutte le famiglie'
-    # filtro per famiglia
-    fr.select_option('#ffam', 'Overhead')
-    vis = fr.evaluate("[].map.call(document.querySelectorAll('#bl .bk'),function(b){return b.dataset.b})")
-    assert vis and all(fr.evaluate("moveFamiglie(LIB.filter(function(b){return b.id===%s})[0],ESE).indexOf('Overhead')!==-1" % json.dumps(i)) for i in vis)
-    # filtro per posizione: dalla posizione degli esercizi
-    fr.select_option('#ffam', ''); fr.evaluate("document.querySelector('#filtri [data-f=\"Seduto\"]').click()")
-    assert fr.evaluate("[].every.call(document.querySelectorAll('#bl .bk'),function(b){return movePosizioni(LIB.filter(function(x){return x.id===b.dataset.b})[0],ESE).indexOf('Seduto')!==-1})")
+def _metti(fr, id, zona, i):
+    """come il trascinamento: la stessa mossa, senza mouse"""
+    return fr.evaluate("""(function(){var r=mossa({da:'lib',id:%s},{dove:'sed',z:%s,i:%d}); if(!r||r.no) return r?r.no:'nulla';
+      NORM=r.norm; COMP=r.comp; disegna(); cambiato(); return ''})()""" % (json.dumps(id), json.dumps(zona), i))
+
+
+def test_esempi_una_famiglia_per_blocco():
+    import subprocess, os
+    js = os.path.join(os.path.dirname(__file__), '..', 'move-esempi.js')
+    out = subprocess.run(['node', '-e', "var location={search:'?demo=1'},window={}; eval(require('fs').readFileSync(%s,'utf8')); var b=MOVE_ESEMPI.filter(function(b){return moveFamiglie(b,null).length!==1}); console.log(JSON.stringify([b.length, MOVE_ESEMPI.filter(function(b){return moveTipo(b)==='comp'}).every(function(b){return b.e.length===3&&!b.cardio})]))" % json.dumps(js)], capture_output=True, text=True)
+    assert json.loads(out.stdout) == [0, True], out.stderr
+
+
+def test_stato_in_alto(sandbox):
+    pg = sandbox(960, altezza=900)
+    cid, fr = _move(pg, 3)
+    t = fr.evaluate("document.getElementById('stato').innerText")
+    assert 'LIVELLO' in t.upper() and 'CALIBRAZIONE' in t.upper() and 'SRT' in t.upper()
+    for k in fr.evaluate("STATO.cal.map(function(k){return k.fam})"):
+        assert k in t
+    assert fr.evaluate("getComputedStyle(document.getElementById('testa')).display") == 'none', 'dentro la Sandbox la barra è quella della Sandbox'
+    assert fr.evaluate("document.querySelectorAll('#rf-box, .rf-box').length") == 0, 'le red flag stanno nella barra della Sandbox'
     pg.nessun_errore()
 
 
-def test_storico_di_move_blocchi_e_stimoli(sandbox):
+def test_regole_della_seduta(sandbox):
     pg = sandbox(1920)
-    cid, fr = _move(pg, 1920)
-    passate = pg.js("clSedute(%s).filter(function(s){return s.proto==='move'&&s.date<'%s'}).length" % (_cli(pg, cid), _oggi(pg)))
-    assert fr.evaluate("document.getElementById('tl-panel').parentNode.tagName") == 'MAIN', 'lo storico è la quarta colonna'
-    col = fr.evaluate("document.querySelectorAll('#mv-sto .mv-h .mv-c').length")
-    assert col == min(10, passate + 1), 'a schermo intero ci stanno 10 sedute'
-    assert fr.evaluate("document.querySelector('#mv-sto .mv-h .mv-c:last-of-type').textContent") == 'oggi'
-    assert fr.evaluate("document.querySelectorAll('#mv-sto .mv-r:not(.mv-h)').length") == 9 + 4, 'nove famiglie e quattro posizioni'
-    # le sedute di esempio sono sempre le stesse
-    a = fr.evaluate("JSON.stringify(mvSedute())"); b = fr.evaluate("JSON.stringify(mvSedute())")
-    assert a == b
-    # il conto a destra di ogni riga è il numero di sedute con quello stimolo
-    ok = fr.evaluate("""(function(){var S=mvSedute().slice(-document.querySelectorAll('#mv-sto .mv-h .mv-c').length);return MOVE_FAM.every(function(f,i){
-      var n=S.filter(function(s){return s.blocchi.some(function(b){return moveFamiglie(b,ESE).indexOf(f)!==-1})}).length;
-      var r=document.querySelectorAll('#mv-sto .mv-r:not(.mv-h)')[i]; return +r.querySelector('.mv-n').textContent===n;})})()""")
-    assert ok
-    # l'elenco: prima oggi, poi le altre dalla più recente, date gg/mm/aaaa
-    date = fr.evaluate("[].map.call(document.querySelectorAll('#mv-sto .mv-sd-d'),function(d){return d.textContent})")
-    assert date[0] == 'Oggi' and all(len(d) == 10 and d[2] == '/' for d in date[1:])
-    if FOTO: pg.p.screenshot(path=FOTO + '/move-sto.png')
+    cid, fr = _move(pg, 3)
+    fr.evaluate("NORM=[];COMP=[];disegna()")
+    cal = fr.evaluate("calOggi()")
+    altra = fr.evaluate("LIB.filter(function(b){return moveTipo(b)==='norm'&&calOggi().indexOf(famiglia(b))===-1}).map(function(b){return b.id})")
+    comp = fr.evaluate("LIB.filter(function(b){return moveTipo(b)==='comp'})[0].id")
+    # i complementari aspettano i 3 normali
+    assert _metti(fr, comp, 'comp', 0) == 'prima i 3 normali'
+    # un normale non va tra i complementari
+    assert _metti(fr, altra[0], 'comp', 0) == 'è un blocco normale'
+    # i posti liberi sono per le famiglie calibrate che mancano
+    for i in range(3 - len(cal)):
+        assert _metti(fr, altra[i], 'norm', i) == ''
+    no = _metti(fr, altra[3], 'norm', 3 - len(cal))
+    assert no.startswith('serve un blocco di'), no
+    assert 'manca un blocco di' in fr.evaluate("document.getElementById('manca').textContent")
+    for k, f in enumerate(cal):
+        b = fr.evaluate("LIB.filter(function(b){return moveTipo(b)==='norm'&&famiglia(b)===%s})[0].id" % json.dumps(f))
+        assert _metti(fr, b, 'norm', 3 - len(cal) + k) == ''
+    assert fr.evaluate("document.getElementById('manca').textContent") == ''
+    # ora i complementari; non ripetono esercizi dei normali
+    dup = fr.evaluate("(function(){var s=eserciziNorm(NORM);return (LIB.filter(function(b){return moveTipo(b)==='comp'&&b.e.some(function(e){return s[e]})})[0]||{}).id||''})()")
+    if dup:
+        assert 'già nei normali' in _metti(fr, dup, 'comp', 0)
+    ok = fr.evaluate("(function(){var s=eserciziNorm(NORM);return LIB.filter(function(b){return moveTipo(b)==='comp'&&!b.e.some(function(e){return s[e]})})[0].id})()")
+    assert _metti(fr, ok, 'comp', 0) == ''
+    # oltre i 3 normali si può mettere un quarto normale di qualsiasi famiglia
+    assert _metti(fr, altra[5], 'norm', 3) == ''
     pg.nessun_errore()
 
 
 def test_la_seduta_salva_blocchi_e_note(sandbox):
     pg = sandbox(1920)
-    cid, fr = _move(pg, 1920)
-    # si toglie un blocco: la seduta di oggi si salva nel cliente
-    fr.evaluate("document.querySelector('#blocchi [data-via]').click()"); pg.aspetta(600)
+    cid, fr = _move(pg)
+    fr.evaluate("NORM=[];COMP=[];disegna()")
+    ids = fr.evaluate("LIB.filter(function(b){return moveTipo(b)==='norm'&&calOggi().indexOf(famiglia(b))!==-1}).map(function(b){return b.id}).concat(LIB.filter(function(b){return moveTipo(b)==='norm'&&calOggi().indexOf(famiglia(b))===-1}).map(function(b){return b.id}))")
+    for i in range(3):
+        assert _metti(fr, ids[i], 'norm', i) == ''
     oggi = _oggi(pg)
     s = pg.js("(%s.state.moveSedute||[]).filter(function(s){return s.data===%s})[0]" % (_cli(pg, cid), json.dumps(oggi)))
-    assert s and len(s['blocchi']) == 2
-    assert all('e' in b and 'nome' in b for b in s['blocchi'])
-    # note
+    assert s and len(s['blocchi']) == 3
+    # la nota accanto a un esercizio
+    fr.evaluate("var i=document.querySelector('#seduta input[data-nota]'); i.value='più lento'; i.dispatchEvent(new Event('input',{bubbles:true}))"); pg.aspetta(900)
+    s = pg.js("(%s.state.moveSedute||[]).filter(function(s){return s.data===%s})[0]" % (_cli(pg, cid), json.dumps(oggi)))
+    assert s['blocchi'][0]['note'][0] == 'più lento'
+    # le note del cliente
     fr.evaluate("var c=document.getElementById('carta'); c.innerHTML='<div>spalla meglio</div>'; c.dispatchEvent(new Event('input'))"); pg.aspetta(900)
     assert 'spalla meglio' in pg.js("%s.state.moveNote" % _cli(pg, cid))
-    # si esce e si rientra: la seduta riparte da lì, le note pure
-    pg.js("closeLoadFrame && closeLoadFrame()") if pg.js("typeof closeLoadFrame==='function'") else None
-    _entra(pg, cid); pg.aspetta(4000)
-    fr = _cornice(pg, 'move-seduta')
+    # si ricarica: tutto riparte da lì
     fr.evaluate("location.reload()"); pg.aspetta(3000)
     fr = _cornice(pg, 'move-seduta')
-    assert fr.evaluate("SED.filter(function(x){return x}).length") == 2
+    assert fr.evaluate("pieni(NORM).length") == 3
+    assert fr.evaluate("document.querySelector('#seduta input[data-nota]').value") == 'più lento'
     assert 'spalla meglio' in fr.evaluate("document.getElementById('carta').innerHTML")
+    # togliere un blocco: si salva
+    fr.evaluate("document.querySelector('#seduta [data-via]').click()"); pg.aspetta(600)
+    s = pg.js("(%s.state.moveSedute||[]).filter(function(s){return s.data===%s})[0]" % (_cli(pg, cid), json.dumps(oggi)))
+    assert len(s['blocchi']) == 2
     pg.nessun_errore()
 
 
-def _misure(fr):
-    return fr.evaluate("""(function(){var m=document.querySelector('main');var c=[].map.call(m.children,function(x){var r=x.getBoundingClientRect();return [Math.round(r.left),Math.round(r.width)]});
-      var bl=document.getElementById('blocchi').getBoundingClientRect(), bs=document.querySelector('.basso').getBoundingClientRect();
-      var b=[].map.call(document.querySelectorAll('#blocchi .posto > .bk'),function(x){var r=x.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.height)]});
-      return {col:c,bk:b,sw:document.documentElement.scrollWidth,iw:innerWidth,hb:Math.round(bl.height),hs:Math.round(bs.height),lb:Math.round(bl.width)}})()""")
-
-
-def test_tre_colonne_centro_diviso_a_meta(sandbox):
-    """Tre colonne: blocchi da prendere, centro, storico. Il centro è diviso a metà: sopra la seduta (blocchi affiancati), sotto cliente, red flag e note."""
-    for w, h in ((960, 900), (940, 860), (1920, 1000)):
-        pg = sandbox(w, altezza=h)
-        cid, fr = _move(pg, w)
-        m = _misure(fr)
-        assert len(m['col']) == 3, m
-        assert m['sw'] <= m['iw'] + 1, ('niente esce di lato', w, m)
-        larg = [c[1] for c in m['col']]
-        assert larg[0] >= 200 and larg[2] >= 180, (w, larg)
-        assert larg[1] == max(larg), ('il centro è la colonna più larga', w, larg)
-        assert abs(m['hb'] - m['hs']) <= 2, ('metà e metà', w, m['hb'], m['hs'])
-        assert len(set(b[1] for b in m['bk'])) < len(m['bk']), ('i blocchi della seduta stanno affiancati', w, m['bk'])
-        # nei blocchi da prendere il nome dell'esercizio si legge intero (niente puntini)
-        assert fr.evaluate("[].every.call(document.querySelectorAll('#bl .bk-r'),function(r){return getComputedStyle(r).textOverflow!=='ellipsis'||r.scrollWidth<=r.clientWidth})")
-        assert fr.evaluate("document.querySelectorAll('#mv-sto .mv-h .mv-c').length") >= 4
-        assert fr.evaluate("[].every.call(document.querySelectorAll('#mv-sto .mv-r'),function(r){return r.scrollWidth<=r.clientWidth+1})"), 'righe dello storico intere'
-        if FOTO: pg.p.screenshot(path=FOTO + '/move%d.png' % w)
-        fr.evaluate("document.getElementById('mv-fissa').click()"); pg.aspetta(300)
-        m2 = _misure(fr)
-        assert m2['col'][2][1] <= 32 and m2['col'][1][1] > larg[1]
-        fr.evaluate("document.getElementById('tl-panel').click()"); pg.aspetta(300)
-        assert _misure(fr)['col'][2][1] >= 180
-        pg.nessun_errore()
-
-
-def test_trascinare_un_blocco_in_un_posto_affiancato(sandbox):
-    pg = sandbox(1920)
-    cid, fr = _move(pg, 1920)
-    prima = fr.evaluate("SED.filter(function(x){return x}).length")
-    lib = fr.locator('#bl .bk:not(.gia)').first
-    vuoto = fr.locator('#blocchi .posto.vuoto').first
-    a = lib.bounding_box(); b = vuoto.bounding_box()
-    off = pg.p.frame_locator('iframe#load-frame') if False else None
+def test_trascinare_dalla_colonna_dei_blocchi(sandbox):
+    pg = sandbox(960, altezza=900)
+    cid, fr = _move(pg)
+    fr.evaluate("NORM=[];COMP=[];disegna();blElenco()")
     fx = pg.js("(function(){var f=document.getElementById('load-frame').getBoundingClientRect();return [f.left,f.top]})()")
-    pg.p.mouse.move(fx[0] + a['x'] + 40, fx[1] + a['y'] + 20); pg.p.mouse.down()
-    for k in range(1, 11):
-        pg.p.mouse.move(fx[0] + a['x'] + 40 + (b['x'] + 60 - a['x'] - 40) * k / 10, fx[1] + a['y'] + 20 + (b['y'] + 30 - a['y'] - 20) * k / 10)
-    pg.p.mouse.up(); pg.aspetta(600)
-    assert fr.evaluate("SED.filter(function(x){return x}).length") == prima + 1
+    a = fr.locator('#bl .li:not(.gia)').first.bounding_box()
+    b = fr.locator('#z-norm .posto').first.bounding_box()
+    x0, y0, x1, y1 = fx[0] + a['x'] + 40, fx[1] + a['y'] + 12, fx[0] + b['x'] + 80, fx[1] + b['y'] + 20
+    pg.p.mouse.move(x0, y0); pg.p.mouse.down()
+    for k in range(1, 13):
+        pg.p.mouse.move(x0 + (x1 - x0) * k / 12, y0 + (y1 - y0) * k / 12)
+    pg.p.mouse.up(); pg.aspetta(700)
+    assert fr.evaluate("pieni(NORM).length") == 1
     pg.nessun_errore()
 
 
-def test_cliente_vero_senza_famiglie(sandbox):
-    """Fuori dalla demo le famiglie si leggono solo dal foglio Esercizi: senza famiglie lo storico mostra le posizioni e lo dice."""
-    pg = sandbox(1920)
-    cid, fr = _move(pg, 1920)
-    fr.evaluate("MOVE_FAM_DEMO={}; mvStorico()")
-    assert fr.evaluate("document.querySelectorAll('#mv-sto .mv-r:not(.mv-h)').length") == 4
-    assert 'famiglia' in fr.evaluate("document.querySelector('#mv-sto .mv-nota').textContent")
+def test_ultimo_mese_e_ingrandito(sandbox):
+    pg = sandbox(960, altezza=900)
+    cid, fr = _move(pg, 3)
+    cal = fr.evaluate("calOggi()")
+    nomi = fr.evaluate("[].map.call(document.querySelectorAll('#hm .n'),function(e){return e.title})")
+    assert nomi[:len(cal)] == cal, 'le famiglie calibrate in cima'
+    assert fr.evaluate("document.querySelectorAll('#hm .c.on').length") > 0
+    fr.evaluate("document.getElementById('mese').click()")
+    assert fr.evaluate("document.getElementById('mod').classList.contains('on')")
+    r = fr.evaluate("(function(){var m=document.querySelector('.mw').getBoundingClientRect();return [m.left,m.right,innerWidth]})()")
+    assert r[0] >= 0 and r[1] <= r[2]
+    fr.evaluate("document.querySelector('#zmodo [data-m=sedute]').click()")
+    assert fr.evaluate("ZMODO") == 'sedute'
+    pg.nessun_errore()
+
+
+def test_ricerca_e_filtri(sandbox):
+    pg = sandbox(960, altezza=900)
+    cid, fr = _move(pg, 3)
+    assert fr.evaluate("document.querySelector('#bl .grp').textContent") == 'Calibrazione'
+    fr.evaluate("document.querySelector('#tipo [data-t=comp]').click()")
+    assert fr.evaluate("[].every.call(document.querySelectorAll('#bl .li'),function(e){return moveTipo(LIB.filter(function(b){return b.id===e.dataset.b})[0])==='comp'})")
+    fr.evaluate("var s=document.getElementById('ffam'); s.value=MOVE_FAM[0]; s.dispatchEvent(new Event('change'))")
+    assert fr.evaluate("[].every.call(document.querySelectorAll('#bl .li'),function(e){return famiglia(LIB.filter(function(b){return b.id===e.dataset.b})[0])===MOVE_FAM[0]})")
+    assert fr.evaluate("document.getElementById('ffam').multiple") is False
+    pg.nessun_errore()
+
+
+@pytest.mark.parametrize('w,h', [(960, 900), (940, 860), (960, 700), (1920, 1000)])
+def test_mezzo_monitor(sandbox, w, h):
+    pg = sandbox(w, altezza=h)
+    cid, fr = _move(pg, 3)
+    m = fr.evaluate("""(function(){var d=document.documentElement, f=[].slice.call(document.querySelectorAll('.box')).map(function(b){var r=b.getBoundingClientRect();return [r.left,r.right,r.bottom]});
+      return {sw:d.scrollWidth,iw:innerWidth,ih:innerHeight,f:f,note:document.getElementById('carta').getBoundingClientRect().height}})()""")
+    assert m['sw'] <= m['iw']
+    for l, r, b in m['f']:
+        assert l >= 0 and r <= m['iw'] + 1 and b <= m['ih'] + 1
+    assert m['note'] >= 60
+    pg.nessun_errore()
+
+
+def test_editor_normale_e_complementare(apri):
+    """Editor dei blocchi: complementare = 3 esercizi senza cardio; famiglie diverse nello stesso blocco: non si salva."""
+    pg = apri('move.html?demo=1', 960, 900, attesa=3000)
+    pg.js("document.querySelector('#b-tipo [data-t=comp]').click()")
+    assert pg.js("document.querySelectorAll('#b-posti .posto').length") == 3
+    assert 'Cardio' not in pg.js("document.getElementById('b-posti').innerText")
+    pg.js("document.querySelector('#b-tipo [data-t=norm]').click()")
+    assert 'CARDIO' in pg.js("document.getElementById('b-posti').innerText").upper()
+    # due esercizi di famiglie diverse (famiglie di esempio)
+    a, b = pg.js("(function(){var f={};Object.keys(MOVE_FAM_DEMO).forEach(function(n){f[MOVE_FAM_DEMO[n]]=f[MOVE_FAM_DEMO[n]]||n});var k=Object.keys(f);return [f[k[0]],f[k[1]]]})()")
+    pg.js("var i=document.getElementById('b-nome'); i.value='Prova'; i.dispatchEvent(new Event('input'))")
+    for n in (a, b):
+        r = pg.js("(function(){var r=[].filter.call(document.querySelectorAll('#e-lista .e-r'),function(x){return x.dataset.e===%s})[0]; if(r){r.click();return true} return false})()" % json.dumps(n))
+        if not r:
+            pytest.skip('esercizio di esempio non nel foglio: ' + n)
+    assert pg.js("document.getElementById('b-salva').disabled") is True
+    assert 'Famiglie diverse' in pg.js("document.getElementById('b-msg').textContent")
     pg.nessun_errore()

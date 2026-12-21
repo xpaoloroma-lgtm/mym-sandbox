@@ -85,7 +85,7 @@ def test_una_sola_copia_delle_schede_red_flag():
         if nome.endswith(('.html', '.js')) and nome != 'rf-dati.js':
             testo = open(os.path.join(QUI, nome), encoding='utf-8').read()
             assert not re.search(r'RF_DATA\s*=\s*\[', testo), nome
-    for nome in ('index.html', 'load.html', 'move-seduta-prova.html'):
+    for nome in ('index.html', 'load.html'):   # Move: le red flag stanno solo nella barra della Sandbox (21/12/2026)
         assert 'rf-dati.js' in open(os.path.join(QUI, nome), encoding='utf-8').read(), nome
     for nome in ('index.html', 'self.html', 'load.html', 'move-seduta-prova.html'):
         assert 'storico.js' in open(os.path.join(QUI, nome), encoding='utf-8').read(), nome

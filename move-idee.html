@@ -24,6 +24,8 @@ header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border
 .rfs b{font-weight:500;color:rgba(240,150,150,1);} .rfs u{text-decoration:none;color:var(--xlo);}
 /* timeline come Load */
 .tl{flex:none;margin:8px 8px 0;border:1px solid var(--border);background:var(--panel);}
+.stato{display:flex;gap:22px;padding:9px 18px;border-bottom:1px solid var(--faint);font-size:12px;color:var(--lo);}
+.stato b{color:var(--hi);font-weight:500;} .stato .g{color:var(--gold-txt);}
 .axis{position:relative;height:20px;margin-left:186px;border-bottom:1px solid var(--faint);}
 .axis i{position:absolute;top:0;bottom:0;font-style:normal;font-size:8.5px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(190,204,218,.7);padding:6px 0 0 8px;border-left:1px solid var(--faint);}
 .oggi{position:absolute;top:-1px;transform:translateX(-50%);font-size:8.5px;font-weight:700;letter-spacing:2px;color:var(--gold-txt);border:1px solid rgba(212,168,74,.6);background:#100e0a;padding:3px 7px;}
@@ -39,7 +41,8 @@ header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border
 .seg{position:absolute;top:8px;height:6px;border-radius:1px;}
 .alta .seg{top:9px;height:12px;}
 .band{position:absolute;top:2px;bottom:2px;overflow:visible;background:linear-gradient(180deg,rgba(212,168,74,.22),rgba(212,168,74,.12));box-shadow:inset 0 0 0 1px rgba(212,168,74,.45);display:flex;align-items:center;padding:0 8px;}
-.band span{position:absolute;right:100%;margin-right:6px;font-size:9px;font-weight:700;letter-spacing:1.2px;color:rgba(240,220,160,.95);background:rgba(16,13,9,.88);padding:2px 6px;margin-left:auto;white-space:nowrap;}
+.band.corta span{position:absolute;right:100%;margin-right:6px;}
+.band span{margin-left:0;font-size:9px;font-weight:700;letter-spacing:1.2px;color:rgba(240,220,160,.95);background:rgba(16,13,9,.88);padding:2px 6px;margin-left:auto;white-space:nowrap;}
 .band.via{background:none;box-shadow:inset 0 0 0 1px rgba(212,168,74,.25);} .band.via span{color:rgba(212,168,74,.55);}
 .cir{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;border:2px solid var(--gold);background:#100e0a;}
 .cir.ok{border-color:rgba(120,220,160,1);}
@@ -81,21 +84,23 @@ header{height:57px;flex:none;padding:0 18px;border-bottom:1px solid var(--border
 .li .u.mai{color:var(--gold-txt);}
 </style></head>
 <body>
-<div class="sw" id="sw"></div>
+
 <div id="fs"></div>
 <script>
 var COL = {'Mobilità dorsale':'#7fa7d9','Mobilità anca':'#d9a25f','Mobilità colonna in rotazione':'#a58fd6','Coordinazione':'#6cc3b4','Overhead':'#e0c76a','Stretching':'#9fc27a','Ritmo scapolo-omerale':'#d98aa8','Catene dinamiche':'#c9875f','Intensità':'#e07a6a'};
 var CORTO = {'Mobilità dorsale':'Dorsale','Mobilità anca':'Anca','Mobilità colonna in rotazione':'Rotazione','Coordinazione':'Coordinazione','Overhead':'Overhead','Stretching':'Stretching','Ritmo scapolo-omerale':'Scapolo-omerale','Catene dinamiche':'Catene','Intensità':'Intensità'};
 var FAM = Object.keys(COL);
 /* tempo: dal 18/08/2026 a oggi 21/12/2026 */
-var D0 = new Date(2026, 7, 18), OGGI = new Date(2026, 11, 21), TOT = (OGGI - D0) / 864e5 + 6;
+/* la timeline mostra l'ultimo mese; le sedute più vecchie servono solo a sapere da quanto una famiglia non si fa */
+var D0 = new Date(2026, 10, 21), OGGI = new Date(2026, 11, 21), TOT = (OGGI - D0) / 864e5 + 2, INIZIO = new Date(2026, 8, 2);
 function g(d, m){ return (new Date(2026, m - 1, d) - D0) / 864e5; }
-function x(gg){ return (gg / TOT * 100).toFixed(2) + '%'; }
-var MESI = [['Set',g(1,9)],['Ott',g(1,10)],['Nov',g(1,11)],['Dic',g(1,12)]];
+function x(gg){ return (Math.max(0, gg) / TOT * 100).toFixed(2) + '%'; }
+function w(a, b){ return x(Math.max(0, b) - Math.max(0, a)); }
+var MESI = [['23/11',g(23,11)],['30/11',g(30,11)],['07/12',g(7,12)],['14/12',g(14,12)]];
 /* sedute (2 a settimana) con le famiglie dei blocchi e se c'era un blocco nuovo; seme fisso */
 function rng(s){ return function(){ s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 function sedute(seme, focus){ var r = rng(seme), L = [];
-  for(var d = g(2,9); d < (OGGI - D0) / 864e5; d += (r() < .5 ? 3 : 4)){
+  for(var d = (INIZIO - D0) / 864e5; d < (OGGI - D0) / 864e5; d += (r() < .5 ? 3 : 4)){
     var fs = [], n = 3 + (r() < .4 ? 1 : 0);
     while(fs.length < n){ var f = FAM[Math.floor(r() * FAM.length)]; if(fs.indexOf(f) === -1) fs.push(f); }
     if(focus){ focus.forEach(function(F){ if(d >= F[1] && d < F[2] && fs.indexOf(F[0]) === -1 && r() < .9) fs[0] = F[0]; }); }
@@ -103,19 +108,19 @@ function sedute(seme, focus){ var r = rng(seme), L = [];
   return L; }
 function lane(lab, inner, cls){ return '<div class="lane' + (cls ? ' ' + cls : '') + '"><div class="lab' + (lab.sez ? ' sez' : '') + '">' + (lab.c ? '<span class="dot" style="--c:' + lab.c + '"></span>' : '') + '<span class="d">' + lab.d + '</span>' + (lab.z ? '<span class="z">' + lab.z + '</span>' : '') + '</div><div class="track">' + inner + '<div class="ol" style="left:' + x((OGGI - D0) / 864e5) + '"></div></div></div>'; }
 function timeline(v){
-  var h = '<div class="tl"><div class="axis">' + MESI.map(function(m){ return '<i style="left:' + x(m[1]) + '">' + m[0] + '</i>'; }).join('') + '<span class="oggi" style="left:' + x((OGGI - D0) / 864e5) + '">OGGI</span></div>';
+  var h = '<div class="tl"><div class="stato">' + v.stato + '</div><div class="axis">' + MESI.map(function(m){ return '<i style="left:' + x(m[1]) + '">' + m[0] + '</i>'; }).join('') + '<span class="oggi" style="left:' + x((OGGI - D0) / 864e5) + '">OGGI</span></div>';
   var lv = '', o = (OGGI - D0) / 864e5;
-  v.livelli.forEach(function(s){ lv += s[2] === 3 ? '<div class="band" style="left:' + x(s[0]) + ';width:' + x(s[1] - s[0]) + '"><span>' + s[3] + '</span></div>'
-                                       : '<div class="seg" style="left:' + x(s[0]) + ';width:' + x(s[1] - s[0]) + ';background:' + (s[2] === 1 ? 'rgba(180,195,210,.35)' : 'rgba(180,195,210,.7)') + '"></div>'; });
-  v.segni.forEach(function(s){ lv += '<div class="cir' + (s[2] ? ' ok' : '') + '" style="left:' + x(s[0]) + '"></div><div class="cl' + (s[3] ? ' sx' : '') + '" style="left:' + x(s[0]) + '">' + s[1] + '</div>'; });
+  v.livelli.forEach(function(s){ lv += s[2] === 3 ? '<div class="band' + (s[1] - Math.max(0, s[0]) < 5 ? ' corta' : '') + '" style="left:' + x(s[0]) + ';width:' + w(s[0], s[1]) + '"><span>' + s[3] + '</span></div>'
+                                       : '<div class="seg" style="left:' + x(s[0]) + ';width:' + w(s[0], s[1]) + ';background:' + (s[2] === 1 ? 'rgba(180,195,210,.35)' : 'rgba(180,195,210,.7)') + '"></div>'; });
+  v.segni.forEach(function(s){ if(s[0] < 0) return; lv += '<div class="cir' + (s[2] ? ' ok' : '') + '" style="left:' + x(s[0]) + '"></div><div class="cl' + (s[3] ? ' sx' : '') + '" style="left:' + x(s[0]) + '">' + s[1] + '</div>'; });
   h += lane({d:'Livello', z:v.liv}, lv, 'alta');
-  var S = v.sed, ult8 = S.slice(-8), nuovi = ult8.filter(function(s){ return s.nu; }).length;
-  h += lane({d:'Blocchi nuovi', z:nuovi + ' su 8'}, S.map(function(s){ return '<div class="tk ' + (s.nu ? 'nu' : 're') + '" style="left:' + x(s.g) + '"></div>'; }).join(''));
+  var S = v.sed, ult8 = S.filter(function(s){ return s.g >= 0; }), nuovi = ult8.filter(function(s){ return s.nu; }).length;
+  h += lane({d:'Blocchi nuovi', z:nuovi + ' su ' + ult8.length}, ult8.map(function(s){ return '<div class="tk ' + (s.nu ? 'nu' : 're') + '" style="left:' + x(s.g) + '"></div>'; }).join(''));
   FAM.forEach(function(f){
-    var fb = (v.focus || []).filter(function(F){ return F[0] === f; }).map(function(F){ return '<div class="fband" style="left:' + x(F[1]) + ';width:' + x(Math.min(F[2], o) - F[1]) + '"></div>'; }).join('');
+    var fb = (v.focus || []).filter(function(F){ return F[0] === f; }).map(function(F){ return (Math.min(F[2], o) <= 0 ? '' : '<div class="fband" style="left:' + x(F[1]) + ';width:' + w(F[1], Math.min(F[2], o)) + '"></div>'); }).join('');
     var ultima = S.filter(function(s){ return s.f.indexOf(f) !== -1; }).pop();
     var gg = ultima ? Math.round(o - ultima.g) : null;
-    h += lane({d:CORTO[f], c:COL[f], z:gg == null ? 'mai' : gg === 0 ? 'oggi' : gg + ' gg'}, fb + S.filter(function(s){ return s.f.indexOf(f) !== -1; }).map(function(s){ return '<div class="tk" style="--c:' + COL[f] + ';left:' + x(s.g) + '"></div>'; }).join(''));
+    h += lane({d:CORTO[f], c:COL[f], z:gg == null ? 'mai' : gg === 0 ? 'oggi' : gg + ' gg'}, fb + ult8.filter(function(s){ return s.f.indexOf(f) !== -1; }).map(function(s){ return '<div class="tk" style="--c:' + COL[f] + ';left:' + x(s.g) + '"></div>'; }).join(''));
   });
   return h + '</div>'; }
 var B = {
@@ -146,25 +151,25 @@ function pagina(v){
   return h; }
 var V = [
  {t:'Livello 3 · focus da ieri', liv:'3',
-  livelli:[[g(2,9),g(12,11),1],[g(12,11),g(18,12),2],[g(18,12),(OGGI - D0) / 864e5,3,'Dorsale']],
-  segni:[[g(12,11),'SRT',1]], focus:[['Mobilità dorsale',g(18,12),999]], seme:7,
+  stato:'<span>Livello <b class="g">3</b> dal 20/12/2026</span><span>Focus <b>Mobilità dorsale</b>, senza fine</span><span>SRT <b>12/11/2026</b></span>',
+  livelli:[[g(21,11),g(20,12),2],[g(20,12),(OGGI - D0) / 864e5,3,'Dorsale']],
+  segni:[[g(20,12),'focus']], focus:[['Mobilità dorsale',g(20,12),999]], seme:7,
   seduta:{n:3, norm:bk('d1') + bk('a1') + bk('k1'), comp:bk('C1') + '<div class="vu">+</div>'}, nota:'Estensione toracica: partire da quadrupedia.',
   lib:{f:'Dorsale', l:li('d1','oggi') + li('d2','17 gg')}},
  {t:'Livello 2 · tornato dal 3', liv:'2',
-  livelli:[[g(2,9),g(14,10),1],[g(14,10),g(28,10),2],[g(28,10),g(30,11),3,'Anca'],[g(30,11),(OGGI - D0) / 864e5,2]],
-  segni:[[g(14,10),'SRT',1],[g(30,11),'focus tolto']], focus:[['Mobilità anca',g(28,10),g(30,11)]], seme:11,
+  stato:'<span>Livello <b>2</b> dal 30/11/2026</span><span>Focus <b>Mobilità anca</b> tolto il 30/11/2026, dopo un mese</span><span>SRT <b>14/10/2026</b></span>',
+  livelli:[[g(21,11),g(30,11),3,'Anca'],[g(30,11),(OGGI - D0) / 864e5,2]],
+  segni:[[g(30,11),'focus tolto']], focus:[['Mobilità anca',g(28,10),g(30,11)]], seme:11,
   seduta:{n:2, norm:bk('c1') + bk('r1', {nu:1}) + '<div class="vu">3</div>', comp:'<div class="vu">+</div>'}, nota:'Tolto il focus anca: dolore al ginocchio sx in affondo.',
   lib:{l:li('r1','mai') + li('x1','26 gg') + li('a1','21 gg') + li('k1','4 gg')}},
  {t:'Livello 1 · SRT da fare', liv:'1',
-  livelli:[[g(2,9),(OGGI - D0) / 864e5,1]], segni:[[(OGGI - D0) / 864e5,'SRT: obiettivo, non ancora fatto','','sx']], seme:3,
+  stato:'<span>Livello <b>1</b> dal 02/09/2026</span><span>SRT <b>obiettivo</b>, non ancora fatto</span>',
+  livelli:[[g(21,11),(OGGI - D0) / 864e5,1]], segni:[], seme:3,
   seduta:{n:1, norm:bk('k1') + '<div class="vu">2</div><div class="vu">3</div>', comp:'<div class="vu">+</div>'}, nota:'Sale e scende dalla panca con aiuto.',
   lib:{l:li('c1','3 gg') + li('a1','10 gg') + li('x1','mai')}}
 ];
 V.forEach(function(v){ v.sed = sedute(v.seme * 7919, v.focus); });
-var sw = document.getElementById('sw'), fs = document.getElementById('fs');
-V.forEach(function(v, i){ sw.insertAdjacentHTML('beforeend', '<button data-i="' + i + '"' + (i ? '' : ' class="on"') + '>' + v.t + '</button>'); fs.insertAdjacentHTML('beforeend', '<div class="fr' + (i ? '' : ' on') + '" id="f' + i + '">' + pagina(v) + '</div>'); });
-sw.addEventListener('click', function(e){ var s = e.target.closest('[data-i]'); if(!s) return;
-  [].forEach.call(sw.children, function(b){ b.classList.toggle('on', b === s); });
-  [].forEach.call(fs.children, function(f, k){ f.classList.toggle('on', k === +s.dataset.i); }); });
+var fs = document.getElementById('fs');
+V.forEach(function(v, i){ fs.insertAdjacentHTML('beforeend', '<div class="fr on" id="f' + i + '" style="margin-bottom:24px">' + pagina(v) + '</div>'); });
 </script>
 </body></html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Move · le idee da vedere</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 21/12/2026 · Move da zero: i concetti disegnati. Solo disegno, dati inventati, nessuna logica. Riquadri a mezzo monitor (940 × 820). */
+:root{--gold:#d4a84a;--gold-txt:#deba6e;--red:#e5484d;--ok:#78cd9b;--line:rgba(180,195,210,.16);--txt:#ece6d6;--lo:rgba(190,204,218,.62);--xlo:rgba(190,204,218,.4);--bg:#0e0d0b;--pan:#12110f;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#080807;color:var(--txt);font-family:"Exo 2","Segoe UI",Arial,sans-serif;padding:18px;}
+h1{font-weight:300;font-size:22px;letter-spacing:1px;margin-bottom:4px;}
+.sotto{color:var(--lo);font-size:13px;margin-bottom:12px;line-height:1.5;max-width:940px;}
+.tab{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.tab button{font:500 12px "Exo 2";letter-spacing:1.5px;text-transform:uppercase;color:var(--lo);background:none;border:1px solid var(--line);padding:8px 12px;cursor:pointer;}
+.tab button.on{color:var(--gold-txt);border-color:rgba(212,168,74,.7);background:rgba(212,168,74,.07);}
+.spiega{max-width:940px;font-size:13px;color:var(--lo);line-height:1.55;margin-bottom:10px;}
+.spiega b{color:var(--txt);font-weight:500;} .spiega ol{padding-left:18px;margin-top:4px;}
+.fr{width:940px;height:820px;background:var(--bg);border:1px solid rgba(180,195,210,.25);display:none;flex-direction:column;overflow:hidden;}
+.fr.on{display:flex;}
+.et{font-size:9.5px;font-weight:600;letter-spacing:2.4px;text-transform:uppercase;color:var(--lo);}
+.et.g{color:var(--gold-txt);}
+.num{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--gold);color:#111;font-size:10px;font-weight:700;margin-right:4px;vertical-align:1px;}
+/* testa: cliente + percorso dei livelli */
+.top{flex:none;display:flex;align-items:center;gap:16px;padding:10px 14px;border-bottom:1px solid var(--line);}
+.top .nm{font-size:20px;font-weight:300;}
+.top .pt{font-size:11px;color:var(--lo);letter-spacing:1px;margin-top:2px;}
+.rfp{border:1px solid rgba(220,100,100,.55);border-left:3px solid var(--red);padding:4px 8px;font-size:12px;color:#ffb0b0;}
+.perc{margin-left:auto;display:flex;align-items:center;}
+.lv{width:30px;height:30px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--xlo);}
+.lv.fatto{color:var(--lo);border-color:rgba(190,204,218,.35);}
+.lv.qui{border-color:var(--gold);color:#111;background:var(--gold);font-weight:700;}
+.gate{display:flex;flex-direction:column;align-items:center;width:62px;font-size:8.5px;letter-spacing:1px;text-transform:uppercase;color:var(--xlo);}
+.gate::before{content:'';width:100%;height:1px;background:var(--line);margin-bottom:3px;}
+.gate.ok{color:var(--ok);} .gate.ok::before{background:rgba(120,205,155,.5);}
+.gate.rq{color:var(--gold-txt);}
+.mod{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--txt);margin-left:10px;border:1px solid var(--line);padding:5px 8px;}
+/* corpo */
+.g{flex:1;min-height:0;display:grid;gap:8px;padding:8px;}
+.box{border:1px solid var(--line);background:var(--pan);min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;}
+.bt{padding:8px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(180,195,210,.1);flex:none;}
+.bt .dx{margin-left:auto;font-size:11px;color:var(--lo);}
+/* libreria */
+.cerca{margin:8px 10px 6px;height:30px;border:1px solid var(--line);background:#0c0b0a;display:flex;align-items:center;padding:0 8px;font-size:12px;color:var(--xlo);}
+.tipo{display:flex;margin:0 10px 6px;border:1px solid var(--line);}
+.tipo span{flex:1;text-align:center;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--lo);padding:5px 0;}
+.tipo span.on{background:rgba(212,168,74,.1);color:var(--gold-txt);}
+.fl{padding:0 10px 4px;font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:var(--xlo);}
+.chips{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 8px;}
+.chips span{font-size:10.5px;border:1px solid var(--line);color:var(--lo);padding:2px 6px;display:inline-flex;align-items:center;gap:4px;}
+.chips span.on{border-color:rgba(212,168,74,.7);color:var(--gold-txt);}
+.chips span i{width:7px;height:7px;border-radius:50%;background:var(--c);display:inline-block;}
+.lst{padding:0 10px 10px;display:flex;flex-direction:column;gap:5px;overflow:hidden;}
+.grp{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-txt);margin:4px 0 0;} .grp.lo{color:var(--xlo);}
+.lb{position:relative;border:1px solid var(--line);background:rgba(26,24,21,.6);padding:6px 8px 6px 11px;font-size:12.5px;}
+.lb::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--c);}
+.lb .a{display:flex;align-items:baseline;gap:6px;} .lb .a b{font-weight:500;} .lb .a i{margin-left:auto;font-style:normal;font-size:9px;letter-spacing:1px;color:var(--xlo);text-transform:uppercase;}
+.lb .e{font-size:11px;color:var(--lo);margin-top:2px;line-height:1.35;}
+.lb.gia{opacity:.38;}
+/* l'ora */
+.ora{flex:1;min-height:0;overflow:hidden;padding:4px 12px 8px;display:flex;flex-direction:column;}
+.sx{display:flex;align-items:center;gap:8px;margin:8px 0 6px;}
+.sx .dx{margin-left:auto;font-size:11px;color:var(--lo);} .sx .dx b{color:var(--ok);font-weight:600;} .sx .dx b.no{color:var(--gold-txt);}
+.riga{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:stretch;}
+.riga .k{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--xlo);padding-top:8px;}
+.riga .k b{font-size:15px;color:var(--gold-txt);font-weight:600;}
+.blk{position:relative;border:1px solid var(--line);background:rgba(26,24,21,.65);padding:8px 10px 8px 13px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;}
+.blk::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:4px;background:var(--c);}
+.blk .t{font-size:15px;} .blk .t small{font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--c);margin-left:6px;font-weight:600;}
+.blk .p{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--lo);text-align:right;}
+.blk .es{grid-column:1 / -1;display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:rgba(236,230,214,.9);}
+.blk .es span em{font-style:normal;color:var(--xlo);font-size:10px;margin-right:4px;}
+.blk .es span.x{color:#ff8f8f;}
+.blk .cd{grid-column:1 / -1;font-size:11px;color:var(--lo);} .blk .cd b{color:var(--txt);font-weight:500;}
+.blk.dup{outline:1px solid rgba(229,72,77,.65);outline-offset:-1px;}
+.blk.foc{box-shadow:inset 0 0 0 1px rgba(212,168,74,.55);}
+.mv{display:grid;grid-template-columns:28px 1fr;gap:8px;height:22px;align-items:center;}
+.mv span{grid-column:2;font-size:10.5px;color:var(--xlo);letter-spacing:.5px;display:flex;align-items:center;gap:6px;}
+.mv span::before{content:'';width:1px;height:14px;background:rgba(180,195,210,.3);margin-left:8px;}
+.mv.cambio span{color:var(--gold-txt);} .mv.cambio span::before{background:var(--gold);}
+.vu{border:1px dashed rgba(180,195,210,.28);color:var(--xlo);font-size:12.5px;display:flex;align-items:center;padding:12px;gap:6px;}
+.vu.serve{border-color:rgba(212,168,74,.6);color:var(--gold-txt);}
+.avv{font-size:11.5px;color:#ff9a9a;margin:4px 0 0 36px;}
+.somma{flex:none;border-top:1px solid var(--line);margin-top:auto;padding:8px 2px 0;display:flex;gap:18px;font-size:11.5px;color:var(--lo);}
+.somma b{color:var(--txt);font-weight:500;}
+/* colonna destra */
+.ult{padding:6px 10px;}
+.ur{display:grid;grid-template-columns:10px 1fr auto;gap:7px;align-items:center;height:21px;font-size:12px;}
+.ur i{width:8px;height:8px;border-radius:50%;background:var(--c);}
+.ur .q{color:var(--lo);font-size:11.5px;} .ur.mai .q{color:var(--gold-txt);} .ur.mai span{color:var(--lo);}
+.ur.foc span{color:var(--gold-txt);font-weight:600;}
+.note{flex:1;min-height:0;margin:8px 10px 10px;border:1px solid var(--line);background:#0c0b0a;padding:8px;font-size:14px;line-height:1.5;color:rgba(236,230,214,.88);}
+.fcard{margin:8px 10px;border:1px solid rgba(212,168,74,.55);background:rgba(212,168,74,.05);padding:8px 10px;}
+.fcard .fm{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0;}
+.fcard .fm span{font-size:12px;font-weight:600;letter-spacing:.8px;padding:2px 7px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);}
+.fcard .q{font-size:11.5px;color:var(--lo);line-height:1.5;} .fcard .q b{color:var(--txt);font-weight:500;}
+.fst{padding:2px 10px 6px;}
+.fst div{font-size:11.5px;color:var(--lo);display:flex;gap:8px;padding:3px 0;border-top:1px solid rgba(180,195,210,.07);}
+.fst div b{color:var(--txt);font-weight:500;min-width:96px;}
+.fst div i{width:8px;height:8px;border-radius:50%;background:var(--c);margin-top:4px;flex:none;}
+/* percorso (terzo riquadro) */
+.pc{padding:18px 22px;display:flex;flex-direction:column;gap:16px;overflow:hidden;}
+.step{display:grid;grid-template-columns:54px 1fr;gap:14px;}
+.step .n{width:46px;height:46px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--lo);}
+.step.qui .n{background:var(--gold);color:#111;font-weight:700;border-color:var(--gold);}
+.step.fatto .n{border-color:rgba(190,204,218,.35);}
+.step h3{font-weight:500;font-size:15px;margin-bottom:3px;} .step p{font-size:12.5px;color:var(--lo);line-height:1.5;}
+.step p b{color:var(--txt);font-weight:500;}
+.porta{margin-left:68px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--xlo);border-left:1px dashed var(--line);padding:2px 0 2px 10px;}
+.porta.ok{color:var(--ok);border-color:rgba(120,205,155,.5);} .porta.rq{color:var(--gold-txt);border-color:rgba(212,168,74,.6);}
+.req{margin-left:68px;border:1px solid rgba(212,168,74,.55);padding:10px 12px;background:rgba(212,168,74,.04);}
+.req .r1{font-size:12.5px;color:var(--lo);line-height:1.5;margin-bottom:8px;} .req .r1 b{color:var(--txt);font-weight:500;}
+.btn{display:inline-block;font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;padding:6px 10px;border:1px solid rgba(212,168,74,.7);color:var(--gold-txt);margin-right:6px;}
+.btn.lo{border-color:var(--line);color:var(--lo);}
+.leg{max-width:940px;margin-top:10px;font-size:12px;color:var(--xlo);line-height:1.5;}
+</style>
+</head>
+<body>
+<h1>Move · le idee da vedere</h1>
+<p class="sotto">Disegnato da zero sui concetti, non sul Move di adesso. Dati inventati, nessuna logica. Riquadri a mezzo monitor (940 × 820). I numeri dorati <span class="num">1</span>…<span class="num">6</span> indicano dove sta ciascuna delle sei idee.</p>
+<div class="tab" id="tab"></div>
+<div class="spiega" id="spiega"></div>
+<div id="frames"></div>
+<p class="leg">Nomi messi da me perché non ne avevano uno: "L'ora di oggi" per la seduta, "Ultima volta" per l'elenco delle famiglie, "Percorso" per la pagina dei livelli, "Normali" e "Complementari" per i due tipi di blocco. Le durate in minuti dei blocchi non ci sono: non è un dato che abbiamo.</p>
+<script>
+var COL = {'Mobilità dorsale':'#7fa7d9','Mobilità anca':'#d9a25f','Mobilità colonna in rotazione':'#a58fd6','Coordinazione':'#6cc3b4','Overhead':'#e0c76a','Stretching':'#9fc27a','Ritmo scapolo-omerale':'#d98aa8','Catene dinamiche':'#c9875f','Intensità':'#e07a6a'};
+var CORTO = {'Mobilità dorsale':'Dorsale','Mobilità anca':'Anca','Mobilità colonna in rotazione':'Rotazione','Coordinazione':'Coordinazione','Overhead':'Overhead','Stretching':'Stretching','Ritmo scapolo-omerale':'Scapolo-omerale','Catene dinamiche':'Catene','Intensità':'Intensità'};
+var POS = ['In piedi','Seduto','Prono/Sup.','Quadrupedia'];
+var B = {
+  d1:{n:'Quadrupedia 1',p:'Quadrupedia',f:'Mobilità dorsale',e:['Cat Camel','Thread the Needle'],c:'Bike'},
+  d2:{n:'Prono 1',p:'Prono/Sup.',f:'Mobilità dorsale',e:['Elbows Sphinx Position','Foam Roller Back to Extend'],c:'Rower'},
+  d3:{n:'Seduto 2',p:'Seduto',f:'Mobilità dorsale',e:['Seated Dorsal Extention','Seated Thoracic Rotation'],c:'Bike'},
+  a1:{n:'In piedi 6',p:'In piedi',f:'Mobilità anca',e:['Sumo Squat','Hip Airplane'],c:'Skierg'},
+  c1:{n:'In piedi 2',p:'In piedi',f:'Coordinazione',e:['Single Leg Balance','Hurdle Step Over'],c:'Rower'},
+  o1:{n:'In piedi 4',p:'In piedi',f:'Overhead',e:['Stick Military Press','Stick Shoulder Mob Flex'],c:'Skierg'},
+  k1:{n:'In piedi 1',p:'In piedi',f:'Catene dinamiche',e:['Box Squat','Squat to Calf Raise'],c:'Rower'},
+  s1:{n:'In piedi 3',p:'In piedi',f:'Ritmo scapolo-omerale',e:['Wallslide','Wall Spider'],c:'Bike'},
+  x1:{n:'Supino 2',p:'Prono/Sup.',f:'Stretching',e:['Mermaid','Supine Floorslide'],c:'Bike'},
+  C1:{n:'In piedi 9',p:'In piedi',f:'Mobilità anca',e:['Sumo Squat','Clamshell','Side Lying Leg Raise'],comp:1},
+  C2:{n:'Quadrupedia 5',p:'Quadrupedia',f:'Coordinazione',e:['Legs Bird Dog','Arms Bird Dog','1/2 DeadBug'],comp:1}
+};
+function lb(id, gia){ var b = B[id]; return '<div class="lb' + (gia ? ' gia' : '') + '" style="--c:' + COL[b.f] + '"><div class="a"><b>' + b.n + '</b><i>' + CORTO[b.f] + '</i></div><div class="e">' + b.e.join(' · ') + (b.comp ? '' : ' · <span style="color:var(--xlo)">cardio ' + b.c + '</span>') + '</div></div>'; }
+function blk(id, k, o){ o = o || {}; var b = B[id];
+  return '<div class="riga"><div class="k"><b>' + k + '</b></div><div class="blk' + (o.dup ? ' dup' : '') + (o.foc ? ' foc' : '') + '" style="--c:' + COL[b.f] + '"><div class="t">' + b.n + '<small>' + CORTO[b.f] + '</small></div><div class="p">' + b.p + '</div>'
+   + '<div class="es">' + b.e.map(function(e, i){ return '<span' + (o.dup === e ? ' class="x"' : '') + '><em>' + (i + 1) + '</em>' + e + '</span>'; }).join('') + '</div>'
+   + (b.comp ? '' : '<div class="cd">+ cardio 5\' <b>' + b.c + '</b></div>') + '</div></div>'; }
+function mv(da, a){ return da === a ? '<div class="mv"><span>' + a + '</span></div>' : '<div class="mv cambio"><span>cambio di posizione: ' + da + ' → ' + a + '</span></div>'; }
+function testa(liv, modo, extra){
+  function lv(n){ return '<div class="lv' + (n < liv ? ' fatto' : '') + (n === liv ? ' qui' : '') + '">' + n + '</div>'; }
+  return '<div class="top"><div><div class="nm">Sara Lombardi</div><div class="pt">con PR · seduta 31 in Move</div></div><span class="rfp">Spalla dx · Pressione alta</span>'
+   + '<div class="perc">' + lv(1) + '<div class="gate ok">SRT ✓</div>' + lv(2) + '<div class="gate' + (liv >= 3 ? ' ok' : ' rq') + '">' + (liv >= 3 ? 'approvato' : 'richiesta') + '</div>' + lv(3) + '<div class="gate">—</div>' + lv(4) + '<span class="mod">' + modo + '</span></div>' + (extra || '') + '</div>'; }
+function lib(foc){
+  var h = '<div class="box"><div class="bt"><span class="et">Blocchi</span><span class="dx">Editor →</span></div><div class="cerca">Nome del blocco o esercizio</div>'
+   + '<div class="tipo"><span class="on">Normali</span><span>Complementari</span></div>'
+   + '<div class="fl">Posizione</div><div class="chips">' + POS.map(function(p, i){ return '<span' + (i === 0 ? ' class="on"' : '') + '>' + p + '</span>'; }).join('') + '</div>'
+   + '<div class="fl">Famiglia</div><div class="chips">' + Object.keys(COL).map(function(f){ return '<span' + (foc && f === 'Mobilità dorsale' ? ' class="on"' : '') + ' style="--c:' + COL[f] + '"><i></i>' + CORTO[f] + '</span>'; }).join('') + '</div><div class="lst">';
+  if(foc) h += '<div class="grp">Del focus</div>' + lb('d1', 1) + lb('d2') + lb('d3') + '<div class="grp lo">Altre</div>' + lb('a1', 1) + lb('k1', 1);
+  else h += lb('a1', 1) + lb('c1', 1) + lb('o1') + lb('s1') + lb('k1');
+  return h + '</div></div>'; }
+function ultima(foc){
+  var L = [['Mobilità colonna in rotazione','mai, nelle ultime 8'],['Stretching','26 giorni fa'],['Overhead','17 giorni fa'],['Ritmo scapolo-omerale','6 giorni fa'],['Intensità','13 giorni fa'],['Catene dinamiche','6 giorni fa'],['Mobilità dorsale','3 giorni fa'],['Mobilità anca','oggi'],['Coordinazione','oggi']];
+  L.sort(function(a, b){ function g(x){ return /mai/.test(x) ? 999 : x === 'oggi' ? 0 : parseInt(x, 10); } return g(b[1]) - g(a[1]); });
+  return '<div class="bt"><span class="num">2</span><span class="et g">Ultima volta</span><span class="dx">per famiglia</span></div><div class="ult">' + L.map(function(r){
+    return '<div class="ur' + (/mai/.test(r[1]) ? ' mai' : '') + (foc && r[0] === foc ? ' foc' : '') + '" style="--c:' + COL[r[0]] + '"><i></i><span>' + CORTO[r[0]] + '</span><span class="q">' + r[1] + '</span></div>'; }).join('') + '</div>'; }
+
+var V = [
+ {t:'Seduta · livello 2 libera', s:'<b>Livelli 1 e 2.</b> In alto il cliente, le red flag e il <b>percorso dei livelli</b> con le porte tra un livello e l\'altro (SRT, richiesta). Al centro <b>l\'ora di oggi</b> come una sequenza: i normali numerati, poi i complementari; tra un blocco e l\'altro si vede se <b>cambia la posizione</b> <span class="num">5</span>. A destra <b>"Ultima volta"</b> <span class="num">2</span>: per ogni famiglia, quanto tempo fa è stata fatta, dalla più lontana. Nessun suggerimento: solo fatti. Il complementare con il bordo rosso ripete "Sumo Squat".',
+  h:function(){ return testa(2, 'Libera') + '<div class="g" style="grid-template-columns:220px 1fr 220px">' + lib()
+   + '<div class="box"><div class="ora"><div class="sx"><span class="et g">L\'ora di oggi</span><span class="dx">normali <b class="no">2</b> di almeno 3</span></div>'
+   + blk('a1', 1) + mv('In piedi', 'In piedi') + blk('c1', 2) + '<div class="mv"><span></span></div><div class="riga"><div class="k"><b>3</b></div><div class="vu serve">manca il 3° blocco normale</div></div>'
+   + '<div class="sx" style="margin-top:14px"><span class="et">Complementari</span><span class="dx">per il tempo che resta</span></div>'
+   + blk('C1', '+', {dup:'Sumo Squat'}) + '<div class="avv">"Sumo Squat" è già nel blocco 1.</div>'
+   + '<div class="somma"><span>Cardio <b>10\'</b> di 15\'</span><span><span class="num">5</span>Cambi di posizione <b>0</b></span><span><span class="num">6</span>Tempo dei blocchi: <b>non c\'è il dato</b></span></div></div></div>'
+   + '<div class="box">' + ultima() + '<div class="bt"><span class="et">Note</span></div><div class="note">• tallone a terra nello squat<br>• spalla dx: niente sopra la testa oggi<br>• chiede più equilibrio</div></div></div>'; }},
+ {t:'Seduta · livello 3 calibrata', s:'<b>Livello 3.</b> Stesso schema. Cambiano due cose. In cima all\'ora c\'è il controllo del focus ("serve almeno 1 blocco di Dorsale": qui c\'è, il blocco 1 è bordato d\'oro). A destra al posto delle sole famiglie c\'è <b>il focus con la sua storia</b> <span class="num">1</span>: da quando, fino a quando, chi l\'ha messo, perché, e i focus di prima. Nella colonna dei blocchi quelli del focus vengono prima. Qui ci sono due cambi di posizione <span class="num">5</span> (a terra e di nuovo in piedi).',
+  h:function(){ return testa(3, 'Calibrata') + '<div class="g" style="grid-template-columns:220px 1fr 230px">' + lib(1)
+   + '<div class="box"><div class="ora"><div class="sx"><span class="et g">L\'ora di oggi</span><span class="dx">normali <b>3</b> di almeno 3</span></div>'
+   + '<div class="vu" style="border-style:solid;border-color:rgba(120,205,155,.45);color:var(--ok);padding:7px 10px;margin-bottom:6px">Focus Dorsale: almeno 1 blocco · c\'è (blocco 1)</div>'
+   + blk('d1', 1, {foc:1}) + mv('Quadrupedia', 'In piedi') + blk('a1', 2) + mv('In piedi', 'In piedi') + blk('k1', 3)
+   + '<div class="sx" style="margin-top:12px"><span class="et">Complementari</span><span class="dx">per il tempo che resta</span></div>'
+   + blk('C2', '+') + '<div class="somma"><span>Cardio <b>15\'</b> di 15\'</span><span><span class="num">5</span>Cambi di posizione <b>2</b></span><span><span class="num">6</span>Tempo dei blocchi: <b>non c\'è il dato</b></span></div></div></div>'
+   + '<div class="box"><div class="bt"><span class="num">1</span><span class="et g">Focus</span></div><div class="fcard"><div class="fm"><span style="--c:' + COL['Mobilità dorsale'] + '">Mobilità dorsale</span></div>'
+   + '<div class="q">dal <b>01/12/2026</b> · senza fine<br>messo da <b>Paolo</b><br>"rigidità toracica, fatica a stare in quadrupedia"<br><b>6 sedute su 7</b> con il focus</div></div>'
+   + '<div class="bt"><span class="et">Focus di prima</span></div><div class="fst"><div style="--c:' + COL['Mobilità anca'] + '"><i></i><b>Mobilità anca</b>01/10 → 30/11/2026</div><div style="--c:' + COL['Coordinazione'] + '"><i></i><b>Coordinazione</b>04/08 → 30/09/2026</div></div>'
+   + '<div class="bt"><span class="et">Note</span></div><div class="note">• estensione toracica migliorata<br>• spalla dx ok</div></div></div>'; }},
+ {t:'Percorso del cliente', s:'<b>La pagina dei livelli del cliente</b>, da aprire dal percorso in alto. <span class="num">4</span> L\'SRT è un dato del cliente con la sua data (se si ripete, qui si vedono tutte le volte: da decidere). <span class="num">3</span> Il passaggio dal 2 al 3 funziona come gli altri passaggi di protocollo: il PT chiede, l\'admin approva e sceglie il focus. Il livello 4 è vuoto: lo definiamo dopo.',
+  h:function(){ return testa(2, 'Libera') + '<div class="box" style="margin:8px;flex:1"><div class="bt"><span class="et g">Percorso in Move</span><span class="dx">Sara Lombardi</span></div><div class="pc">'
+   + '<div class="step fatto"><div class="n">1</div><div><h3>Libera, senza SRT</h3><p>dal <b>02/09/2026</b> al <b>12/11/2026</b> · 21 sedute</p></div></div>'
+   + '<div class="porta ok"><span class="num">4</span>SRT fatto il 12/11/2026 · da PR</div>'
+   + '<div class="step qui"><div class="n">2</div><div><h3>Libera, con SRT</h3><p>dal <b>12/11/2026</b> · 10 sedute · si sceglie guardando lo storico</p></div></div>'
+   + '<div class="porta rq"><span class="num">3</span>Passaggio con richiesta · discriminante non ancora decisa</div>'
+   + '<div class="req"><div class="r1">Richiesta di <b>PR</b> del 19/12/2026: "regge bene le sedute, rigidità toracica: proporrei dorsale".<br>L\'admin approva e sceglie il focus:</div>'
+   + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + Object.keys(COL).map(function(f){ return '<span style="font-size:11px;padding:3px 7px;border:1px solid ' + (f === 'Mobilità dorsale' ? COL[f] : 'var(--line)') + ';color:' + (f === 'Mobilità dorsale' ? 'var(--txt)' : 'var(--lo)') + '">' + CORTO[f] + '</span>'; }).join('') + '</div>'
+   + '<div class="r1">Fino a: <b>senza fine</b> (oppure una data)</div><span class="btn">Approva</span><span class="btn lo">No</span></div>'
+   + '<div class="step"><div class="n">3</div><div><h3>Calibrata, con SRT</h3><p>con un focus su una o più famiglie: almeno 1 blocco del focus a seduta</p></div></div>'
+   + '<div class="porta">discriminante non ancora decisa</div>'
+   + '<div class="step"><div class="n">4</div><div><h3>Preparazione al benchmark Open</h3><p>da definire</p></div></div>'
+   + '</div></div>'; }}
+];
+var tab = document.getElementById('tab'), fr = document.getElementById('frames');
+V.forEach(function(v, i){ tab.insertAdjacentHTML('beforeend', '<button data-i="' + i + '">' + v.t + '</button>'); fr.insertAdjacentHTML('beforeend', '<div class="fr" id="f' + i + '">' + v.h() + '</div>'); });
+function vai(i){ [].forEach.call(tab.children, function(b, k){ b.classList.toggle('on', k === i); }); [].forEach.call(fr.children, function(f, k){ f.classList.toggle('on', k === i); }); document.getElementById('spiega').innerHTML = V[i].s; }
+tab.addEventListener('click', function(e){ var b = e.target.closest('button'); if(b) vai(+b.dataset.i); });
+vai(0);
+</script>
+</body>
+</html>

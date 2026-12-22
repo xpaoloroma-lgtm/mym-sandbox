@@ -66,14 +66,35 @@ header .bc .s{color:var(--gold);letter-spacing:4px;font-weight:500;} header .bc 
 .carta{flex:1;min-height:0;overflow-y:auto;margin:0 14px 12px;border:1px solid var(--border);background:#0a0908;padding:8px 10px;font-size:14px;line-height:1.5;color:rgba(246,236,210,.92);outline:0;scrollbar-width:thin;}
 .carta ul,.carta ol{padding-left:22px;}
 /* ultimo mese */
-.hmbox{flex:none;cursor:zoom-in;} .hmbox:hover{border-color:rgba(212,168,74,.45);}
-.hm{padding:2px 14px 10px;display:grid;grid-template-columns:minmax(80px,1fr) repeat(5,minmax(0,1.2fr)) 34px;gap:3px;align-items:center;font-size:11px;}
-.hm .h{font-size:8.5px;color:var(--xlo);text-align:center;letter-spacing:1px;}
-.hm .n{color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .hm .n.cal{color:var(--gold-txt);}
-.hm .c{height:12px;background:rgba(180,195,210,.06);}
+.hmbox{flex:none;}
+.hmbox .zz{margin-left:auto;border:1px solid var(--border);background:none;color:var(--lo);cursor:pointer;font-size:12px;width:24px;height:22px;}
+.hmbox .zz:hover{border-color:rgba(212,168,74,.6);color:var(--gold-txt);}
+.hm{padding:2px 14px 10px;display:grid;gap:3px;align-items:center;font-size:11px;}
+.hm .h{font-size:9px;color:var(--xlo);text-align:center;}
+.hm .h.oggi{color:var(--gold-txt);}
+.hm .n,.zg .n{color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;} .hm .n.cal,.zg .n.cal{color:var(--gold-txt);}
+.hm .n:hover,.zg .n:hover{color:var(--hi);text-decoration:underline;text-decoration-color:rgba(212,168,74,.5);}
+.hm .c{height:16px;background:rgba(180,195,210,.06);}
+.hm .c[data-d],.zg .c[data-d]{cursor:pointer;} .hm .c[data-d]:hover,.zg .c[data-d]:hover{box-shadow:0 0 0 2px rgba(240,235,220,.85);}
 .hm .c.on,.zg .c.on{outline:1px solid rgba(212,168,74,.75);outline-offset:1px;}
 .hm .gg{color:var(--xlo);text-align:right;font-size:10.5px;white-space:nowrap;}
 .hm .sepr{grid-column:1 / -1;height:1px;background:var(--faint);margin:3px 0;}
+.hm .vuoto2{grid-column:1 / -1;font-size:12px;color:var(--xlo);padding:6px 0;}
+/* la scelta dal blocchetto: lo stesso blocco di quella seduta, o un altro della stessa famiglia */
+.sc-t{display:flex;align-items:baseline;gap:10px;}
+.sc-t .f{font-size:15px;font-weight:500;color:var(--c);letter-spacing:.5px;}
+.sc-t .d{font-size:11.5px;color:var(--lo);}
+.sc-g{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--xlo);padding:10px 14px 5px;}
+.sc-l{display:flex;flex-direction:column;gap:5px;padding:0 14px;}
+.sc-b{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;border:1px solid var(--border);background:var(--card);padding:7px 10px 7px 13px;cursor:pointer;text-align:left;}
+.sc-b::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--c);}
+.sc-b:hover{border-color:rgba(212,168,74,.6);}
+.sc-b .nm{font-size:13.5px;color:var(--hi);}
+.sc-b .u{font-size:10.5px;color:var(--xlo);text-align:right;white-space:nowrap;} .sc-b .u.mai{color:var(--gold-txt);}
+.sc-b small{grid-column:1 / -1;font-size:11px;color:var(--lo);}
+.sc-b.ult{border-color:rgba(212,168,74,.45);}
+.sc-b.gia{opacity:.4;cursor:default;} .sc-b.gia:hover{border-color:var(--border);}
+.sc-no{min-height:18px;padding:8px 14px 12px;font-size:12px;color:rgba(255,138,128,1);}
 /* blocchi da prendere */
 .blk{flex:1 1 auto;min-height:150px;}
 .rc{padding:0 12px 10px;display:flex;flex-direction:column;gap:6px;flex:none;}
@@ -143,7 +164,7 @@ body.trascina,body.trascina *{cursor:grabbing !important;}
     </div>
   </div>
   <div class="v">
-    <div class="box hmbox" id="mese" title="Ingrandisci"><div class="bh"><span class="t">Ultimo mese</span><span class="r">⤢</span></div><div class="hm" id="hm"></div></div>
+    <div class="box hmbox" id="mese"><div class="bh"><span class="t">Ultimo mese</span><button type="button" class="zz" id="zapri" title="Tutto lo storico" aria-label="Tutto lo storico">⤢</button></div><div class="hm" id="hm"></div></div>
     <div class="box blk lib">
       <div class="bh"><span class="t">Blocchi</span><a class="r" href="move.html" style="color:var(--lo);text-decoration:none" title="L'editor dove si costruiscono i blocchi">Editor →</a></div>
       <div class="rc">
@@ -162,7 +183,10 @@ body.trascina,body.trascina *{cursor:grabbing !important;}
     <button type="button" id="ci-tieni" style="height:32px;padding:0 16px;border:1px solid rgba(212,168,74,.6);background:rgba(212,168,74,.1);color:var(--gold-txt);cursor:pointer">Tienila così</button>
   </div></div></div>
 <div id="ghost"><span class="nm"></span><span class="why"></span></div>
-<div class="mod" id="mod"><div class="mw"><div class="bh"><span class="t">Storico</span><div class="seg2" id="zmodo" style="width:220px;margin-left:24px"><button type="button" data-m="settimane" class="on">Settimane</button><button type="button" data-m="sedute">Sedute</button></div><button type="button" class="x" id="zchiudi" aria-label="Chiudi">✕</button></div><div class="mscroll" id="zgrid"></div></div></div>
+<div class="mod" id="scelta" style="z-index:70"><div class="mw" style="width:min(460px,calc(100vw - 24px))">
+  <div class="bh"><div class="sc-t" id="sc-t"></div><button type="button" class="x" id="sc-chiudi" aria-label="Chiudi">✕</button></div>
+  <div class="mscroll" style="padding:0 0 4px"><div id="sc-corpo"></div></div><div class="sc-no" id="sc-no"></div></div></div>
+<div class="mod" id="mod"><div class="mw"><div class="bh"><span class="t">Storico</span><div class="seg2" id="zmodo" style="width:220px;margin-left:24px"><button type="button" data-m="sedute" class="on">Sedute</button><button type="button" data-m="settimane">Settimane</button></div><button type="button" class="x" id="zchiudi" aria-label="Chiudi">✕</button></div><div class="mscroll" id="zgrid"></div></div></div>
 <script src="move-esempi.js"></script>
 <script>
 /* ═══ IL CLIENTE ═══ Aperta dalla Sandbox (SB) con un cliente nell'indirizzo (#c=...), la seduta è di quel cliente; da sola è un cliente di esempio. */
@@ -391,27 +415,33 @@ function disegnaStato(){
     + '<div><span class="l">SRT</span><span class="vl">' + srtT + '</span></div>';
 }
 
-/* ═══ L'ULTIMO MESE ═══ famiglie per settimana (5 settimane fino a oggi); le famiglie calibrate in cima, con il contorno dove la calibrazione era attiva */
+/* ═══ L'ULTIMO MESE ═══ (22/12/2026) una colonna per seduta (le sedute degli ultimi 35 giorni, oggi compreso), una riga per famiglia.
+   Le famiglie calibrate in cima, con il contorno nelle sedute in cui la calibrazione era attiva.
+   Un clic su un blocchetto: il blocco di quella seduta entra con un clic, oppure se ne sceglie un altro della stessa famiglia.
+   Un clic sul nome della famiglia: tutti i blocchi di quella famiglia. */
 function ordineFam(){ var cf = calOggi(); return cf.concat(MOVE_FAM.filter(function(f){ return cf.indexOf(f) === -1; })); }
 function calIn(f, a, b){ return moveCalTutte(STATO).some(function(k){ return k.fam === f && k.dal <= b && (!k.al || k.al >= a); }); }
+function tutteSedute(){ var o = pieni(NORM).concat(pieni(COMP)); return STORIA.concat(o.length ? [{data:OGGI, blocchi:o}] : []); }
+function ultimaFam(tutte, f){ for(var i = tutte.length - 1; i >= 0; i--) if(tutte[i].blocchi.some(function(b){ return famiglia(b) === f; })) return tutte[i].data; return ''; }
+function cella(f, d, n, on){ return '<span class="c' + (on ? ' on' : '') + '"' + (n ? ' data-f="' + f + '" data-d="' + d + '" style="background:' + MOVE_FAM_COL[f] + '"' : '') + ' title="' + MOVE_FAM_CORTO[f] + ' · ' + moveData(d) + '"></span>'; }
 function mese(){
-  var oggiN = pieni(NORM).concat(pieni(COMP)), tutte = STORIA.concat(oggiN.length ? [{data:OGGI, blocchi:oggiN}] : []);
-  var W = []; for(var w = 4; w >= 0; w--) W.push([moveGiorni(OGGI, -7 * w - 6), moveGiorni(OGGI, -7 * w)]);
-  var cf = calOggi(), h = '<span></span>' + W.map(function(x){ return '<span class="h">' + moveData(x[0]).slice(0, 5) + '</span>'; }).join('') + '<span></span>';
+  var tutte = tutteSedute(), da = moveGiorni(OGGI, -35), S = tutte.filter(function(x){ return x.data >= da; }).slice(-14);
+  var el = document.getElementById('hm');
+  el.style.gridTemplateColumns = 'minmax(72px,118px) repeat(' + Math.max(S.length, 1) + ',minmax(10px,24px)) minmax(34px,1fr)';   /* i blocchetti subito accanto ai nomi */
+  if(!S.length){ el.innerHTML = '<span class="vuoto2">Nessuna seduta nell\'ultimo mese.</span>'; return; }
+  var cf = calOggi(), h = '<span></span>' + S.map(function(x){ return '<span class="h' + (x.data === OGGI ? ' oggi' : '') + '" title="' + moveData(x.data) + '">' + x.data.slice(8) + '</span>'; }).join('') + '<span></span>';
   ordineFam().forEach(function(f, k){
     if(k === cf.length && cf.length) h += '<span class="sepr"></span>';
-    var u = ''; for(var i = tutte.length - 1; i >= 0; i--) if(tutte[i].blocchi.some(function(b){ return famiglia(b) === f; })){ u = tutte[i].data; break; }
-    h += '<span class="n' + (cf.indexOf(f) !== -1 ? ' cal' : '') + '" title="' + f + '">' + MOVE_FAM_CORTO[f] + '</span>' + W.map(function(x){
-      var n = tutte.filter(function(s){ return s.data >= x[0] && s.data <= x[1] && s.blocchi.some(function(b){ return famiglia(b) === f; }); }).length;
-      return '<span class="c' + (calIn(f, x[0], x[1]) ? ' on' : '') + '" style="' + (n ? 'background:' + MOVE_FAM_COL[f] + ';opacity:' + (n > 1 ? 1 : .55) : '') + '" title="' + MOVE_FAM_CORTO[f] + ' · ' + n + (n === 1 ? ' seduta' : ' sedute') + '"></span>'; }).join('')
-      + '<span class="gg">' + gg(u) + '</span>';
+    h += '<span class="n' + (cf.indexOf(f) !== -1 ? ' cal' : '') + '" data-fam="' + f + '" title="' + f + '">' + MOVE_FAM_CORTO[f] + '</span>'
+      + S.map(function(x){ return cella(f, x.data, x.blocchi.some(function(b){ return famiglia(b) === f; }), calIn(f, x.data, x.data)); }).join('')
+      + '<span class="gg">' + gg(ultimaFam(tutte, f)) + '</span>';
   });
-  document.getElementById('hm').innerHTML = h;
+  el.innerHTML = h;
 }
 /* ingrandito: per settimane o per seduta, dall'inizio in Move; si scorre indietro nel tempo */
-var ZMODO = 'settimane';
+var ZMODO = 'sedute';
 function zoom(){
-  var oggiN = pieni(NORM).concat(pieni(COMP)), tutte = STORIA.concat(oggiN.length ? [{data:OGGI, blocchi:oggiN}] : []);
+  var tutte = tutteSedute();
   var col = [], MN = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
   if(ZMODO === 'sedute') col = tutte.map(function(s){ return {a:s.data, b:s.data, w:24}; });
   else { var d0 = tutte.length ? tutte[0].data : moveGiorni(OGGI, -28); for(var a = moveGiorni(OGGI, -6); ; a = moveGiorni(a, -7)){ col.unshift({a:a, b:moveGiorni(a, 6), w:34}); if(a <= d0 && col.length >= 5) break; } }   /* le stesse settimane dell'ultimo mese */
@@ -424,18 +454,63 @@ function zoom(){
   var cf = calOggi();
   ordineFam().forEach(function(f){
     var u = ''; for(var i = tutte.length - 1; i >= 0; i--) if(tutte[i].blocchi.some(function(b){ return famiglia(b) === f; })){ u = tutte[i].data; break; }
-    h += '<span class="n' + (cf.indexOf(f) !== -1 ? ' cal' : '') + '">' + MOVE_FAM_CORTO[f] + '</span>' + col.map(function(c){
-      var n = tutte.filter(function(x){ return x.data >= c.a && x.data <= c.b && x.blocchi.some(function(b){ return famiglia(b) === f; }); }).length;
-      return '<span class="c' + (calIn(f, c.a, c.b) ? ' on' : '') + '" style="' + (n ? 'background:' + MOVE_FAM_COL[f] + ';opacity:' + (ZMODO === 'sedute' || n > 1 ? 1 : .55) : '') + '"></span>'; }).join('') + '<span class="gg">' + gg(u) + '</span>';
+    h += '<span class="n' + (cf.indexOf(f) !== -1 ? ' cal' : '') + '" data-fam="' + f + '">' + MOVE_FAM_CORTO[f] + '</span>' + col.map(function(c){
+      var dd = tutte.filter(function(x){ return x.data >= c.a && x.data <= c.b && x.blocchi.some(function(b){ return famiglia(b) === f; }); });
+      if(ZMODO === 'sedute') return cella(f, c.a, dd.length, calIn(f, c.a, c.b));
+      var n = dd.length;   /* per settimana: un clic porta all'ultima seduta di quella settimana con quella famiglia */
+      return '<span class="c' + (calIn(f, c.a, c.b) ? ' on' : '') + '"' + (n ? ' data-f="' + f + '" data-d="' + dd[n - 1].data + '" style="background:' + MOVE_FAM_COL[f] + ';opacity:' + (n > 1 ? 1 : .55) + '"' : '') + '></span>'; }).join('') + '<span class="gg">' + gg(u) + '</span>';
   });
   document.getElementById('zgrid').innerHTML = h + '</div>';
   [].forEach.call(document.querySelectorAll('#zmodo button'), function(b){ b.classList.toggle('on', b.dataset.m === ZMODO); });
   var sc = document.getElementById('zgrid'); sc.scrollLeft = sc.scrollWidth;
 }
-document.getElementById('mese').addEventListener('click', function(){ ZMODO = 'settimane'; zoom(); document.getElementById('mod').classList.add('on'); });
+document.getElementById('zapri').addEventListener('click', function(){ ZMODO = 'sedute'; zoom(); document.getElementById('mod').classList.add('on'); });
+/* ── la scelta dal blocchetto ── */
+function scegli(f, d){
+  var tutte = tutteSedute(), quella = d ? (tutte.filter(function(x){ return x.data === d; })[0] || {blocchi:[]}).blocchi.filter(function(b){ return famiglia(b) === f; }) : [];
+  var giaQui = quella.map(function(b){ return b.id; });
+  function riga(b, ult){
+    var u = ultimaVolta(function(x){ return x.id === b.id; }), dentro = inSeduta(b.id);
+    return '<button type="button" class="sc-b' + (ult ? ' ult' : '') + (dentro ? ' gia' : '') + '" data-sc="' + esc(b.id) + '" style="--c:' + MOVE_FAM_COL[f] + '">'
+      + '<span class="nm">' + esc(b.nome) + (moveTipo(b) === 'comp' ? ' <span style="font-size:10px;color:var(--xlo)">· compl.</span>' : '') + '</span>'
+      + '<span class="u' + (u ? '' : ' mai') + '">' + (dentro ? 'già nella seduta' : u ? 'fatto ' + gg(u) : 'mai fatto') + '</span>'
+      + '<small>' + esc((b.e || []).join(' · ')) + '</small></button>';
+  }
+  var altri = LIB.filter(function(b){ return famiglia(b) === f && giaQui.indexOf(b.id) === -1; }).sort(function(a, b){
+    var ta = moveTipo(a) === 'comp' ? 1 : 0, tb = moveTipo(b) === 'comp' ? 1 : 0; if(ta !== tb) return ta - tb;
+    var ua = ultimaVolta(function(x){ return x.id === a.id; }) || '0', ub = ultimaVolta(function(x){ return x.id === b.id; }) || '0';
+    return ua < ub ? 1 : ua > ub ? -1 : 0; });
+  document.getElementById('sc-t').innerHTML = '<span class="f" style="--c:' + MOVE_FAM_COL[f] + '">' + f + '</span>' + (d ? '<span class="d">seduta del ' + moveData(d) + '</span>' : '');
+  var lib = LIB.filter(function(x){ return giaQui.indexOf(x.id) !== -1; });
+  document.getElementById('sc-corpo').innerHTML = (lib.length ? '<div class="sc-g">' + (d === OGGI ? 'Oggi' : 'Quella volta') + '</div><div class="sc-l">' + lib.map(function(b){ return riga(b, true); }).join('') + '</div>' : '')
+    + '<div class="sc-g">' + (lib.length ? 'Altri blocchi di ' : 'Blocchi di ') + f + '</div><div class="sc-l">' + (altri.map(function(b){ return riga(b, false); }).join('') || '<div class="niente">Nessun altro blocco.</div>') + '</div>';
+  document.getElementById('sc-no').textContent = '';
+  document.getElementById('scelta').classList.add('on');
+}
+function mettiDentro(id){
+  var b = daLib(id); if(!b || inSeduta(id)) return 'già nella seduta';
+  var z = moveTipo(b), a = posti(z === 'norm' ? NORM : COMP, z === 'norm' ? 3 : 1), i = a.indexOf(null);
+  var r = mossa({da:'lib', id:id}, {dove:'sed', z:z, i:i});
+  if(!r) return 'non si può';
+  if(r.no) return r.no;
+  scivola(function(){ NORM = r.norm; COMP = r.comp; disegna(); }, 0.42); cambiato(); return '';
+}
+function clicStorico(e){
+  var c = e.target.closest('[data-d]'), n = e.target.closest('[data-fam]');
+  if(c) scegli(c.dataset.f, c.dataset.d); else if(n) scegli(n.dataset.fam, '');
+}
+document.getElementById('hm').addEventListener('click', clicStorico);
+document.getElementById('zgrid').addEventListener('click', clicStorico);
+document.getElementById('scelta').addEventListener('click', function(e){
+  if(e.target.id === 'scelta' || e.target.closest('#sc-chiudi')){ this.classList.remove('on'); return; }
+  var b = e.target.closest('[data-sc]'); if(!b || b.classList.contains('gia')) return;
+  var no = mettiDentro(b.dataset.sc);
+  if(no){ document.getElementById('sc-no').textContent = 'Non entra: ' + no + '.'; return; }
+  this.classList.remove('on'); document.getElementById('mod').classList.remove('on');
+}); 
 document.getElementById('zmodo').addEventListener('click', function(e){ var b = e.target.closest('[data-m]'); if(b){ ZMODO = b.dataset.m; zoom(); } });
 document.getElementById('mod').addEventListener('click', function(e){ if(e.target.id === 'mod' || e.target.closest('#zchiudi')) this.classList.remove('on'); });
-document.addEventListener('keydown', function(e){ if(e.key === 'Escape') document.getElementById('mod').classList.remove('on'); });
+document.addEventListener('keydown', function(e){ if(e.key !== 'Escape') return; var sc = document.getElementById('scelta'); if(sc.classList.contains('on')) sc.classList.remove('on'); else document.getElementById('mod').classList.remove('on'); });
 
 /* ═══ I BLOCCHI DA PRENDERE ═══ ricerca per nome (del blocco o di un esercizio), tipo, posizione e famiglia (una alla volta).
    Con una calibrazione attiva i blocchi delle famiglie calibrate stanno in cima. Accanto: quanto tempo fa è stato fatto quel blocco. */

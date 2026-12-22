@@ -128,12 +128,13 @@ def test_ultimo_mese_e_ingrandito(sandbox):
     nomi = fr.evaluate("[].map.call(document.querySelectorAll('#hm .n'),function(e){return e.title})")
     assert nomi[:len(cal)] == cal, 'le famiglie calibrate in cima'
     assert fr.evaluate("document.querySelectorAll('#hm .c.on').length") > 0
-    fr.evaluate("document.getElementById('mese').click()")
+    fr.evaluate("document.getElementById('zapri').click()")
     assert fr.evaluate("document.getElementById('mod').classList.contains('on')")
+    assert fr.evaluate("ZMODO") == 'sedute', 'di base per seduta'
     r = fr.evaluate("(function(){var m=document.querySelector('.mw').getBoundingClientRect();return [m.left,m.right,innerWidth]})()")
     assert r[0] >= 0 and r[1] <= r[2]
-    fr.evaluate("document.querySelector('#zmodo [data-m=sedute]').click()")
-    assert fr.evaluate("ZMODO") == 'sedute'
+    fr.evaluate("document.querySelector('#zmodo [data-m=settimane]').click()")
+    assert fr.evaluate("ZMODO") == 'settimane'
     pg.nessun_errore()
 
 
@@ -217,4 +218,33 @@ def test_seduta_completa_non_chiede_niente(sandbox):
     pg.js("(function(){var c=%s; c.state.moveSedute=(c.state.moveSedute||[]).filter(function(s){return s.data!==%s}); c.state.moveSedute.push({data:%s,blocchi:%s}); pasSalva(c)})()" % (C, json.dumps(ieri), json.dumps(ieri), bl))
     fr.evaluate("location.reload()"); pg.aspetta(2500); fr = _cornice(pg, 'move-seduta')
     assert not fr.evaluate("document.getElementById('chiudi-ieri').classList.contains('on')")
+    pg.nessun_errore()
+
+
+
+def test_clic_sul_blocchetto(sandbox):
+    """22/12/2026: clic su un blocchetto dell'ultimo mese: il blocco di quella seduta entra con un clic, o un altro della stessa famiglia."""
+    pg = sandbox(960, altezza=900)
+    cid, fr = _move(pg)
+    fr.evaluate("NORM=[];COMP=[];disegna();mese()")
+    c = fr.evaluate("""(function(){var T=tutteSedute(); var c=[].slice.call(document.querySelectorAll('#hm .c[data-d]')).filter(function(e){
+      var s=T.filter(function(x){return x.data===e.dataset.d})[0]; return e.dataset.d!==OGGI&&s.blocchi.some(function(b){return famiglia(b)===e.dataset.f&&moveTipo(b)==='norm'})}).pop(); return c?[c.dataset.f,c.dataset.d]:null})()""")
+    assert c, "ci sono sedute nell'ultimo mese"
+    fr.evaluate("[].slice.call(document.querySelectorAll('#hm .c[data-d]')).filter(function(e){return e.dataset.d===%s&&e.dataset.f===%s})[0].click()" % (json.dumps(c[1]), json.dumps(c[0])))
+    assert fr.evaluate("document.getElementById('scelta').classList.contains('on')")
+    assert c[0] in fr.evaluate("document.getElementById('sc-t').textContent")
+    fams = fr.evaluate("[].map.call(document.querySelectorAll('#sc-corpo .sc-b'),function(b){return famiglia(LIB.filter(function(x){return x.id===b.dataset.sc})[0])})")
+    assert set(fams) == {c[0]}, 'solo blocchi di quella famiglia'
+    # un complementare prima dei 3 normali non entra: lo dice e la finestra resta aperta
+    comp = fr.evaluate("(function(){var b=[].filter.call(document.querySelectorAll('#sc-corpo .sc-b'),function(b){return moveTipo(LIB.filter(function(x){return x.id===b.dataset.sc})[0])==='comp'})[0]; if(b){b.click();return true} return false})()")
+    if comp:
+        assert 'prima i 3 normali' in fr.evaluate("document.getElementById('sc-no').textContent")
+    ult = fr.evaluate("[].filter.call(document.querySelectorAll('#sc-corpo .sc-b.ult'),function(b){return moveTipo(LIB.filter(function(x){return x.id===b.dataset.sc})[0])==='norm'})[0].dataset.sc")
+    fr.evaluate("(function(id){[].filter.call(document.querySelectorAll('#sc-corpo .sc-b'),function(b){return b.dataset.sc===id})[0].click()})(%s)" % json.dumps(ult)); pg.aspetta(600)
+    assert fr.evaluate("inSeduta(%s)" % json.dumps(ult))
+    assert not fr.evaluate("document.getElementById('scelta').classList.contains('on')")
+    # dal nome della famiglia: tutti i blocchi della famiglia
+    fr.evaluate("document.querySelector('#hm .n[data-fam]').click()")
+    assert fr.evaluate("document.querySelectorAll('#sc-corpo .sc-b').length") == fr.evaluate("LIB.filter(function(b){return famiglia(b)===document.querySelector('#hm .n[data-fam]').dataset.fam}).length")
+    assert fr.evaluate("document.querySelectorAll('#sc-corpo .sc-b.gia').length") >= 0
     pg.nessun_errore()

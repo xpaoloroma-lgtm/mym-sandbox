@@ -74,13 +74,16 @@ header .bc .s{color:var(--gold);letter-spacing:4px;font-weight:500;} header .bc 
 .hm .h.oggi{color:var(--gold-txt);}
 .hm .n,.zg .n{color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;} .hm .n.cal,.zg .n.cal{color:var(--gold-txt);}
 .hm .n:hover,.zg .n:hover{color:var(--hi);text-decoration:underline;text-decoration-color:rgba(212,168,74,.5);}
-.hm .c{height:16px;background:rgba(180,195,210,.06);}
+.hm .c{height:12px;background:rgba(180,195,210,.06);}
 .hm .c[data-d],.zg .c[data-d]{cursor:pointer;} .hm .c[data-d]:hover,.zg .c[data-d]:hover{box-shadow:0 0 0 2px rgba(240,235,220,.85);}
 .hm .c.on,.zg .c.on{outline:1px solid rgba(212,168,74,.75);outline-offset:1px;}
 .hm .gg{color:var(--xlo);text-align:right;font-size:10.5px;white-space:nowrap;}
 .hm .sepr{grid-column:1 / -1;height:1px;background:var(--faint);margin:3px 0;}
 .hm .vuoto2{grid-column:1 / -1;font-size:12px;color:var(--xlo);padding:6px 0;}
 /* la scelta dal blocchetto: lo stesso blocco di quella seduta, o un altro della stessa famiglia */
+/* la scelta si apre accanto al punto cliccato (a sinistra, verso la seduta), non al centro: si sceglie senza spostarsi */
+#scelta{background:transparent;z-index:70;}
+#sc-mw{position:fixed;width:min(420px,calc(100vw - 16px));max-height:calc(100vh - 16px);box-shadow:0 14px 40px rgba(0,0,0,.75);}
 .sc-t{display:flex;align-items:baseline;gap:10px;}
 .sc-t .f{font-size:15px;font-weight:500;color:var(--c);letter-spacing:.5px;}
 .sc-t .d{font-size:11.5px;color:var(--lo);}
@@ -183,7 +186,7 @@ body.trascina,body.trascina *{cursor:grabbing !important;}
     <button type="button" id="ci-tieni" style="height:32px;padding:0 16px;border:1px solid rgba(212,168,74,.6);background:rgba(212,168,74,.1);color:var(--gold-txt);cursor:pointer">Tienila così</button>
   </div></div></div>
 <div id="ghost"><span class="nm"></span><span class="why"></span></div>
-<div class="mod" id="scelta" style="z-index:70"><div class="mw" style="width:min(460px,calc(100vw - 24px))">
+<div class="mod" id="scelta"><div class="mw" id="sc-mw">
   <div class="bh"><div class="sc-t" id="sc-t"></div><button type="button" class="x" id="sc-chiudi" aria-label="Chiudi">✕</button></div>
   <div class="mscroll" style="padding:0 0 4px"><div id="sc-corpo"></div></div><div class="sc-no" id="sc-no"></div></div></div>
 <div class="mod" id="mod"><div class="mw"><div class="bh"><span class="t">Storico</span><div class="seg2" id="zmodo" style="width:220px;margin-left:24px"><button type="button" data-m="sedute" class="on">Sedute</button><button type="button" data-m="settimane">Settimane</button></div><button type="button" class="x" id="zchiudi" aria-label="Chiudi">✕</button></div><div class="mscroll" id="zgrid"></div></div></div>
@@ -427,7 +430,7 @@ function cella(f, d, n, on){ return '<span class="c' + (on ? ' on' : '') + '"' +
 function mese(){
   var tutte = tutteSedute(), da = moveGiorni(OGGI, -35), S = tutte.filter(function(x){ return x.data >= da; }).slice(-14);
   var el = document.getElementById('hm');
-  el.style.gridTemplateColumns = 'minmax(72px,118px) repeat(' + Math.max(S.length, 1) + ',minmax(10px,24px)) minmax(34px,1fr)';   /* i blocchetti subito accanto ai nomi */
+  el.style.gridTemplateColumns = 'minmax(72px,1fr) repeat(' + Math.max(S.length, 1) + ',minmax(0,1.2fr)) 34px';   /* rettangoli che riempiono la riga, come prima */
   if(!S.length){ el.innerHTML = '<span class="vuoto2">Nessuna seduta nell\'ultimo mese.</span>'; return; }
   var cf = calOggi(), h = '<span></span>' + S.map(function(x){ return '<span class="h' + (x.data === OGGI ? ' oggi' : '') + '" title="' + moveData(x.data) + '">' + x.data.slice(8) + '</span>'; }).join('') + '<span></span>';
   ordineFam().forEach(function(f, k){
@@ -466,7 +469,7 @@ function zoom(){
 }
 document.getElementById('zapri').addEventListener('click', function(){ ZMODO = 'sedute'; zoom(); document.getElementById('mod').classList.add('on'); });
 /* ── la scelta dal blocchetto ── */
-function scegli(f, d){
+function scegli(f, d, x, y){
   var tutte = tutteSedute(), quella = d ? (tutte.filter(function(x){ return x.data === d; })[0] || {blocchi:[]}).blocchi.filter(function(b){ return famiglia(b) === f; }) : [];
   var giaQui = quella.map(function(b){ return b.id; });
   function riga(b, ult){
@@ -486,6 +489,12 @@ function scegli(f, d){
     + '<div class="sc-g">' + (lib.length ? 'Altri blocchi di ' : 'Blocchi di ') + f + '</div><div class="sc-l">' + (altri.map(function(b){ return riga(b, false); }).join('') || '<div class="niente">Nessun altro blocco.</div>') + '</div>';
   document.getElementById('sc-no').textContent = '';
   document.getElementById('scelta').classList.add('on');
+  /* accanto al mouse: a sinistra del punto cliccato se c'è posto, sennò a destra; sempre dentro lo schermo */
+  var w = document.getElementById('sc-mw'), W = w.offsetWidth, H = w.offsetHeight, m = 8;
+  x = x == null ? innerWidth / 2 + W / 2 : x; y = y == null ? innerHeight / 2 - H / 2 : y;
+  var l = x - W - 12; if(l < m) l = Math.min(x + 12, innerWidth - W - m); if(l < m) l = m;
+  var t = Math.min(Math.max(m, y - 24), innerHeight - H - m); if(t < m) t = m;
+  w.style.left = l + 'px'; w.style.top = t + 'px';
 }
 function mettiDentro(id){
   var b = daLib(id); if(!b || inSeduta(id)) return 'già nella seduta';
@@ -497,7 +506,7 @@ function mettiDentro(id){
 }
 function clicStorico(e){
   var c = e.target.closest('[data-d]'), n = e.target.closest('[data-fam]');
-  if(c) scegli(c.dataset.f, c.dataset.d); else if(n) scegli(n.dataset.fam, '');
+  if(c) scegli(c.dataset.f, c.dataset.d, e.clientX, e.clientY); else if(n) scegli(n.dataset.fam, '', e.clientX, e.clientY);
 }
 document.getElementById('hm').addEventListener('click', clicStorico);
 document.getElementById('zgrid').addEventListener('click', clicStorico);

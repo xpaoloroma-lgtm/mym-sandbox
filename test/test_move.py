@@ -248,3 +248,17 @@ def test_clic_sul_blocchetto(sandbox):
     assert fr.evaluate("document.querySelectorAll('#sc-corpo .sc-b').length") == fr.evaluate("LIB.filter(function(b){return famiglia(b)===document.querySelector('#hm .n[data-fam]').dataset.fam}).length")
     assert fr.evaluate("document.querySelectorAll('#sc-corpo .sc-b.gia').length") >= 0
     pg.nessun_errore()
+
+
+def test_scelta_accanto_al_mouse(sandbox):
+    """22/12/2026: la finestra della scelta si apre accanto al punto cliccato, dentro lo schermo."""
+    pg = sandbox(960, altezza=900)
+    cid, fr = _move(pg)
+    n = fr.locator('#hm .n[data-fam]').nth(3)
+    n.click()
+    box = fr.evaluate("(function(){var r=document.querySelectorAll('#hm .n[data-fam]')[3].getBoundingClientRect();return {x:r.left,y:r.top,width:r.width,height:r.height}})()")
+    r = fr.evaluate("(function(){var r=document.getElementById('sc-mw').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom,innerWidth,innerHeight]})()")
+    cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    assert r[0] >= 0 and r[1] >= 0 and r[2] <= r[4] and r[3] <= r[5]
+    assert r[2] <= cx and abs(r[1] - cy) < 60 or r[3] - r[1] > r[5] - 100, r
+    pg.nessun_errore()

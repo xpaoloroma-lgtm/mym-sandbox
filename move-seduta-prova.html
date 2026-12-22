@@ -155,6 +155,12 @@ body.trascina,body.trascina *{cursor:grabbing !important;}
     </div>
   </div>
 </div>
+<div class="mod" id="chiudi-ieri"><div class="mw" style="width:min(460px,calc(100vw - 24px))"><div class="bh"><span class="t">Seduta incompleta</span></div>
+  <div id="ci-testo" style="padding:4px 14px 14px;font-size:14px;line-height:1.5;color:var(--mid)"></div>
+  <div style="display:flex;gap:8px;padding:0 14px 14px;justify-content:flex-end">
+    <button type="button" id="ci-togli" style="height:32px;padding:0 16px;border:1px solid rgba(220,100,100,.5);background:none;color:rgba(255,138,128,1);cursor:pointer">Toglila</button>
+    <button type="button" id="ci-tieni" style="height:32px;padding:0 16px;border:1px solid rgba(212,168,74,.6);background:rgba(212,168,74,.1);color:var(--gold-txt);cursor:pointer">Tienila così</button>
+  </div></div></div>
 <div id="ghost"><span class="nm"></span><span class="why"></span></div>
 <div class="mod" id="mod"><div class="mw"><div class="bh"><span class="t">Storico</span><div class="seg2" id="zmodo" style="width:220px;margin-left:24px"><button type="button" data-m="settimane" class="on">Settimane</button><button type="button" data-m="sedute">Sedute</button></div><button type="button" class="x" id="zchiudi" aria-label="Chiudi">✕</button></div><div class="mscroll" id="zgrid"></div></div></div>
 <script src="move-esempi.js"></script>
@@ -470,6 +476,46 @@ document.querySelector('.barra').addEventListener('mousedown', function(e){
   else if(b.dataset.col) document.execCommand('foreColor', false, b.dataset.col);
 });
 
+/* ═══ LA SEDUTA SI CHIUDE DA SOLA (22/12/2026) ═══
+   Tutto si salva appena lo fai: per i dati non serve una conferma. La seduta di oggi si cambia per tutto il giorno; a mezzanotte si chiude
+   con quello che c'è e non si cambia più (se la pagina è rimasta aperta, si ricarica sul giorno nuovo).
+   Una domanda arriva solo se l'ultima seduta di prima era incompleta (meno di 3 normali, o senza la famiglia calibrata):
+   la prima volta che si riapre il cliente, "tienila così" o "toglila". Se era a posto non si chiede niente. */
+setInterval(function(){ if(moveOggiISO() !== OGGI) location.reload(); }, 60000);
+function incompleta(data, blocchi){
+  var n = blocchi.filter(function(b){ return moveTipo(b) === 'norm'; }), f = n.map(famiglia), cosa = [];
+  if(n.length < 3) cosa.push(n.length === 0 ? 'nessun blocco' : (n.length === 1 ? '1 blocco normale' : n.length + ' blocchi normali') + ' su 3');
+  var m = moveCalAttive(STATO, data).map(function(k){ return k.fam; }).filter(function(k){ return f.indexOf(k) === -1; });
+  if(m.length) cosa.push('manca ' + m.join(' e '));
+  return cosa.join(', ');
+}
+function chiediIeri(){
+  var c = cli(); if(!c || !c.state) return;
+  var S = Array.isArray(c.state.moveSedute) ? c.state.moveSedute : [], date = {};
+  S.forEach(function(s){ if(s && s.data && s.data < OGGI) date[s.data] = 1; });
+  if(!moveDemo()) seduteSandbox().forEach(function(d){ if(d < OGGI) date[d] = 1; });   /* nei clienti di esempio le sedute della Sandbox sono inventate: si guarda solo quello fatto qui */
+  var ultima = Object.keys(date).sort().pop(); if(!ultima) return;
+  var s = S.filter(function(x){ return x && x.data === ultima; })[0];
+  if(s && s.tenuta) return;
+  var cosa = incompleta(ultima, s ? s.blocchi || [] : []); if(!cosa) return;
+  document.getElementById('ci-testo').textContent = 'La seduta del ' + moveData(ultima) + ' è incompleta: ' + cosa + '.';
+  var m = document.getElementById('chiudi-ieri'); m.classList.add('on');
+  document.getElementById('ci-tieni').onclick = function(){
+    if(s) s.tenuta = true; else S.push({data:ultima, blocchi:[], tenuta:true});
+    c.state.moveSedute = S; try{ SB.pasSalva(c); }catch(e){}
+    m.classList.remove('on');
+  };
+  document.getElementById('ci-togli').onclick = function(){
+    c.state.moveSedute = S.filter(function(x){ return !x || x.data !== ultima; });
+    if(Array.isArray(c.state.journal)) c.state.journal = c.state.journal.filter(function(j){
+      if(!j || j.kind !== 'session' || j.proto !== 'move') return true;
+      var d = new Date(j.ts), g = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      return g !== ultima;
+    });
+    try{ SB.pasSalva(c); }catch(e){}
+    m.classList.remove('on'); location.reload();
+  };
+}
 function tutto(){
   if(DEMO_INIZIO && LIB.length && !pieni(NORM).length){
     var cf = calOggi(), pool = LIB.filter(function(b){ return moveTipo(b) === 'norm'; });
@@ -479,7 +525,7 @@ function tutto(){
   }
   STORIA = storia(); disegnaStato(); disegna(); mese(); blElenco();
 }
-filtriOpzioni(); tutto();
+filtriOpzioni(); tutto(); chiediIeri();
 moveEsercizi(function(m){ ESE = m; tutto(); });
 </script>
 <script src="ese-descr.js"></script>

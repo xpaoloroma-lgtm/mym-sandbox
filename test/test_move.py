@@ -180,3 +180,41 @@ def test_editor_normale_e_complementare(apri):
     assert pg.js("document.getElementById('b-salva').disabled") is True
     assert 'Famiglie diverse' in pg.js("document.getElementById('b-msg').textContent")
     pg.nessun_errore()
+
+
+def test_seduta_di_ieri_incompleta(sandbox):
+    """22/12/2026: la seduta si chiude da sola a mezzanotte; si chiede solo se l'ultima era incompleta: tienila così o toglila."""
+    pg = sandbox(960, altezza=900)
+    cid, fr = _move(pg)
+    ieri = fr.evaluate("moveGiorni(OGGI,-1)")
+    b = fr.evaluate("JSON.stringify(LIB.filter(function(b){return moveTipo(b)==='norm'})[0])")
+    C = _cli(pg, cid)
+    def prepara():
+        pg.js("(function(){var c=%s; c.state.moveSedute=(c.state.moveSedute||[]).filter(function(s){return s.data!==%s}); c.state.moveSedute.push({data:%s,blocchi:[%s]}); pasSalva(c)})()" % (C, json.dumps(ieri), json.dumps(ieri), b))
+        fr.evaluate("location.reload()"); pg.aspetta(2500)
+        return _cornice(pg, 'move-seduta')
+    fr = prepara()
+    assert fr.evaluate("document.getElementById('chiudi-ieri').classList.contains('on')")
+    assert '1 blocco normale su 3' in fr.evaluate("document.getElementById('ci-testo').textContent")
+    fr.evaluate("document.getElementById('ci-tieni').click()")
+    assert pg.js("%s.state.moveSedute.filter(function(s){return s.data===%s})[0].tenuta" % (C, json.dumps(ieri))) is True
+    fr.evaluate("location.reload()"); pg.aspetta(2500); fr = _cornice(pg, 'move-seduta')
+    assert not fr.evaluate("document.getElementById('chiudi-ieri').classList.contains('on')"), 'già deciso: non si chiede più'
+    fr = prepara()
+    fr.evaluate("document.getElementById('ci-togli').click()"); pg.aspetta(2500)
+    assert pg.js("%s.state.moveSedute.filter(function(s){return s.data===%s}).length" % (C, json.dumps(ieri))) == 0
+    pg.nessun_errore()
+
+
+def test_seduta_completa_non_chiede_niente(sandbox):
+    pg = sandbox(960, altezza=900)
+    cid, fr = _move(pg)
+    ieri = fr.evaluate("moveGiorni(OGGI,-1)")
+    bl = fr.evaluate("""JSON.stringify((function(){var cf=moveCalAttive(STATO,moveGiorni(OGGI,-1)).map(function(k){return k.fam}), n=LIB.filter(function(b){return moveTipo(b)==='norm'}), r=[];
+      cf.forEach(function(f){var x=n.filter(function(b){return famiglia(b)===f})[0]; if(x) r.push(x)});
+      n.forEach(function(b){ if(r.length<3&&r.indexOf(b)===-1) r.push(b)}); return r})())""")
+    C = _cli(pg, cid)
+    pg.js("(function(){var c=%s; c.state.moveSedute=(c.state.moveSedute||[]).filter(function(s){return s.data!==%s}); c.state.moveSedute.push({data:%s,blocchi:%s}); pasSalva(c)})()" % (C, json.dumps(ieri), json.dumps(ieri), bl))
+    fr.evaluate("location.reload()"); pg.aspetta(2500); fr = _cornice(pg, 'move-seduta')
+    assert not fr.evaluate("document.getElementById('chiudi-ieri').classList.contains('on')")
+    pg.nessun_errore()
